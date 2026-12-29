@@ -8,14 +8,14 @@ Both applications are scaffolded, but no features are implemented yet. `project-
 
 ## Commands
 
-Backend (run in `backend/`; Maven is not installed globally, so use the wrapper, `mvnw.cmd` in PowerShell):
+Backend (run in `server/`; Maven is not installed globally, so use the wrapper, `mvnw.cmd` in PowerShell):
 
 - Run: `./mvnw spring-boot:run` (port 8080)
 - Compile without a database: `./mvnw test-compile`
 - All tests: `./mvnw test`
-- Single test: `./mvnw test -Dtest=TrackMyCareerApplicationTests#contextLoads`
+- Single test: `./mvnw test -Dtest=ServerApplicationTests#contextLoads`
 
-Running the backend and its `@SpringBootTest` tests requires PostgreSQL. The connection comes from `DB_URL` (default `jdbc:postgresql://localhost:5432/trackmycareer`), `DB_USERNAME` (default `postgres`), and `DB_PASSWORD` (no default).
+Running the backend and its `@SpringBootTest` tests requires PostgreSQL. The connection comes from `DB_URL` (default `jdbc:postgresql://localhost:5433/trackmycareer`), `DB_USERNAME` (default `postgres`), and `DB_PASSWORD` (no default), all read in `server/src/main/resources/application.yml`.
 
 Frontend (run in `frontend/`):
 
@@ -27,7 +27,7 @@ No frontend test runner is set up.
 
 ## Structure
 
-- `backend/src/main/java/com/trackmycareer/` is packaged by feature (`job`, `company`, `interview`, `note`, `dashboard`), with shared code in `common`.
+- `server/src/main/java/com/trackmycareer/server/` holds `ServerApplication`. Package new code under it by feature (`job`, `company`, `interview`, `note`, `dashboard`), with shared code in `common`.
 - `frontend/src/features/` holds feature code, `components/ui/` is for shadcn/ui components, and `lib/` is for shared helpers. `@/` maps to `src/`.
 - The Vite dev server proxies `/api` to port 8080, so backend endpoints should start with `/api`.
 - Vite is pinned to version 6 because the local Node is 20.18, and newer Vite versions need 20.19 or later.

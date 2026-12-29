@@ -1,10 +1,10 @@
-package com.trackmycareer;
+package com.trackmycareer.server;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 
 @SpringBootTest
-class TrackMyCareerApplicationTests {
+class ServerApplicationTests {
 
 	@Test
 	void contextLoads() {
