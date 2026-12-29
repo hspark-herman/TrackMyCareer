@@ -28,6 +28,7 @@ No frontend test runner is set up.
 ## Structure
 
 - `server/src/main/java/com/trackmycareer/server/` holds `ServerApplication`. Package new code under it by feature (`job`, `company`, `interview`, `note`, `dashboard`), with shared code in `common`.
+- Flyway migrations go in `server/src/main/resources/db/migration/`, named `V<number>__<description>.sql` (for example `V1__create_company_table.sql`).
 - `frontend/src/features/` holds feature code, `components/ui/` is for shadcn/ui components, and `lib/` is for shared helpers. `@/` maps to `src/`.
 - The Vite dev server proxies `/api` to port 8080, so backend endpoints should start with `/api`.
 - Vite is pinned to version 6 because the local Node is 20.18, and newer Vite versions need 20.19 or later.
@@ -40,6 +41,7 @@ A personal job application tracker for a single user, running locally. It has tw
 - **Backend:** Java 21, Spring Boot 4, Spring Data JPA, built with Maven
 - **Frontend:** React, TypeScript, Vite, Tailwind CSS v4, shadcn/ui
 - **Database:** PostgreSQL installed directly on the machine. Do not introduce Docker or Docker Compose.
+- **Migrations:** Flyway, run automatically when the backend starts. Make every schema change in a new migration; never edit one that has already been applied, and do not use Hibernate `ddl-auto` to create or update tables.
 
 `Job` is the central entity: each job belongs to one company and has many interviews and many notes.
 
