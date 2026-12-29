@@ -1,0 +1,52 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Current state
+
+Both applications are scaffolded, but no features are implemented yet. `project-scope.md` is the source of truth for features, rules, data model, and what is out of scope for v1. Read it before designing or implementing anything.
+
+## Commands
+
+Backend (run in `backend/`; Maven is not installed globally, so use the wrapper, `mvnw.cmd` in PowerShell):
+
+- Run: `./mvnw spring-boot:run` (port 8080)
+- Compile without a database: `./mvnw test-compile`
+- All tests: `./mvnw test`
+- Single test: `./mvnw test -Dtest=TrackMyCareerApplicationTests#contextLoads`
+
+Running the backend and its `@SpringBootTest` tests requires PostgreSQL. The connection comes from `DB_URL` (default `jdbc:postgresql://localhost:5432/trackmycareer`), `DB_USERNAME` (default `postgres`), and `DB_PASSWORD` (no default).
+
+Frontend (run in `frontend/`):
+
+- Run: `npm run dev`
+- Type-check and build: `npm run build`
+- Lint: `npm run lint`
+
+No frontend test runner is set up.
+
+## Structure
+
+- `backend/src/main/java/com/trackmycareer/` is packaged by feature (`job`, `company`, `interview`, `note`, `dashboard`), with shared code in `common`.
+- `frontend/src/features/` holds feature code, `components/ui/` is for shadcn/ui components, and `lib/` is for shared helpers. `@/` maps to `src/`.
+- The Vite dev server proxies `/api` to port 8080, so backend endpoints should start with `/api`.
+- Vite is pinned to version 6 because the local Node is 20.18, and newer Vite versions need 20.19 or later.
+- shadcn/ui has not been initialized yet.
+
+## Architecture
+
+A personal job application tracker for a single user, running locally. It has two separate applications that communicate through a REST API:
+
+- **Backend:** Java 21, Spring Boot 4, Spring Data JPA, built with Maven
+- **Frontend:** React, TypeScript, Vite, Tailwind CSS v4, shadcn/ui
+- **Database:** PostgreSQL installed directly on the machine. Do not introduce Docker or Docker Compose.
+
+`Job` is the central entity: each job belongs to one company and has many interviews and many notes.
+
+## Domain rules that are easy to get wrong
+
+- "Total applied" counts every job with an `applied_date`, whatever its status. The Interviews, Offers, and Rejected cards count by current status only.
+- "Deadlines coming soon" includes only `Saved` jobs with a deadline from today through the next 7 days. The dashboard card and list must use the same criteria.
+- "Expired" is not a status. It is derived from a `Saved` job whose deadline has passed.
+- A duplicate `job_url` triggers a warning but must not block saving, so do not put a unique constraint on it. `company_name` is unique.
+- Job search covers company name and notes as well as job title, so it spans three tables. Notes are one-to-many, so make sure a job with several matching notes appears only once and does not skew pagination.
