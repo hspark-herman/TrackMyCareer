@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Current state
 
-Both applications are scaffolded, but no features are implemented yet. `project-scope.md` is the source of truth for features, rules, data model, and what is out of scope for v1. Read it before designing or implementing anything.
+Both applications are scaffolded, but no features are implemented yet. On the server, `job`, `company`, `interview`, and `note` each have an entity, repository, service, and controller, but the services and controllers have no methods and there are no DTOs. `dashboard` does not exist yet. `project-scope.md` is the source of truth for features, rules, data model, and what is out of scope for v1. Read it before designing or implementing anything.
 
 ## Commands
 
@@ -27,7 +27,7 @@ No frontend test runner is set up.
 
 ## Structure
 
-- `server/src/main/java/com/trackmycareer/server/` holds `ServerApplication`. Package new code under it by feature (`job`, `company`, `interview`, `note`, `dashboard`), with shared code in `common`.
+- `server/src/main/java/com/trackmycareer/server/` holds `ServerApplication`. Package new code under it by feature (`job`, `company`, `interview`, `note`, `dashboard`), with shared code in `common`. Keep each feature's controller, service, repository, and entity together in its package, with DTOs in a `dto` subpackage (for example `job/dto`). See `server/docs/directory.txt`.
 - Flyway migrations go in `server/src/main/resources/db/migration/`, named `V<number>__<description>.sql` (for example `V1__create_company_table.sql`).
 - `frontend/src/features/` holds feature code, `components/ui/` is for shadcn/ui components, and `lib/` is for shared helpers. `@/` maps to `src/`.
 - The Vite dev server proxies `/api` to port 8080, so backend endpoints should start with `/api`.
@@ -44,6 +44,21 @@ A personal job application tracker for a single user, running locally. It has tw
 - **Migrations:** Flyway, run automatically when the backend starts. Make every schema change in a new migration; never edit one that has already been applied, and do not use Hibernate `ddl-auto` to create or update tables.
 
 `Job` is the central entity: each job belongs to one company and has many interviews and many notes.
+
+### Server layers
+
+The server follows the Spring Boot MVC structure. Dependencies go in one direction only: `Controller -> Service -> Repository -> Entity`.
+
+- **Controller:** Handles HTTP requests and responses, DTO binding, and validation. Calls services only, never a repository, and never returns an entity in a response.
+- **Service:** Holds business logic and transaction boundaries (`@Transactional`). Converts between entities and DTOs.
+- **Repository:** Spring Data JPA interfaces for data access only, with no business logic.
+- **Entity:** JPA-mapped domain model. Does not depend on any layer above it or on DTOs.
+
+Conventions:
+
+- Inject dependencies through the constructor with Lombok `@RequiredArgsConstructor` and `private final` fields.
+- Services are `@Transactional(readOnly = true)` at class level, so every method that writes needs its own `@Transactional`.
+- Controllers map to plural paths: `/api/jobs`, `/api/companies`, `/api/interviews`, `/api/notes`.
 
 ## Domain rules that are easy to get wrong
 
