@@ -1,0 +1,14 @@
+src/main/java/com/trackmycareer/server
+├── job            # 채용공고 (중심 도메인)
+│   ├── JobController      # HTTP 요청/응답, DTO 바인딩, 검증 [0.6.4]
+│   ├── JobService         # 비즈니스 로직, 트랜잭션 경계 [0.6.3]
+│   ├── JobRepository      # Spring Data JPA 인터페이스 [0.6.3]
+│   ├── Job                # Entity, 도메인 모델 (enum 포함) [0.6.3, 0.6.4]
+│   └── dto                # Request/Response DTO
+├── company        # 회사 (job과 같은 구성)
+├── interview      # 면접 (job과 같은 구성)
+├── note           # 메모 (job과 같은 구성)
+├── dashboard      # 대시보드 집계 (자체 Entity 없음)
+└── common         # 여러 기능이 함께 쓰는 공통 코드
+
+의존 방향: Controller -> Service -> Repository -> Entity
