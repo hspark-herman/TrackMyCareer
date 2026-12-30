@@ -8,16 +8,20 @@ Both applications are scaffolded, but no features are implemented yet. On the se
 
 ## Commands
 
-Backend (run in `server/`; Maven is not installed globally, so use the wrapper, `mvnw.cmd` in PowerShell):
+### Server Build & Test
 
-- Run: `./mvnw spring-boot:run` (port 8080)
-- Compile without a database: `./mvnw test-compile`
-- All tests: `./mvnw test`
-- Single test: `./mvnw test -Dtest=ServerApplicationTests#contextLoads`
+Run in `server/`. Maven is not installed globally, so use the wrapper: `./mvnw.cmd` in PowerShell, `./mvnw` in Git Bash.
+
+- Run: `./mvnw.cmd spring-boot:run` (port 8080)
+- Compile without a database: `./mvnw.cmd test-compile`
+- All tests: `./mvnw.cmd test`
+- Single test class: `./mvnw.cmd test "-Dtest=com.trackmycareer.server.ServerApplicationTests"` (append `#contextLoads` for one method). Keep the quotes in PowerShell. `--tests` is a Gradle option and fails with Maven.
 
 Running the backend and its `@SpringBootTest` tests requires PostgreSQL. The connection comes from `DB_URL` (default `jdbc:postgresql://localhost:5433/trackmycareer`), `DB_USERNAME` (default `postgres`), and `DB_PASSWORD` (no default), all read in `server/src/main/resources/application.yml`.
 
-Frontend (run in `frontend/`):
+### Frontend
+
+Run in `frontend/`.
 
 - Run: `npm run dev`
 - Type-check and build: `npm run build`
@@ -27,7 +31,7 @@ No frontend test runner is set up.
 
 ## Structure
 
-- `server/src/main/java/com/trackmycareer/server/` holds `ServerApplication`. Package new code under it by feature (`job`, `company`, `interview`, `note`, `dashboard`), with shared code in `common`. Keep each feature's controller, service, repository, and entity together in its package, with DTOs in a `dto` subpackage (for example `job/dto`). See `server/docs/directory.txt`.
+- `server/src/main/java/com/trackmycareer/server/` holds `ServerApplication`. Package new code under it by feature (`job`, `company`, `interview`, `note`, `dashboard`), with shared code in `common`. Keep each feature's controller, service, repository, and entity together in its package, with DTOs in a `dto` subpackage (for example `job/dto`).
 - Flyway migrations go in `server/src/main/resources/db/migration/`, named `V<number>__<description>.sql` (for example `V1__create_company_table.sql`).
 - `frontend/src/features/` holds feature code, `components/ui/` is for shadcn/ui components, and `lib/` is for shared helpers. `@/` maps to `src/`.
 - The Vite dev server proxies `/api` to port 8080, so backend endpoints should start with `/api`.
@@ -49,16 +53,20 @@ A personal job application tracker for a single user, running locally. It has tw
 
 The server follows the Spring Boot MVC structure. Dependencies go in one direction only: `Controller -> Service -> Repository -> Entity`.
 
-- **Controller:** Handles HTTP requests and responses, DTO binding, and validation. Calls services only, never a repository, and never returns an entity in a response.
+- **Controller:** Handles HTTP requests and responses, DTO binding, and validation. Calls services only, never a repository.
 - **Service:** Holds business logic and transaction boundaries (`@Transactional`). Converts between entities and DTOs.
 - **Repository:** Spring Data JPA interfaces for data access only, with no business logic.
 - **Entity:** JPA-mapped domain model. Does not depend on any layer above it or on DTOs.
 
 Conventions:
 
-- Inject dependencies through the constructor with Lombok `@RequiredArgsConstructor` and `private final` fields.
+- Follow the package layout in `server/docs/directory.txt`. Read it before adding a class or package, and update it in the same change if the layout changes.
+- Controllers never accept or return entities, including inside a `List`, `Page`, or `ResponseEntity`. Use a request DTO for input and a response DTO for output; services take and return DTOs, so entities never reach a controller.
+- Use constructor injection only, with Lombok `@RequiredArgsConstructor` and `private final` fields. Field injection (`@Autowired` or `@Value` on a field) is not allowed in application code.
 - Services are `@Transactional(readOnly = true)` at class level, so every method that writes needs its own `@Transactional`.
 - Controllers map to plural paths: `/api/jobs`, `/api/companies`, `/api/interviews`, `/api/notes`.
+- Write tests with JUnit Jupiter and AssertJ. Test services with Mockito unit tests (no Spring context) and controllers with `@WebMvcTest`.
+- Do not bend production code just to make a test pass. If a test fails, find out whether the code or the test is wrong, and fix that.
 
 ## Domain rules that are easy to get wrong
 
