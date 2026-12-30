@@ -1,4 +1,4 @@
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 
 import { daysUntil, formatDate } from '@/lib/date'
 import { cn } from '@/lib/utils'
@@ -18,6 +18,7 @@ interface JobTableProps {
 
 export function JobTable({ jobs, sort, onSortChange }: JobTableProps) {
   const ascending = sort === 'deadline,asc'
+  const { search } = useLocation()
 
   return (
     <div className="overflow-x-auto">
@@ -47,7 +48,7 @@ export function JobTable({ jobs, sort, onSortChange }: JobTableProps) {
           {jobs.map((job) => (
             <tr key={job.id}>
               <th scope="row" className={cn(CELL, 'font-medium')}>
-                <Link to={`/jobs/${job.id}`} className="hover:underline">
+                <Link to={`/jobs/${job.id}`} state={{ listSearch: search }} className="hover:underline">
                   {job.jobTitle}
                 </Link>
               </th>

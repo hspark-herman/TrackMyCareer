@@ -1,10 +1,12 @@
 import { BrowserRouter, Route, Routes } from 'react-router'
 
 import { AppLayout } from '@/components/layout/AppLayout'
-import { ComingSoonPage } from '@/components/layout/ComingSoonPage'
+import { NotFoundPage } from '@/components/layout/NotFoundPage'
 import { DashboardPage } from '@/features/dashboard/DashboardPage'
 import { AddJobPage } from '@/features/jobs/AddJobPage'
 import { AllJobsPage } from '@/features/jobs/AllJobsPage'
+import { EditJobPage } from '@/features/jobs/EditJobPage'
+import { JobDetailPage } from '@/features/jobs/JobDetailPage'
 
 function App() {
   return (
@@ -14,7 +16,9 @@ function App() {
           <Route index element={<DashboardPage />} />
           <Route path="jobs" element={<AllJobsPage />} />
           <Route path="jobs/new" element={<AddJobPage />} />
-          <Route path="*" element={<ComingSoonPage />} />
+          <Route path="jobs/:id" element={<JobDetailPage />} />
+          <Route path="jobs/:id/edit" element={<EditJobPage />} />
+          <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>
     </BrowserRouter>

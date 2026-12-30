@@ -19,12 +19,14 @@ type Errors = Partial<Record<keyof JobFormValues, string>>
 interface JobFormProps {
   title: string
   initialValues: JobFormValues
+  /** The job being edited, whose own URL is not a duplicate. */
+  jobId?: number
   cancelTo: string
   /** Saves the job. The form shows the message of an ApiError that this throws. */
   onSave: (request: JobRequest) => Promise<void>
 }
 
-export function JobForm({ title, initialValues, cancelTo, onSave }: JobFormProps) {
+export function JobForm({ title, initialValues, jobId, cancelTo, onSave }: JobFormProps) {
   const [values, setValues] = useState(initialValues)
   const [errors, setErrors] = useState<Errors>({})
   const [formError, setFormError] = useState<string>()
@@ -156,7 +158,7 @@ export function JobForm({ title, initialValues, cancelTo, onSave }: JobFormProps
           id="jobUrl"
           label="공고 URL"
           error={errors.jobUrl}
-          footer={<DuplicateUrlWarning url={values.jobUrl} />}
+          footer={<DuplicateUrlWarning url={values.jobUrl} ignoreJobId={jobId} />}
         >
           <Input {...control('jobUrl')} type="url" />
         </Field>

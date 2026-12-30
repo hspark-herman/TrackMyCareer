@@ -4,6 +4,7 @@ import { apiPost } from '@/lib/api'
 
 import { JobForm } from './JobForm'
 import { EMPTY_JOB } from './jobFormValues'
+import type { Job } from './types'
 
 export function AddJobPage() {
   const navigate = useNavigate()
@@ -14,8 +15,9 @@ export function AddJobPage() {
       initialValues={EMPTY_JOB}
       cancelTo="/jobs"
       onSave={async (request) => {
-        await apiPost('/api/jobs', request)
-        await navigate('/jobs')
+        const job = await apiPost<Job>('/api/jobs', request)
+        // Replace the form, so that going back does not open it again.
+        await navigate(`/jobs/${job.id}`, { replace: true })
       }}
     />
   )

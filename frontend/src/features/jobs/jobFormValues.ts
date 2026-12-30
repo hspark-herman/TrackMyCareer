@@ -1,4 +1,4 @@
-import type { ApplicationStatus, JobRequest, WorkType } from './types'
+import type { ApplicationStatus, Job, JobRequest, WorkType } from './types'
 
 /** What the form's controls hold. An empty string means the field is not filled in. */
 export interface JobFormValues {
@@ -31,6 +31,24 @@ export const EMPTY_JOB: JobFormValues = {
   salaryRange: '',
   jobDescription: '',
   coverLetter: '',
+}
+
+export function toFormValues(job: Job): JobFormValues {
+  return {
+    jobTitle: job.jobTitle,
+    companyId: String(job.company.id),
+    jobUrl: job.jobUrl ?? '',
+    appliedStatus: job.appliedStatus,
+    deadline: job.deadline ?? '',
+    appliedDate: job.appliedDate ?? '',
+    resumeVersion: job.resumeVersion ?? '',
+    source: job.source ?? '',
+    location: job.location ?? '',
+    workType: job.workType ?? '',
+    salaryRange: job.salaryRange ?? '',
+    jobDescription: job.jobDescription ?? '',
+    coverLetter: job.coverLetter ?? '',
+  }
 }
 
 export function toJobRequest(values: JobFormValues): JobRequest {

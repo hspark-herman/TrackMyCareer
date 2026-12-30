@@ -6,14 +6,14 @@ import { useDebounced } from '@/lib/useDebounced'
 import type { DuplicateJob } from './types'
 
 /** Warns that a URL is already saved. This never blocks saving. */
-export function DuplicateUrlWarning({ url }: { url: string }) {
+export function DuplicateUrlWarning({ url, ignoreJobId }: { url: string; ignoreJobId?: number }) {
   const current = url.trim()
   const checked = useDebounced(current)
   const canCheck = /^https?:\/\/\S+$/i.test(checked)
   const { data, isLoading } = useApiGet<DuplicateJob[]>(
     canCheck ? `/api/jobs/duplicates?${new URLSearchParams({ url: checked })}` : null,
   )
-  const duplicate = checked === current && !isLoading ? data?.[0] : undefined
+  const duplicate = checked === current && !isLoading ? data?.find((job) => job.id !== ignoreJobId) : undefined
 
   return (
     // Always rendered, so that screen readers announce the warning. The margin cancels the gap while it is empty.

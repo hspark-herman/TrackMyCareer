@@ -28,8 +28,20 @@ export function apiGet<T>(path: string, signal?: AbortSignal): Promise<T> {
 }
 
 export function apiPost<T>(path: string, body: unknown): Promise<T> {
+  return send<T>('POST', path, body)
+}
+
+export function apiPut<T>(path: string, body: unknown): Promise<T> {
+  return send<T>('PUT', path, body)
+}
+
+export function apiDelete(path: string): Promise<void> {
+  return request<void>(path, { method: 'DELETE', headers: { Accept: 'application/json' } })
+}
+
+function send<T>(method: 'POST' | 'PUT', path: string, body: unknown): Promise<T> {
   return request<T>(path, {
-    method: 'POST',
+    method,
     headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   })
@@ -51,5 +63,6 @@ async function request<T>(path: string, init: RequestInit): Promise<T> {
     } | null
     throw new ApiError(problem?.detail ?? FALLBACK_MESSAGE, response.status, problem?.errors)
   }
+  if (response.status === 204) return undefined as T
   return (await response.json()) as T
 }
