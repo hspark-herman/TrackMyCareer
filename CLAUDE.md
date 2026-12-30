@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Current state
 
-Both applications are scaffolded. On the server, the `company` and `job` CRUD APIs and the job list (search, status filter, sort, pagination) are implemented; use them as the pattern for the other features. `interview` and `note` each have an entity, repository, service, and controller, but their services and controllers have no methods and they have no DTOs. `dashboard` does not exist yet, and no frontend features are implemented. `project-scope.md` is the source of truth for features, rules, data model, and what is out of scope for v1. Read it before designing or implementing anything.
+Both applications are scaffolded. On the server, the `company`, `job`, `interview`, and `note` CRUD APIs and the job list (search, status filter, sort, pagination) are implemented; use them as the pattern for new features. `dashboard` does not exist yet, and no frontend features are implemented. `project-scope.md` is the source of truth for features, rules, data model, and what is out of scope for v1. Read it before designing or implementing anything.
 
 ## Commands
 
