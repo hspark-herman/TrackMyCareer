@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Current state
 
-Both applications are scaffolded. On the server, the `company`, `job`, `interview`, and `note` CRUD APIs, the job list (search, status filter, sort, pagination), and the dashboard are implemented; use them as the pattern for new features. No frontend features are implemented yet. `project-scope.md` is the source of truth for features, rules, data model, and what is out of scope for v1. Read it before designing or implementing anything.
+Both applications are scaffolded. On the server, the `company`, `job`, `interview`, and `note` CRUD APIs, the job list (search, status filter, sort, pagination), and the dashboard are implemented; use them as the pattern for new features. On the frontend, only the dashboard is implemented; every other route shows `ComingSoonPage`. `project-scope.md` is the source of truth for features, rules, data model, and what is out of scope for v1. Read it before designing or implementing anything.
 
 ## Commands
 
@@ -36,7 +36,8 @@ No frontend test runner is set up.
 - `frontend/src/features/` holds feature code, `components/ui/` is for shadcn/ui components, and `lib/` is for shared helpers. `@/` maps to `src/`.
 - The Vite dev server proxies `/api` to port 8080, so backend endpoints should start with `/api`.
 - Vite is pinned to version 6 because the local Node is 20.18, and newer Vite versions need 20.19 or later.
-- shadcn/ui has not been initialized yet.
+- shadcn/ui is set up by hand (`components.json`, theme tokens in `src/index.css`), because its CLI needs Node 20.18.1 or later. Add components to `components/ui/` manually and restyle them to the mockups.
+- Routes are defined in `src/App.tsx` with React Router and share `components/layout/AppLayout`. Call the API through `lib/api.ts`, which turns `ProblemDetail` errors into an `ApiError` with a message that can be shown to the user. Parse API dates with `lib/date.ts`, since `new Date("yyyy-MM-dd")` reads them as UTC.
 - `UI Designs/` holds the UI mockups. See "UI design" below before building any screen.
 
 ## Architecture
@@ -91,7 +92,7 @@ Ignore `Main`, `Web*`, and `Mobile*`. They are an older design (TrackMyJob) with
 Turning mockups into code:
 
 - The files are static references with inline styles and sample data. Rebuild them with React, Tailwind, and shadcn/ui; do not copy their markup, import `_runtime/`, or edit them.
-- Define the shared values once as theme tokens in `frontend/src/index.css` and restyle shadcn/ui components to match, instead of repeating hex codes or keeping shadcn defaults:
+- Use the theme tokens in `frontend/src/index.css` instead of repeating hex codes. The blue accent is `brand`; `accent` is shadcn/ui's gray hover background. The shared values are:
   - Font: Geist, then Noto Sans KR; 14px base; `word-break: keep-all`
   - Text `#0a0a0a`, secondary text `#5f5f5f`, dividers `#ebebeb`, input borders `#d0d0d0`, button borders `#d9d9d9`
   - Accent `#155dfc`, destructive and error `#c10007`, warning `#8a3b00`

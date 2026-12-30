@@ -1,8 +1,19 @@
+import { BrowserRouter, Route, Routes } from 'react-router'
+
+import { AppLayout } from '@/components/layout/AppLayout'
+import { ComingSoonPage } from '@/components/layout/ComingSoonPage'
+import { DashboardPage } from '@/features/dashboard/DashboardPage'
+
 function App() {
   return (
-    <main className="p-8">
-      <h1 className="text-2xl font-semibold">Track My Career</h1>
-    </main>
+    <BrowserRouter>
+      <Routes>
+        <Route element={<AppLayout />}>
+          <Route index element={<DashboardPage />} />
+          <Route path="*" element={<ComingSoonPage />} />
+        </Route>
+      </Routes>
+    </BrowserRouter>
   )
 }
 
