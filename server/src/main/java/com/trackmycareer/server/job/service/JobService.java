@@ -98,12 +98,12 @@ public class JobService {
 
 	private Job getJob(Long id) {
 		return jobRepository.findById(id)
-				.orElseThrow(() -> new ResourceNotFoundException("Job " + id + " was not found"));
+				.orElseThrow(() -> new ResourceNotFoundException("공고(id: " + id + ")를 찾을 수 없습니다."));
 	}
 
 	private Company getCompany(Long id) {
 		return companyRepository.findById(id)
-				.orElseThrow(() -> new ResourceNotFoundException("Company " + id + " was not found"));
+				.orElseThrow(() -> new ResourceNotFoundException("회사(id: " + id + ")를 찾을 수 없습니다."));
 	}
 
 	private static Sort toSort(String sort) {

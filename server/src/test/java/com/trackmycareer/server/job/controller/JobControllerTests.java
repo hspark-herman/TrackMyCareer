@@ -92,7 +92,8 @@ class JobControllerTests {
 	@Test
 	void hidesInternalTypesWhenListParameterCannotBeConverted() {
 		assertThat(mvc.get().uri("/api/jobs?status=NOPE")).bodyJson().extractingPath("$.errors.status")
-				.isEqualTo("has an invalid value");
+				.isEqualTo("status 값 'NOPE'은(는) 사용할 수 없습니다. 가능한 값: SAVED, APPLIED, INTERVIEWING, OFFER, REJECTED, "
+						+ "WITHDRAWN.");
 	}
 
 	@Test

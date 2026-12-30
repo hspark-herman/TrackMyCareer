@@ -57,7 +57,7 @@ class InterviewServiceTests {
 		given(jobRepository.existsById(1L)).willReturn(false);
 
 		assertThatExceptionOfType(ResourceNotFoundException.class).isThrownBy(() -> interviewService.findAll(1L))
-				.withMessageContaining("Job 1");
+				.withMessageContaining("공고(id: 1)");
 	}
 
 	@Test

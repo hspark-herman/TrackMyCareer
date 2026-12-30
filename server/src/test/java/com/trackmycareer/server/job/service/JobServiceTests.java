@@ -138,7 +138,7 @@ class JobServiceTests {
 
 		assertThatExceptionOfType(ResourceNotFoundException.class)
 				.isThrownBy(() -> jobService.create(fullRequest(2L, null)))
-				.withMessageContaining("Company 2");
+				.withMessageContaining("회사(id: 2)");
 		verify(jobRepository, never()).saveAndFlush(any());
 	}
 
@@ -161,7 +161,7 @@ class JobServiceTests {
 
 		assertThatExceptionOfType(ResourceNotFoundException.class)
 				.isThrownBy(() -> jobService.update(1L, fullRequest(2L, ApplicationStatus.SAVED)))
-				.withMessageContaining("Job 1");
+				.withMessageContaining("공고(id: 1)");
 	}
 
 	@Test

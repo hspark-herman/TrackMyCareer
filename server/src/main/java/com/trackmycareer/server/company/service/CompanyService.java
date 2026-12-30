@@ -52,7 +52,7 @@ public class CompanyService {
 	public void delete(Long id) {
 		Company company = getCompany(id);
 		if (jobRepository.existsByCompanyId(id)) {
-			throw hasJobs(id);
+			throw hasJobs();
 		}
 		try {
 			companyRepository.delete(company);
@@ -60,7 +60,7 @@ public class CompanyService {
 		}
 		catch (DataIntegrityViolationException ex) {
 			// A job was added after the check above.
-			throw hasJobs(id);
+			throw hasJobs();
 		}
 	}
 
@@ -78,7 +78,7 @@ public class CompanyService {
 
 	private Company getCompany(Long id) {
 		return companyRepository.findById(id)
-				.orElseThrow(() -> new ResourceNotFoundException("Company " + id + " was not found"));
+				.orElseThrow(() -> new ResourceNotFoundException("회사(id: " + id + ")를 찾을 수 없습니다."));
 	}
 
 	private CompanyResponse toResponse(Company company) {
@@ -86,10 +86,10 @@ public class CompanyService {
 	}
 
 	private static ConflictException duplicateName(CompanyRequest request) {
-		return new ConflictException("Company name already exists: " + request.companyName());
+		return new ConflictException("같은 이름의 회사가 이미 있습니다: " + request.companyName());
 	}
 
-	private static ConflictException hasJobs(Long id) {
-		return new ConflictException("Company " + id + " has jobs and cannot be deleted");
+	private static ConflictException hasJobs() {
+		return new ConflictException("연결된 공고가 있어 회사를 삭제할 수 없습니다. 공고를 먼저 삭제해 주세요.");
 	}
 }
