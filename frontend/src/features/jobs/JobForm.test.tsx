@@ -207,4 +207,18 @@ describe('editing a job', () => {
 
     expect(field('마감일')).toHaveTextContent('2027년 1월 1일')
   })
+
+  it('jumps to another year and month in the calendar', async () => {
+    const job = addJob({ appliedDate: '2014-05-07' })
+    const user = renderApp(`/jobs/${job.id}/edit`)
+
+    await user.click(await screen.findByLabelText('지원일'))
+    // The saved year is a choice, even though it is long ago.
+    expect(await screen.findByRole('combobox', { name: '연도 선택' })).toHaveTextContent('2014년')
+    await selectOption(user, screen.getByRole('combobox', { name: '연도 선택' }), '2027년')
+    await selectOption(user, screen.getByRole('combobox', { name: '월 선택' }), '2월')
+    await user.click(screen.getByRole('button', { name: /^2027년 2월 10일/ }))
+
+    expect(field('지원일')).toHaveTextContent('2027년 2월 10일')
+  })
 })
