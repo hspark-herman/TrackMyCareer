@@ -3,6 +3,7 @@ package com.trackmycareer.server.job.service;
 import java.time.LocalDate;
 import java.util.List;
 
+import com.trackmycareer.server.common.PageResponse;
 import com.trackmycareer.server.common.ResourceNotFoundException;
 import com.trackmycareer.server.company.domain.Company;
 import com.trackmycareer.server.company.dto.CompanyResponse;
@@ -12,8 +13,12 @@ import com.trackmycareer.server.job.domain.Job;
 import com.trackmycareer.server.job.dto.DuplicateJobResponse;
 import com.trackmycareer.server.job.dto.JobRequest;
 import com.trackmycareer.server.job.dto.JobResponse;
+import com.trackmycareer.server.job.dto.JobSearchRequest;
+import com.trackmycareer.server.job.dto.JobSummaryResponse;
 import com.trackmycareer.server.job.repository.JobRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,6 +33,12 @@ public class JobService {
 
 	public JobResponse findById(Long id) {
 		return toResponse(getJob(id));
+	}
+
+	public PageResponse<JobSummaryResponse> search(JobSearchRequest request) {
+		PageRequest pageable = PageRequest.of(request.page(), request.size(), toSort(request.sort()));
+		return PageResponse.from(jobRepository.search(toPattern(request.search()), request.status(), pageable)
+				.map(this::toSummary));
 	}
 
 	public List<DuplicateJobResponse> findDuplicates(String url) {
@@ -80,6 +91,27 @@ public class JobService {
 	private Company getCompany(Long id) {
 		return companyRepository.findById(id)
 				.orElseThrow(() -> new ResourceNotFoundException("Company " + id + " was not found"));
+	}
+
+	private static Sort toSort(String sort) {
+		String[] parts = sort.split(",");
+		Sort.Order order = new Sort.Order(Sort.Direction.fromString(parts[1]), parts[0]).nullsLast();
+		// The id breaks ties so that pages never overlap.
+		return Sort.by(order, Sort.Order.desc("id"));
+	}
+
+	private static String toPattern(String search) {
+		if (search == null) {
+			return "%";
+		}
+		return "%" + search.replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
+	}
+
+	private JobSummaryResponse toSummary(Job job) {
+		Company company = job.getCompany();
+		return new JobSummaryResponse(job.getId(), job.getJobTitle(), company.getId(), company.getCompanyName(),
+				job.getAppliedStatus(), job.getAppliedDate(), job.getDeadline(), job.isExpired(LocalDate.now()),
+				job.getLocation(), job.getWorkType());
 	}
 
 	private JobResponse toResponse(Job job) {

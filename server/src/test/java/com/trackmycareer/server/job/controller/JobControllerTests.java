@@ -4,12 +4,15 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 
+import com.trackmycareer.server.common.PageResponse;
 import com.trackmycareer.server.common.ResourceNotFoundException;
 import com.trackmycareer.server.company.dto.CompanyResponse;
 import com.trackmycareer.server.job.domain.ApplicationStatus;
 import com.trackmycareer.server.job.dto.DuplicateJobResponse;
 import com.trackmycareer.server.job.dto.JobRequest;
 import com.trackmycareer.server.job.dto.JobResponse;
+import com.trackmycareer.server.job.dto.JobSearchRequest;
+import com.trackmycareer.server.job.dto.JobSummaryResponse;
 import com.trackmycareer.server.job.service.JobService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -54,6 +57,42 @@ class JobControllerTests {
 		given(jobService.findById(9L)).willThrow(new ResourceNotFoundException("Job 9 was not found"));
 
 		assertThat(mvc.get().uri("/api/jobs/9")).hasStatus(HttpStatus.NOT_FOUND);
+	}
+
+	@Test
+	void listsJobs() {
+		given(jobService.search(new JobSearchRequest("dev", ApplicationStatus.SAVED, "deadline,asc", 1, 20)))
+				.willReturn(new PageResponse<>(List.of(new JobSummaryResponse(1L, "Developer", 2L, "Acme",
+						ApplicationStatus.SAVED, null, LocalDate.of(2026, 12, 29), true, null, null)), 1, 20, 21, 2));
+
+		assertThat(mvc.get().uri("/api/jobs?search=dev&status=SAVED&sort=deadline,asc&page=1&size=20")).hasStatusOk()
+				.bodyJson().isStrictlyEqualTo("""
+						{"content":[{"id":1,"jobTitle":"Developer","companyId":2,"companyName":"Acme",
+						"appliedStatus":"SAVED","appliedDate":null,"deadline":"2026-12-29","expired":true,
+						"location":null,"workType":null}],"page":1,"size":20,"totalElements":21,"totalPages":2}""");
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "/api/jobs", "/api/jobs?search=&status=&sort=&page=&size=" })
+	void usesDefaultsForMissingOrEmptyParameters(String uri) {
+		assertThat(mvc.get().uri(uri)).hasStatusOk();
+		verify(jobService).search(new JobSearchRequest(null, null, "createdAt,desc", 0, 10));
+	}
+
+	@ParameterizedTest
+	@CsvSource({ "status,NOPE", "sort,jobTitle", "page,-1", "page,x", "page,2147483647", "size,0", "size,101" })
+	void rejectsInvalidListParameter(String name, String value) {
+		MvcTestResult result = mvc.get().uri("/api/jobs").param(name, value).exchange();
+
+		assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
+		assertThat(result).bodyJson().extractingPath("$.errors." + name).asString().isNotBlank();
+		verifyNoInteractions(jobService);
+	}
+
+	@Test
+	void hidesInternalTypesWhenListParameterCannotBeConverted() {
+		assertThat(mvc.get().uri("/api/jobs?status=NOPE")).bodyJson().extractingPath("$.errors.status")
+				.isEqualTo("has an invalid value");
 	}
 
 	@Test

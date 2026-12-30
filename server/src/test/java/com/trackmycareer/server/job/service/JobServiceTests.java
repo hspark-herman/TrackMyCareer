@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
+import com.trackmycareer.server.common.PageResponse;
 import com.trackmycareer.server.common.ResourceNotFoundException;
 import com.trackmycareer.server.company.domain.Company;
 import com.trackmycareer.server.company.dto.CompanyResponse;
@@ -14,17 +15,22 @@ import com.trackmycareer.server.job.domain.WorkType;
 import com.trackmycareer.server.job.dto.DuplicateJobResponse;
 import com.trackmycareer.server.job.dto.JobRequest;
 import com.trackmycareer.server.job.dto.JobResponse;
+import com.trackmycareer.server.job.dto.JobSearchRequest;
+import com.trackmycareer.server.job.dto.JobSummaryResponse;
 import com.trackmycareer.server.job.repository.JobRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -72,6 +78,23 @@ class JobServiceTests {
 
 		assertThat(jobService.findDuplicates(" https://example.com/1 "))
 				.containsExactly(new DuplicateJobResponse(1L, "Developer", "Acme", ApplicationStatus.SAVED));
+	}
+
+	@Test
+	void searchReturnsSummaries() {
+		Job job = job(1L, company(2L, "Acme"));
+		job.setDeadline(LocalDate.now().minusDays(1));
+		job.setLocation("Seoul");
+		job.setWorkType(WorkType.REMOTE);
+		given(jobRepository.search(eq("%acme%"), eq(ApplicationStatus.SAVED), any(Pageable.class)))
+				.willAnswer((invocation) -> new PageImpl<>(List.of(job), invocation.getArgument(2), 11));
+
+		PageResponse<JobSummaryResponse> page = jobService
+				.search(new JobSearchRequest(" acme ", ApplicationStatus.SAVED, null, null, null));
+
+		assertThat(page).isEqualTo(new PageResponse<>(List.of(new JobSummaryResponse(1L, "Developer", 2L, "Acme",
+				ApplicationStatus.SAVED, null, LocalDate.now().minusDays(1), true, "Seoul", WorkType.REMOTE)), 0, 10,
+				11, 2));
 	}
 
 	@Test
