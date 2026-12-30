@@ -65,7 +65,7 @@ Conventions:
 - Use constructor injection only, with Lombok `@RequiredArgsConstructor` and `private final` fields. Field injection (`@Autowired` or `@Value` on a field) is not allowed in application code.
 - Services are `@Transactional(readOnly = true)` at class level, so every method that writes needs its own `@Transactional`.
 - Controllers map to plural paths: `/api/jobs`, `/api/companies`, `/api/interviews`, `/api/notes`. The dashboard is a single resource at `/api/dashboard`.
-- For errors, throw `ResourceNotFoundException` (404) or `ConflictException` (409) from the service. `common/GlobalExceptionHandler` turns them, and validation failures (400), into `ProblemDetail` responses.
+- For errors, throw `ResourceNotFoundException` (404) or `ConflictException` (409) from the service. `common/GlobalExceptionHandler` turns them, and validation failures (400), into `ProblemDetail` responses. Every message a client can see is a Korean sentence that explains the reason: give each DTO constraint its own `message`, and never expose class names or exception messages from libraries.
 - Return paged lists as `common/PageResponse`, not Spring's `Page`.
 - Write tests with JUnit Jupiter and AssertJ. Test services with Mockito unit tests (no Spring context) and controllers with `@WebMvcTest`. Test non-trivial repository queries with `@DataJpaTest` against PostgreSQL (`@AutoConfigureTestDatabase(replace = NONE)`); tables may already hold real data, so never assume they are empty.
 - Do not bend production code just to make a test pass. If a test fails, find out whether the code or the test is wrong, and fix that.

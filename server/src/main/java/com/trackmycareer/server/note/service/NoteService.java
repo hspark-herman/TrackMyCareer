@@ -55,11 +55,11 @@ public class NoteService {
 
 	private Note getNote(Long id) {
 		return noteRepository.findById(id)
-				.orElseThrow(() -> new ResourceNotFoundException("Note " + id + " was not found"));
+				.orElseThrow(() -> new ResourceNotFoundException("메모(id: " + id + ")를 찾을 수 없습니다."));
 	}
 
 	private static ResourceNotFoundException jobNotFound(Long jobId) {
-		return new ResourceNotFoundException("Job " + jobId + " was not found");
+		return new ResourceNotFoundException("공고(id: " + jobId + ")를 찾을 수 없습니다.");
 	}
 
 	private NoteResponse toResponse(Note note) {

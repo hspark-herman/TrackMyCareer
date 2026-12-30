@@ -57,11 +57,11 @@ public class InterviewService {
 
 	private Interview getInterview(Long id) {
 		return interviewRepository.findById(id)
-				.orElseThrow(() -> new ResourceNotFoundException("Interview " + id + " was not found"));
+				.orElseThrow(() -> new ResourceNotFoundException("면접(id: " + id + ")을 찾을 수 없습니다."));
 	}
 
 	private static ResourceNotFoundException jobNotFound(Long jobId) {
-		return new ResourceNotFoundException("Job " + jobId + " was not found");
+		return new ResourceNotFoundException("공고(id: " + jobId + ")를 찾을 수 없습니다.");
 	}
 
 	private InterviewResponse toResponse(Interview interview) {
