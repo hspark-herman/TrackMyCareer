@@ -1,0 +1,331 @@
+{
+  "artboards": [
+    {
+      "file": "Main.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 1360,
+      "h": 840,
+      "title": "웹 · 대시보드",
+      "expand": "fill",
+      "page": "old",
+      "is_interactive": true
+    },
+    {
+      "file": "WebBoard.dc.html",
+      "x": 1440,
+      "y": 0,
+      "w": 1360,
+      "h": 840,
+      "title": "웹 · 지원 현황",
+      "expand": "fill",
+      "page": "old",
+      "is_interactive": true
+    },
+    {
+      "file": "WebDetail.dc.html",
+      "x": 2880,
+      "y": 0,
+      "w": 1360,
+      "h": 840,
+      "title": "웹 · 상세·단계 변경",
+      "expand": "fill",
+      "page": "old",
+      "is_interactive": true
+    },
+    {
+      "file": "WebNew.dc.html",
+      "x": 0,
+      "y": 960,
+      "w": 1360,
+      "h": 840,
+      "title": "웹 · 새 Job 등록",
+      "expand": "fill",
+      "page": "old",
+      "is_interactive": true
+    },
+    {
+      "file": "WebCalendar.dc.html",
+      "x": 1440,
+      "y": 960,
+      "w": 1360,
+      "h": 840,
+      "title": "웹 · 일정",
+      "expand": "fill",
+      "page": "old",
+      "is_interactive": true
+    },
+    {
+      "file": "WebAlerts.dc.html",
+      "x": 2880,
+      "y": 960,
+      "w": 1360,
+      "h": 840,
+      "title": "웹 · 알림",
+      "expand": "fill",
+      "page": "old",
+      "is_interactive": true
+    },
+    {
+      "file": "Mobile.dc.html",
+      "x": 0,
+      "y": 2220,
+      "w": 390,
+      "h": 844,
+      "title": "모바일 · 홈",
+      "page": "old",
+      "is_interactive": true
+    },
+    {
+      "file": "MobileJobs.dc.html",
+      "x": 470,
+      "y": 2220,
+      "w": 390,
+      "h": 844,
+      "title": "모바일 · 지원 현황",
+      "page": "old",
+      "is_interactive": true
+    },
+    {
+      "file": "MobileDetail.dc.html",
+      "x": 940,
+      "y": 2220,
+      "w": 390,
+      "h": 844,
+      "title": "모바일 · 상세·단계 변경",
+      "page": "old",
+      "is_interactive": true
+    },
+    {
+      "file": "MobileNew.dc.html",
+      "x": 1410,
+      "y": 2220,
+      "w": 390,
+      "h": 844,
+      "title": "모바일 · 새 Job 등록",
+      "page": "old",
+      "is_interactive": true
+    },
+    {
+      "file": "MobileCalendar.dc.html",
+      "x": 1880,
+      "y": 2220,
+      "w": 390,
+      "h": 844,
+      "title": "모바일 · 일정",
+      "page": "old",
+      "is_interactive": true
+    },
+    {
+      "file": "MobileAlerts.dc.html",
+      "x": 2350,
+      "y": 2220,
+      "w": 390,
+      "h": 844,
+      "title": "모바일 · 알림",
+      "page": "old",
+      "is_interactive": true
+    },
+    {
+      "file": "DashboardMockup.dc.html",
+      "x": -1440,
+      "y": 0,
+      "w": 1360,
+      "h": 760,
+      "title": "대시보드",
+      "expand": "fill",
+      "page": "v1",
+      "is_interactive": true
+    },
+    {
+      "file": "AllJobs.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 1360,
+      "h": 960,
+      "title": "전체 공고",
+      "expand": "fill",
+      "page": "v1",
+      "is_interactive": true
+    },
+    {
+      "file": "JobDetail.dc.html",
+      "x": 1440,
+      "y": 0,
+      "w": 1360,
+      "h": 960,
+      "title": "공고 상세",
+      "expand": "fill",
+      "page": "v1",
+      "is_interactive": true
+    },
+    {
+      "file": "AddJob.dc.html",
+      "x": 2880,
+      "y": 0,
+      "w": 1360,
+      "h": 1350,
+      "title": "공고 추가",
+      "expand": "fill",
+      "page": "v1",
+      "is_interactive": true
+    },
+    {
+      "file": "AddCompany.dc.html",
+      "x": -1440,
+      "y": 1470,
+      "w": 1360,
+      "h": 900,
+      "title": "새 회사 추가",
+      "expand": "fill",
+      "page": "v1",
+      "is_interactive": true
+    },
+    {
+      "file": "AddCompanyDuplicate.dc.html",
+      "x": 0,
+      "y": 1470,
+      "w": 1360,
+      "h": 900,
+      "title": "새 회사 추가 · 이름 중복",
+      "expand": "fill",
+      "page": "v1",
+      "is_interactive": true
+    },
+    {
+      "file": "AddInterview.dc.html",
+      "x": 1440,
+      "y": 1470,
+      "w": 1360,
+      "h": 900,
+      "title": "면접 추가",
+      "expand": "fill",
+      "page": "v1",
+      "is_interactive": true
+    },
+    {
+      "file": "AddNote.dc.html",
+      "x": 2880,
+      "y": 1470,
+      "w": 1360,
+      "h": 900,
+      "title": "메모 추가",
+      "expand": "fill",
+      "page": "v1",
+      "is_interactive": true
+    },
+    {
+      "file": "DeleteJob.dc.html",
+      "x": 4320,
+      "y": 1470,
+      "w": 1360,
+      "h": 900,
+      "title": "공고 삭제 확인",
+      "expand": "fill",
+      "page": "v1",
+      "is_interactive": true
+    },
+    {
+      "file": "EmptyDashboard.dc.html",
+      "x": -1440,
+      "y": 2490,
+      "w": 1360,
+      "h": 760,
+      "title": "대시보드 · 공고 없음",
+      "expand": "fill",
+      "page": "v1",
+      "is_interactive": true
+    },
+    {
+      "file": "EmptyJobs.dc.html",
+      "x": 0,
+      "y": 2490,
+      "w": 1360,
+      "h": 760,
+      "title": "전체 공고 · 공고 없음",
+      "expand": "fill",
+      "page": "v1",
+      "is_interactive": true
+    },
+    {
+      "file": "EditInterview.dc.html",
+      "x": 1440,
+      "y": 2490,
+      "w": 1360,
+      "h": 900,
+      "title": "면접 수정",
+      "expand": "fill",
+      "page": "v1",
+      "is_interactive": true
+    },
+    {
+      "file": "DeleteInterview.dc.html",
+      "x": 2880,
+      "y": 2490,
+      "w": 1360,
+      "h": 900,
+      "title": "면접 삭제 확인",
+      "expand": "fill",
+      "page": "v1",
+      "is_interactive": true
+    },
+    {
+      "file": "EditNote.dc.html",
+      "x": 4320,
+      "y": 2490,
+      "w": 1360,
+      "h": 900,
+      "title": "메모 수정",
+      "expand": "fill",
+      "page": "v1",
+      "is_interactive": true
+    },
+    {
+      "file": "DeleteNote.dc.html",
+      "x": 5760,
+      "y": 2490,
+      "w": 1360,
+      "h": 900,
+      "title": "메모 삭제 확인",
+      "expand": "fill",
+      "page": "v1",
+      "is_interactive": true
+    }
+  ],
+  "annotations": [
+    {
+      "id": "web",
+      "x": 0,
+      "y": -260,
+      "w": 240,
+      "maxW": 4240,
+      "text": "웹",
+      "kind": "title1",
+      "page": "old"
+    },
+    {
+      "id": "mobile",
+      "x": 0,
+      "y": 1960,
+      "w": 240,
+      "maxW": 2740,
+      "text": "모바일",
+      "kind": "title1",
+      "page": "old"
+    }
+  ],
+  "launch": {
+    "view": "canvas",
+    "page": "v1"
+  },
+  "pages": [
+    {
+      "id": "v1",
+      "name": "Track My Career v1"
+    },
+    {
+      "id": "old",
+      "name": "이전 시안 (TrackMyJob)"
+    }
+  ]
+}

@@ -15,5 +15,6 @@ public record JobSummaryResponse(
 		LocalDate deadline,
 		boolean expired,
 		String location,
-		WorkType workType) {
+		WorkType workType,
+		String source) {
 }

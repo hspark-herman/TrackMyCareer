@@ -56,6 +56,7 @@ class DashboardQueryTests {
 
 		DashboardResponse after = dashboardService.getDashboard();
 
+		assertThat(after.totalJobs() - before.totalJobs()).isEqualTo(6);
 		assertThat(after.totalApplied() - before.totalApplied()).isEqualTo(4);
 		assertThat(after.interviews() - before.interviews()).isEqualTo(1);
 		assertThat(after.offers() - before.offers()).isEqualTo(1);

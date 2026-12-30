@@ -37,6 +37,7 @@ No frontend test runner is set up.
 - The Vite dev server proxies `/api` to port 8080, so backend endpoints should start with `/api`.
 - Vite is pinned to version 6 because the local Node is 20.18, and newer Vite versions need 20.19 or later.
 - shadcn/ui has not been initialized yet.
+- `UI Designs/` holds the UI mockups. See "UI design" below before building any screen.
 
 ## Architecture
 
@@ -69,6 +70,54 @@ Conventions:
 - Return paged lists as `common/PageResponse`, not Spring's `Page`.
 - Write tests with JUnit Jupiter and AssertJ. Test services with Mockito unit tests (no Spring context) and controllers with `@WebMvcTest`. Test non-trivial repository queries with `@DataJpaTest` against PostgreSQL (`@AutoConfigureTestDatabase(replace = NONE)`); tables may already hold real data, so never assume they are empty.
 - Do not bend production code just to make a test pass. If a test fails, find out whether the code or the test is wrong, and fix that.
+
+### UI design
+
+The mockups in `UI Designs/` are the source of truth for how the frontend looks and for its Korean text. `project-scope.md` still decides behavior and what is in v1. Before building a screen, read its `.dc.html` file and match its layout, spacing, colors, and wording.
+
+Use only the v1 files:
+
+| Screen | Files |
+| --- | --- |
+| Dashboard | `DashboardMockup`, `EmptyDashboard` |
+| All jobs | `AllJobs`, `EmptyJobs` |
+| Job detail | `JobDetail` |
+| Job form | `AddJob` (no edit mockup exists; reuse this form for editing) |
+| Dialogs over the job form | `AddCompany`, `AddCompanyDuplicate` |
+| Dialogs over job detail | `AddInterview`, `EditInterview`, `DeleteInterview`, `AddNote`, `EditNote`, `DeleteNote`, `DeleteJob` |
+
+Ignore `Main`, `Web*`, and `Mobile*`. They are an older design (TrackMyJob) with a board, calendar, and alerts that are not in v1.
+
+Turning mockups into code:
+
+- The files are static references with inline styles and sample data. Rebuild them with React, Tailwind, and shadcn/ui; do not copy their markup, import `_runtime/`, or edit them.
+- Define the shared values once as theme tokens in `frontend/src/index.css` and restyle shadcn/ui components to match, instead of repeating hex codes or keeping shadcn defaults:
+  - Font: Geist, then Noto Sans KR; 14px base; `word-break: keep-all`
+  - Text `#0a0a0a`, secondary text `#5f5f5f`, dividers `#ebebeb`, input borders `#d0d0d0`, button borders `#d9d9d9`
+  - Accent `#155dfc`, destructive and error `#c10007`, warning `#8a3b00`
+  - Primary buttons are black pills, not blue. Inputs are 44px high with a 10px radius. Dialogs are at most 460px wide with an 18px radius.
+- Keep the accessibility markup shown in the mockups (`aria-current`, `aria-pressed`, `aria-sort`, `role="alertdialog"` for deletes, labels on icon buttons).
+
+Labels for API enum values:
+
+| `ApplicationStatus` | Label | Dot |
+| --- | --- | --- |
+| `SAVED` | 저장 | `#a8cbff` |
+| `APPLIED` | 지원 완료 | `#6b9dff` |
+| `INTERVIEWING` | 면접 진행 | `#155dfc` |
+| `OFFER` | 오퍼 | `#0a0a0a` |
+| `REJECTED` | 불합격 | `#c4c4c4` |
+| `WITHDRAWN` | 지원 취소 | not shown in the mockups |
+
+`WorkType`: `REMOTE` 원격, `HYBRID` 하이브리드, `ON_SITE` 사무실 출근. An expired job shows a gray 만료 badge; a deadline today shows 오늘 in the accent color, and later ones show D-n.
+
+The all jobs mockup sorts by deadline ascending, but the API defaults to `createdAt,desc`, so send `sort=deadline,asc`. API page numbers start at 0.
+
+Status filter tab counts come from `GET /api/jobs/status-counts`. Pass it the same `search` as the list, so the tabs match the results. Show the empty dashboard only when `totalJobs` is 0; the other counts can all be 0 while jobs exist.
+
+If a mockup needs data the API does not return, extend the API; do not hardcode values or silently drop the element.
+
+There are no v1 mockups for loading, request errors, a search with no results, a dashboard with jobs but no upcoming deadlines, or mobile. Follow the existing style for these.
 
 ## Domain rules that are easy to get wrong
 

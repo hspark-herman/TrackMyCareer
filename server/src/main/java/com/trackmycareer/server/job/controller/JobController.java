@@ -8,6 +8,7 @@ import com.trackmycareer.server.job.dto.DuplicateJobResponse;
 import com.trackmycareer.server.job.dto.JobRequest;
 import com.trackmycareer.server.job.dto.JobResponse;
 import com.trackmycareer.server.job.dto.JobSearchRequest;
+import com.trackmycareer.server.job.dto.JobStatusCountsResponse;
 import com.trackmycareer.server.job.dto.JobSummaryResponse;
 import com.trackmycareer.server.job.service.JobService;
 import jakarta.validation.Valid;
@@ -43,6 +44,11 @@ public class JobController {
 	@GetMapping("/{id}")
 	public JobResponse findById(@PathVariable Long id) {
 		return jobService.findById(id);
+	}
+
+	@GetMapping("/status-counts")
+	public JobStatusCountsResponse countByStatus(@RequestParam(required = false) String search) {
+		return jobService.countByStatus(search);
 	}
 
 	@GetMapping("/duplicates")

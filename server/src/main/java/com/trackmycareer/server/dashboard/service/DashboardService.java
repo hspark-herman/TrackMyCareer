@@ -23,7 +23,7 @@ public class DashboardService {
 	public DashboardResponse getDashboard() {
 		List<JobSummaryResponse> upcomingDeadlines = jobService.findUpcomingDeadlines();
 		// The card uses the size of the list, so the two always agree.
-		return new DashboardResponse(jobRepository.countByAppliedDateIsNotNull(),
+		return new DashboardResponse(jobRepository.count(), jobRepository.countByAppliedDateIsNotNull(),
 				jobRepository.countByAppliedStatus(ApplicationStatus.INTERVIEWING),
 				jobRepository.countByAppliedStatus(ApplicationStatus.OFFER),
 				jobRepository.countByAppliedStatus(ApplicationStatus.REJECTED), upcomingDeadlines.size(),

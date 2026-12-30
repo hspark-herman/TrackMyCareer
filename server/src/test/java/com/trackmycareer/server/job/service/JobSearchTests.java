@@ -9,6 +9,7 @@ import com.trackmycareer.server.company.domain.Company;
 import com.trackmycareer.server.job.domain.ApplicationStatus;
 import com.trackmycareer.server.job.domain.Job;
 import com.trackmycareer.server.job.dto.JobSearchRequest;
+import com.trackmycareer.server.job.dto.JobStatusCountsResponse;
 import com.trackmycareer.server.job.dto.JobSummaryResponse;
 import com.trackmycareer.server.note.domain.Note;
 import org.junit.jupiter.api.BeforeEach;
@@ -120,6 +121,32 @@ class JobSearchTests {
 
 		assertThat(actual).containsExactlyInAnyOrderElementsOf(expected);
 		assertThat(search("zqxwv", null, null, 3, 2).content()).isEmpty();
+	}
+
+	@Test
+	void countsMatchingJobsByStatus() {
+		Job applied = job("zqxwv", null);
+		applied.setAppliedStatus(ApplicationStatus.APPLIED);
+		entityManager.persist(new Note(applied, "zqxwv one"));
+		entityManager.persist(new Note(applied, "zqxwv two"));
+		job("zqxwv", null);
+		job("zqxwv", null);
+		job("Dev", null);
+
+		JobStatusCountsResponse response = jobService.countByStatus(" ZQXWV ");
+
+		assertThat(response.total()).isEqualTo(3);
+		assertThat(response.counts()).containsOnlyKeys(ApplicationStatus.values())
+				.containsEntry(ApplicationStatus.SAVED, 2L).containsEntry(ApplicationStatus.APPLIED, 1L)
+				.containsEntry(ApplicationStatus.OFFER, 0L);
+	}
+
+	@Test
+	void countsEveryJobWithoutSearch() {
+		long before = jobService.countByStatus(null).total();
+		job("Dev", null);
+
+		assertThat(jobService.countByStatus(" ").total()).isEqualTo(before + 1);
 	}
 
 	@Test

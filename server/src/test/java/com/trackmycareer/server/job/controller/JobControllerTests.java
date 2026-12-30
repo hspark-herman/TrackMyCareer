@@ -3,6 +3,7 @@ package com.trackmycareer.server.job.controller;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 
 import com.trackmycareer.server.common.PageResponse;
 import com.trackmycareer.server.common.ResourceNotFoundException;
@@ -12,6 +13,7 @@ import com.trackmycareer.server.job.dto.DuplicateJobResponse;
 import com.trackmycareer.server.job.dto.JobRequest;
 import com.trackmycareer.server.job.dto.JobResponse;
 import com.trackmycareer.server.job.dto.JobSearchRequest;
+import com.trackmycareer.server.job.dto.JobStatusCountsResponse;
 import com.trackmycareer.server.job.dto.JobSummaryResponse;
 import com.trackmycareer.server.job.service.JobService;
 import org.junit.jupiter.api.Test;
@@ -63,13 +65,14 @@ class JobControllerTests {
 	void listsJobs() {
 		given(jobService.search(new JobSearchRequest("dev", ApplicationStatus.SAVED, "deadline,asc", 1, 20)))
 				.willReturn(new PageResponse<>(List.of(new JobSummaryResponse(1L, "Developer", 2L, "Acme",
-						ApplicationStatus.SAVED, null, LocalDate.of(2026, 12, 29), true, null, null)), 1, 20, 21, 2));
+						ApplicationStatus.SAVED, null, LocalDate.of(2026, 12, 29), true, null, null, "LinkedIn")), 1,
+						20, 21, 2));
 
 		assertThat(mvc.get().uri("/api/jobs?search=dev&status=SAVED&sort=deadline,asc&page=1&size=20")).hasStatusOk()
 				.bodyJson().isStrictlyEqualTo("""
 						{"content":[{"id":1,"jobTitle":"Developer","companyId":2,"companyName":"Acme",
 						"appliedStatus":"SAVED","appliedDate":null,"deadline":"2026-12-29","expired":true,
-						"location":null,"workType":null}],"page":1,"size":20,"totalElements":21,"totalPages":2}""");
+						"location":null,"workType":null,"source":"LinkedIn"}],"page":1,"size":20,"totalElements":21,"totalPages":2}""");
 	}
 
 	@ParameterizedTest
@@ -94,6 +97,22 @@ class JobControllerTests {
 		assertThat(mvc.get().uri("/api/jobs?status=NOPE")).bodyJson().extractingPath("$.errors.status")
 				.isEqualTo("status 값 'NOPE'은(는) 사용할 수 없습니다. 가능한 값: SAVED, APPLIED, INTERVIEWING, OFFER, REJECTED, "
 						+ "WITHDRAWN.");
+	}
+
+	@Test
+	void countsJobsByStatus() {
+		given(jobService.countByStatus("dev"))
+				.willReturn(new JobStatusCountsResponse(3, Map.of(ApplicationStatus.SAVED, 3L)));
+
+		assertThat(mvc.get().uri("/api/jobs/status-counts?search=dev")).hasStatusOk().bodyJson()
+				.isStrictlyEqualTo("""
+						{"total":3,"counts":{"SAVED":3}}""");
+	}
+
+	@Test
+	void countsJobsByStatusWithoutSearch() {
+		assertThat(mvc.get().uri("/api/jobs/status-counts")).hasStatusOk();
+		verify(jobService).countByStatus(null);
 	}
 
 	@Test
