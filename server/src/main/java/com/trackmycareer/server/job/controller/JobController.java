@@ -3,9 +3,12 @@ package com.trackmycareer.server.job.controller;
 import java.net.URI;
 import java.util.List;
 
+import com.trackmycareer.server.common.PageResponse;
 import com.trackmycareer.server.job.dto.DuplicateJobResponse;
 import com.trackmycareer.server.job.dto.JobRequest;
 import com.trackmycareer.server.job.dto.JobResponse;
+import com.trackmycareer.server.job.dto.JobSearchRequest;
+import com.trackmycareer.server.job.dto.JobSummaryResponse;
 import com.trackmycareer.server.job.service.JobService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -14,6 +17,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -30,6 +34,11 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 public class JobController {
 
 	private final JobService jobService;
+
+	@GetMapping
+	public PageResponse<JobSummaryResponse> search(@Valid @ModelAttribute JobSearchRequest request) {
+		return jobService.search(request);
+	}
 
 	@GetMapping("/{id}")
 	public JobResponse findById(@PathVariable Long id) {

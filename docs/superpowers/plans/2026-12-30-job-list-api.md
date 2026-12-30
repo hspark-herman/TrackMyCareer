@@ -25,10 +25,10 @@
 
 **Produces:** `PageResponse<JobSummaryResponse> search(JobSearchRequest)`
 
-- [ ] Write the failing tests, run them, implement, and run them again
+- [x] Write the failing tests, run them, implement, and run them again
 
 ### Task 2: Endpoint
 **Files:** `JobController`; test `JobControllerTests`
 
-- [ ] Write the failing tests, run them, implement, and run them again
-- [ ] Run all tests, then call the endpoint over HTTP against PostgreSQL
+- [x] Write the failing tests, run them, implement, and run them again
+- [x] Run all tests, then call the endpoint over HTTP against PostgreSQL

@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Current state
 
-Both applications are scaffolded. On the server, the `company` and `job` CRUD APIs are implemented; use them as the pattern for the other features. The job list with search, filter, sort, and pagination is not implemented yet. `interview` and `note` each have an entity, repository, service, and controller, but their services and controllers have no methods and they have no DTOs. `dashboard` does not exist yet, and no frontend features are implemented. `project-scope.md` is the source of truth for features, rules, data model, and what is out of scope for v1. Read it before designing or implementing anything.
+Both applications are scaffolded. On the server, the `company` and `job` CRUD APIs and the job list (search, status filter, sort, pagination) are implemented; use them as the pattern for the other features. `interview` and `note` each have an entity, repository, service, and controller, but their services and controllers have no methods and they have no DTOs. `dashboard` does not exist yet, and no frontend features are implemented. `project-scope.md` is the source of truth for features, rules, data model, and what is out of scope for v1. Read it before designing or implementing anything.
 
 ## Commands
 
@@ -17,7 +17,7 @@ Run in `server/`. Maven is not installed globally, so use the wrapper: `./mvnw.c
 - All tests: `./mvnw.cmd test`
 - Single test class: `./mvnw.cmd test "-Dtest=com.trackmycareer.server.ServerApplicationTests"` (append `#contextLoads` for one method). Keep the quotes in PowerShell. `--tests` is a Gradle option and fails with Maven.
 
-Running the backend and its `@SpringBootTest` tests requires PostgreSQL. The connection comes from `DB_URL` (default `jdbc:postgresql://localhost:5433/trackmycareer`), `DB_USERNAME` (default `postgres`), and `DB_PASSWORD` (no default), all read in `server/src/main/resources/application.yml`.
+Running the backend and its `@SpringBootTest` and `@DataJpaTest` tests requires PostgreSQL. The connection comes from `DB_URL` (default `jdbc:postgresql://localhost:5433/trackmycareer`), `DB_USERNAME` (default `postgres`), and `DB_PASSWORD` (no default), all read in `server/src/main/resources/application.yml`.
 
 ### Frontend
 
@@ -66,7 +66,8 @@ Conventions:
 - Services are `@Transactional(readOnly = true)` at class level, so every method that writes needs its own `@Transactional`.
 - Controllers map to plural paths: `/api/jobs`, `/api/companies`, `/api/interviews`, `/api/notes`.
 - For errors, throw `ResourceNotFoundException` (404) or `ConflictException` (409) from the service. `common/GlobalExceptionHandler` turns them, and validation failures (400), into `ProblemDetail` responses.
-- Write tests with JUnit Jupiter and AssertJ. Test services with Mockito unit tests (no Spring context) and controllers with `@WebMvcTest`.
+- Return paged lists as `common/PageResponse`, not Spring's `Page`.
+- Write tests with JUnit Jupiter and AssertJ. Test services with Mockito unit tests (no Spring context) and controllers with `@WebMvcTest`. Test non-trivial repository queries with `@DataJpaTest` against PostgreSQL (`@AutoConfigureTestDatabase(replace = NONE)`); tables may already hold real data, so never assume they are empty.
 - Do not bend production code just to make a test pass. If a test fails, find out whether the code or the test is wrong, and fix that.
 
 ## Domain rules that are easy to get wrong
