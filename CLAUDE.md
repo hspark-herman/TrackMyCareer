@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Current state
 
-Both applications are scaffolded, but no features are implemented yet. On the server, `job`, `company`, `interview`, and `note` each have an entity, repository, service, and controller, but the services and controllers have no methods and there are no DTOs. `dashboard` does not exist yet. `project-scope.md` is the source of truth for features, rules, data model, and what is out of scope for v1. Read it before designing or implementing anything.
+Both applications are scaffolded. On the server, the `company` CRUD API is implemented; use it as the pattern for the other features. `job`, `interview`, and `note` each have an entity, repository, service, and controller, but their services and controllers have no methods and they have no DTOs. `dashboard` does not exist yet, and no frontend features are implemented. `project-scope.md` is the source of truth for features, rules, data model, and what is out of scope for v1. Read it before designing or implementing anything.
 
 ## Commands
 
@@ -65,6 +65,7 @@ Conventions:
 - Use constructor injection only, with Lombok `@RequiredArgsConstructor` and `private final` fields. Field injection (`@Autowired` or `@Value` on a field) is not allowed in application code.
 - Services are `@Transactional(readOnly = true)` at class level, so every method that writes needs its own `@Transactional`.
 - Controllers map to plural paths: `/api/jobs`, `/api/companies`, `/api/interviews`, `/api/notes`.
+- For errors, throw `ResourceNotFoundException` (404) or `ConflictException` (409) from the service. `common/GlobalExceptionHandler` turns them, and validation failures (400), into `ProblemDetail` responses.
 - Write tests with JUnit Jupiter and AssertJ. Test services with Mockito unit tests (no Spring context) and controllers with `@WebMvcTest`.
 - Do not bend production code just to make a test pass. If a test fails, find out whether the code or the test is wrong, and fix that.
 

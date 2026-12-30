@@ -1,6 +1,14 @@
 package com.trackmycareer.server.company;
 
+import java.util.List;
+
+import com.trackmycareer.server.common.ConflictException;
+import com.trackmycareer.server.common.ResourceNotFoundException;
+import com.trackmycareer.server.company.dto.CompanyRequest;
+import com.trackmycareer.server.company.dto.CompanyResponse;
+import com.trackmycareer.server.job.JobRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -10,4 +18,76 @@ import org.springframework.transaction.annotation.Transactional;
 public class CompanyService {
 
 	private final CompanyRepository companyRepository;
+
+	private final JobRepository jobRepository;
+
+	public List<CompanyResponse> findAll() {
+		return companyRepository.findAllByOrderByCompanyNameAsc().stream().map(this::toResponse).toList();
+	}
+
+	public CompanyResponse findById(Long id) {
+		return toResponse(getCompany(id));
+	}
+
+	@Transactional
+	public CompanyResponse create(CompanyRequest request) {
+		if (companyRepository.existsByCompanyNameIgnoreCase(request.companyName())) {
+			throw duplicateName(request);
+		}
+		return save(new Company(request.companyName()), request);
+	}
+
+	@Transactional
+	public CompanyResponse update(Long id, CompanyRequest request) {
+		Company company = getCompany(id);
+		if (companyRepository.existsByCompanyNameIgnoreCaseAndIdNot(request.companyName(), id)) {
+			throw duplicateName(request);
+		}
+		return save(company, request);
+	}
+
+	@Transactional
+	public void delete(Long id) {
+		Company company = getCompany(id);
+		if (jobRepository.existsByCompanyId(id)) {
+			throw hasJobs(id);
+		}
+		try {
+			companyRepository.delete(company);
+			companyRepository.flush();
+		}
+		catch (DataIntegrityViolationException ex) {
+			// A job was added after the check above.
+			throw hasJobs(id);
+		}
+	}
+
+	private CompanyResponse save(Company company, CompanyRequest request) {
+		company.setCompanyName(request.companyName());
+		company.setAbout(request.about());
+		try {
+			return toResponse(companyRepository.saveAndFlush(company));
+		}
+		catch (DataIntegrityViolationException ex) {
+			// Another request saved the same name after the duplicate check.
+			throw duplicateName(request);
+		}
+	}
+
+	private Company getCompany(Long id) {
+		return companyRepository.findById(id)
+				.orElseThrow(() -> new ResourceNotFoundException("Company " + id + " was not found"));
+	}
+
+	private CompanyResponse toResponse(Company company) {
+		return new CompanyResponse(company.getId(), company.getCompanyName(), company.getAbout());
+	}
+
+	private static ConflictException duplicateName(CompanyRequest request) {
+		return new ConflictException("Company name already exists: " + request.companyName());
+	}
+
+	private static ConflictException hasJobs(Long id) {
+		return new ConflictException("Company " + id + " has jobs and cannot be deleted");
+	}
 }
