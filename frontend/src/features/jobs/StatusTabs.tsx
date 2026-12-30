@@ -1,4 +1,4 @@
-import { cn } from '@/lib/utils'
+import { Toggle } from '@/components/ui/toggle'
 
 import { STATUS_LABELS } from './labels'
 import { APPLICATION_STATUSES, type ApplicationStatus, type JobStatusCounts } from './types'
@@ -17,21 +17,11 @@ export function StatusTabs({ selected, counts, onSelect }: StatusTabsProps) {
         const label = status ? STATUS_LABELS[status] : '전체'
         const count = status ? counts?.counts[status] : counts?.total
         return (
-          <button
-            key={label}
-            type="button"
-            aria-pressed={status === selected}
-            onClick={() => onSelect(status)}
-            className={cn(
-              'shrink-0 cursor-pointer rounded-t-sm border-b-2 pb-3 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
-              status === selected
-                ? 'border-foreground font-semibold'
-                : 'border-transparent text-muted-foreground hover:text-foreground',
-            )}
-          >
+          // Pressing the selected one again keeps it selected.
+          <Toggle key={label} pressed={status === selected} onPressedChange={() => onSelect(status)}>
             {label}
             {count !== undefined && ` ${count}`}
-          </button>
+          </Toggle>
         )
       })}
     </div>

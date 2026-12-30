@@ -2,8 +2,11 @@ import { useEffect, useRef, useState, type ChangeEvent, type FormEvent, type Rea
 import { Link } from 'react-router'
 
 import { Field } from '@/components/Field'
+import { OptionSelect } from '@/components/OptionSelect'
+import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
-import { Input, Select, Textarea } from '@/components/ui/input'
+import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
 import { AddCompanyDialog } from '@/features/companies/AddCompanyDialog'
 import type { Company } from '@/features/companies/types'
 import { ApiError } from '@/lib/api'
@@ -53,16 +56,25 @@ export function JobForm({ title, initialValues, jobId, cancelTo, onSave }: JobFo
   }
 
   /** The props every control shares. */
-  function control(name: keyof JobFormValues) {
+  function shared(name: keyof JobFormValues) {
     return {
       id: name,
       name,
       value: values[name],
       'aria-invalid': errors[name] ? true : undefined,
       'aria-describedby': errors[name] ? `${name}-error` : undefined,
-      onChange: (event: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
-        setValue(name, event.target.value),
     }
+  }
+
+  function control(name: keyof JobFormValues) {
+    return {
+      ...shared(name),
+      onChange: (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setValue(name, event.target.value),
+    }
+  }
+
+  function selectControl(name: keyof JobFormValues) {
+    return { ...shared(name), onValueChange: (value: string) => setValue(name, value) }
   }
 
   function fail(nextErrors: Errors, message?: string) {
@@ -108,11 +120,7 @@ export function JobForm({ title, initialValues, jobId, cancelTo, onSave }: JobFo
         </div>
       </header>
 
-      {formError && (
-        <p role="alert" className="text-destructive">
-          {formError}
-        </p>
-      )}
+      {formError && <Alert>{formError}</Alert>}
 
       <Section title="기본 정보">
         <Row>
@@ -136,21 +144,26 @@ export function JobForm({ title, initialValues, jobId, cancelTo, onSave }: JobFo
               />
             }
           >
-            <Select {...control('companyId')} aria-required="true">
-              <option value="">{companies.isLoading ? '불러오는 중' : '회사 선택'}</option>
-              {allCompanies.map((company) => (
-                <option key={company.id} value={company.id}>
-                  {company.companyName}
-                </option>
-              ))}
-            </Select>
+            <OptionSelect
+              {...selectControl('companyId')}
+              aria-required="true"
+              options={allCompanies.map((company) => ({ value: String(company.id), label: company.companyName }))}
+              placeholder={companies.isLoading ? '불러오는 중' : '회사 선택'}
+              emptyMessage={companies.isLoading ? '불러오는 중' : '등록한 회사가 없습니다.'}
+            />
             {companies.error && (
-              <p role="alert" className="text-destructive">
+              <Alert>
                 회사 목록을 불러오지 못했습니다.{' '}
-                <button type="button" onClick={companies.retry} className="cursor-pointer underline">
+                <Button
+                  type="button"
+                  variant="link"
+                  size="link"
+                  onClick={companies.retry}
+                  className="text-destructive underline"
+                >
                   다시 시도
-                </button>
-              </p>
+                </Button>
+              </Alert>
             )}
           </Field>
         </Row>
@@ -167,13 +180,12 @@ export function JobForm({ title, initialValues, jobId, cancelTo, onSave }: JobFo
       <Section title="지원 정보">
         <Row>
           <Field id="appliedStatus" label="상태" required error={errors.appliedStatus} className="flex-[1_1_180px]">
-            <Select {...control('appliedStatus')} aria-required="true">
-              {Object.entries(STATUS_LABELS).map(([status, label]) => (
-                <option key={status} value={status}>
-                  {label}
-                </option>
-              ))}
-            </Select>
+            <OptionSelect
+              {...selectControl('appliedStatus')}
+              aria-required="true"
+              options={toOptions(STATUS_LABELS)}
+              placeholder="상태 선택"
+            />
           </Field>
           <Field id="deadline" label="마감일" error={errors.deadline} className="flex-[1_1_180px]">
             <Input {...control('deadline')} type="date" max="9999-12-31" />
@@ -198,14 +210,12 @@ export function JobForm({ title, initialValues, jobId, cancelTo, onSave }: JobFo
         </Row>
         <Row>
           <Field id="workType" label="근무 형태" error={errors.workType} className="flex-[1_1_200px]">
-            <Select {...control('workType')}>
-              <option value="">선택 안 함</option>
-              {Object.entries(WORK_TYPE_LABELS).map(([workType, label]) => (
-                <option key={workType} value={workType}>
-                  {label}
-                </option>
-              ))}
-            </Select>
+            <OptionSelect
+              {...selectControl('workType')}
+              options={toOptions(WORK_TYPE_LABELS)}
+              placeholder="선택 안 함"
+              isClearable
+            />
           </Field>
           <Field id="salaryRange" label="연봉 범위" error={errors.salaryRange} className="flex-[1_1_200px]">
             <Input {...control('salaryRange')} maxLength={255} placeholder="5,500만~6,500만 원" />
@@ -237,6 +247,10 @@ function findUnfinishedDates(form: HTMLFormElement): Errors {
       .filter((input) => input.validity.badInput)
       .map((input) => [input.name, '날짜를 끝까지 입력하거나 모두 지워 주세요.']),
   )
+}
+
+function toOptions(labels: Record<string, string>) {
+  return Object.entries(labels).map(([value, label]) => ({ value, label }))
 }
 
 function Section({ title, children }: { title: string; children: ReactNode }) {

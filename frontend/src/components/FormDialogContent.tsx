@@ -1,7 +1,15 @@
 import type { ComponentProps, ReactNode } from 'react'
 
+import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
-import { DialogClose, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import {
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 
 interface FormDialogContentProps extends Pick<ComponentProps<typeof DialogContent>, 'onCloseAutoFocus'> {
   title: string
@@ -12,10 +20,10 @@ interface FormDialogContentProps extends Pick<ComponentProps<typeof DialogConten
 export function FormDialogContent({ title, description, children, ...props }: FormDialogContentProps) {
   return (
     <DialogContent {...props}>
-      <div className="flex flex-col gap-2.5">
+      <DialogHeader>
         <DialogTitle>{title}</DialogTitle>
         <DialogDescription>{description}</DialogDescription>
-      </div>
+      </DialogHeader>
       {children}
     </DialogContent>
   )
@@ -33,12 +41,8 @@ export function FormDialogActions({
 }) {
   return (
     <>
-      {message && (
-        <p role="alert" className="text-destructive">
-          {message}
-        </p>
-      )}
-      <div className="flex justify-end gap-2 pt-1">
+      {message && <Alert>{message}</Alert>}
+      <DialogFooter>
         <DialogClose asChild>
           <Button type="button" variant="outline" size="lg">
             취소
@@ -47,7 +51,7 @@ export function FormDialogActions({
         <Button type="submit" size="lg" disabled={isSaving}>
           {submitLabel}
         </Button>
-      </div>
+      </DialogFooter>
     </>
   )
 }

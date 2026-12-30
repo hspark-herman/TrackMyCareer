@@ -17,7 +17,7 @@ function renderPage(current: number, totalPages: number) {
 
 /** The page numbers and gaps in order, without the arrows. */
 function shownPages() {
-  return within(screen.getByRole('navigation')).getByRole('button', { current: 'page' }).parentElement!.textContent
+  return within(screen.getByRole('navigation')).getByRole('list').textContent
 }
 
 describe('Pagination', () => {

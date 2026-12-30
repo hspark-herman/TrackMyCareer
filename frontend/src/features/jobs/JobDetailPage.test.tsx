@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 
 import { addCompany, addInterview, addJob, addNote, db, problem, requestsTo, server } from '@/test/fakeApi'
 import { currentUrl, renderApp } from '@/test/renderApp'
+import { selectOption } from '@/test/selectOption'
 import { day, timestamp } from '@/test/time'
 
 type User = ReturnType<typeof renderApp>
@@ -91,7 +92,7 @@ describe('interviews', () => {
     const dialog = within(await screen.findByRole('dialog', { name: '면접 추가' }))
     expect(dialog.getByText('도담페이 · 백엔드 개발자')).toBeInTheDocument()
     fireEvent.change(dialog.getByLabelText(/^날짜/), { target: { value: day(5) } })
-    await user.selectOptions(dialog.getByLabelText('면접 유형'), '최종 면접')
+    await selectOption(user, dialog.getByLabelText('면접 유형'), '최종 면접')
     await user.click(dialog.getByRole('button', { name: '추가' }))
 
     expect(await screen.findByText('최종 면접')).toBeInTheDocument()
@@ -120,7 +121,7 @@ describe('interviews', () => {
     const user = renderApp(`/jobs/${job.id}`)
 
     const dialog = await chooseFromMenu(user, '12월 31일 면접 메뉴', '수정')
-    expect(dialog.getByLabelText('면접 유형')).toHaveDisplayValue('커피챗')
+    expect(dialog.getByLabelText('면접 유형')).toHaveTextContent('커피챗')
     fireEvent.change(dialog.getByLabelText(/^날짜/), { target: { value: day(2) } })
     await user.click(dialog.getByRole('button', { name: '저장' }))
 

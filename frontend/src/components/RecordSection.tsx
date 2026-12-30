@@ -104,16 +104,20 @@ function RecordRow<T extends { id: number }>({
       <span className="w-[72px] shrink-0 text-muted-foreground">{date}</span>
       <span className="min-w-0 flex-1 wrap-anywhere whitespace-pre-wrap">{body}</span>
       <DropdownMenu modal={false}>
-        <DropdownMenuTrigger
-          ref={menuButton}
-          aria-label={menuLabel}
-          className="-my-[5px] flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-accent"
-        >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <circle cx="5" cy="12" r="2" />
-            <circle cx="12" cy="12" r="2" />
-            <circle cx="19" cy="12" r="2" />
-          </svg>
+        <DropdownMenuTrigger asChild>
+          <Button
+            ref={menuButton}
+            variant="ghost"
+            size="icon-sm"
+            aria-label={menuLabel}
+            className="-my-[5px] text-muted-foreground data-[state=open]:bg-accent"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <circle cx="5" cy="12" r="2" />
+              <circle cx="12" cy="12" r="2" />
+              <circle cx="19" cy="12" r="2" />
+            </svg>
+          </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent
           align="end"

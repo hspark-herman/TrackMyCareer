@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 
 import { addCompany, addJob, problem, requestsTo, server } from '@/test/fakeApi'
 import { currentUrl, renderApp } from '@/test/renderApp'
+import { selectOption } from '@/test/selectOption'
 import { day } from '@/test/time'
 
 const field = (name: string | RegExp) => screen.getByLabelText(name)
@@ -14,12 +15,11 @@ describe('adding a job', () => {
     const company = addCompany('도담페이')
     const user = renderApp('/jobs/new')
 
-    await screen.findByRole('option', { name: '도담페이' })
     await user.type(field(/^공고 제목/), '백엔드 개발자')
-    await user.selectOptions(field(/^회사/), '도담페이')
-    await user.selectOptions(field(/^상태/), '지원 완료')
+    await selectOption(user, field(/^회사/), '도담페이')
+    await selectOption(user, field(/^상태/), '지원 완료')
     fireEvent.change(field('마감일'), { target: { value: day(3) } })
-    await user.selectOptions(field('근무 형태'), '원격')
+    await selectOption(user, field('근무 형태'), '원격')
     await user.type(field('출처'), '   ')
     await user.type(field('공고 내용'), '첫 줄{Enter}둘째 줄')
     await user.click(save())
@@ -120,7 +120,7 @@ describe('adding a company from the job form', () => {
     await user.type(dialog.getByLabelText(/^회사 이름/), '새회사{Enter}')
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-    expect(field(/^회사/)).toHaveDisplayValue('새회사')
+    expect(field(/^회사/)).toHaveTextContent('새회사')
     expect(field(/^공고 제목/)).toHaveValue('백엔드 개발자')
     // The dialog is inside the job form, whose submit must not run.
     expect(requestsTo('POST', '/api/jobs')).toEqual([])
@@ -129,7 +129,7 @@ describe('adding a company from the job form', () => {
   it('does not add a name that is in the list, whatever its case', async () => {
     addCompany('Acme')
     const user = renderApp('/jobs/new')
-    await screen.findByRole('option', { name: 'Acme' })
+    await waitFor(() => expect(field(/^회사/)).toHaveTextContent('회사 선택'))
 
     const dialog = await openDialog(user)
     await user.type(dialog.getByLabelText(/^회사 이름/), ' ACME ')
@@ -152,7 +152,8 @@ describe('adding a company from the job form', () => {
 
     expect(await dialog.findByText(/이미 등록된 회사입니다/)).toBeInTheDocument()
     await user.click(dialog.getByRole('button', { name: '취소' }))
-    expect(await screen.findByRole('option', { name: '다른 탭에서 추가' })).toBeInTheDocument()
+    await selectOption(user, field(/^회사/), '다른 탭에서 추가')
+    expect(field(/^회사/)).toHaveTextContent('다른 탭에서 추가')
   })
 })
 
@@ -168,8 +169,8 @@ describe('editing a job', () => {
     })
     const user = renderApp(`/jobs/${job.id}/edit`)
 
-    await waitFor(() => expect(field(/^회사/)).toHaveDisplayValue('도담페이'))
-    expect(field(/^상태/)).toHaveDisplayValue('면접 진행')
+    await waitFor(() => expect(field(/^회사/)).toHaveTextContent('도담페이'))
+    expect(field(/^상태/)).toHaveTextContent('면접 진행')
     await waitFor(() => expect(requestsTo('GET', '/api/jobs/duplicates')).toHaveLength(1))
 
     await user.clear(field(/^공고 제목/))
