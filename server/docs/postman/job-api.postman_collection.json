@@ -1,0 +1,2296 @@
+{
+  "info": {
+    "name": "TrackMyCareer - Job API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "공고(Job) API 컬렉션입니다. 서버를 먼저 실행하세요. 기본 주소는 baseUrl 변수(http://localhost:8080)입니다.\n\n- **샘플 데이터로 둘러보기:** \"0. 샘플 데이터 등록\" 폴더만 실행하세요. 다 보고 나면 \"6. 샘플 데이터 삭제\"를 보내세요.\n- **요청을 하나씩 보내기:** \"1. 준비\"의 회사 등록과 \"2. 공고 CRUD\"의 공고 등록을 먼저 보내면 companyId와 jobId가 자동으로 채워집니다.\n- **전체 실행:** 만든 데이터를 샘플까지 마지막에 모두 지웁니다. 샘플이 이미 등록되어 있으면 첫 요청에서 멈춥니다.\n- 요청마다 저장된 응답 예시가 있어 서버 없이도 결과를 볼 수 있습니다."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "companyId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "companyName",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "jobId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "duplicateJobId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "jobUrl",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "sampleCompanyA",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "sampleCompanyB",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "sampleCompanyC",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "sampleCompanyD",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "today",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "plus3",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "plus10",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "minus3",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "minus5",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "minus14",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "minus20",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "minus25",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "minus30",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "0. 샘플 데이터 등록",
+      "description": "회사 4곳과 상태가 서로 다른 공고 8건을 등록합니다. 이 폴더만 실행하면 데이터가 남아 목록과 대시보드를 둘러볼 수 있습니다. 날짜는 실행한 날을 기준으로 계산됩니다. 회사와 공고는 모두 가상입니다.",
+      "item": [
+        {
+          "name": "회사: 가온테크 (샘플)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/companies",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "companies"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"companyName\": \"가온테크 (샘플)\",\n  \"about\": \"클라우드 인프라 회사\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 409) {",
+                  "  pm.execution.setNextRequest(null);",
+                  "}",
+                  "pm.test('등록됨 (409면 샘플이 이미 있으니 6번 폴더로 먼저 삭제)', () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {",
+                  "  pm.collectionVariables.set('sampleCompanyA', pm.response.json().id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "회사: 누리커머스 (샘플)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/companies",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "companies"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"companyName\": \"누리커머스 (샘플)\",\n  \"about\": \"온라인 쇼핑 플랫폼\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 409) {",
+                  "  pm.execution.setNextRequest(null);",
+                  "}",
+                  "pm.test('등록됨 (409면 샘플이 이미 있으니 6번 폴더로 먼저 삭제)', () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {",
+                  "  pm.collectionVariables.set('sampleCompanyB', pm.response.json().id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "회사: 다온핀테크 (샘플)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/companies",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "companies"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"companyName\": \"다온핀테크 (샘플)\",\n  \"about\": \"간편결제 서비스\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 409) {",
+                  "  pm.execution.setNextRequest(null);",
+                  "}",
+                  "pm.test('등록됨 (409면 샘플이 이미 있으니 6번 폴더로 먼저 삭제)', () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {",
+                  "  pm.collectionVariables.set('sampleCompanyC', pm.response.json().id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "회사: 라온게임즈 (샘플)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/companies",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "companies"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"companyName\": \"라온게임즈 (샘플)\",\n  \"about\": \"모바일 게임 개발사\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 409) {",
+                  "  pm.execution.setNextRequest(null);",
+                  "}",
+                  "pm.test('등록됨 (409면 샘플이 이미 있으니 6번 폴더로 먼저 삭제)', () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {",
+                  "  pm.collectionVariables.set('sampleCompanyD', pm.response.json().id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "공고: 백엔드 개발자 - 마감 임박",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/jobs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "jobs"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"companyId\": {{sampleCompanyA}},\n  \"jobTitle\": \"백엔드 개발자\",\n  \"jobDescription\": \"주요 업무\\n- Spring Boot 기반 API 개발\\n- PostgreSQL 데이터 모델링\\n\\n자격 요건\\n- Java 3년 이상\",\n  \"jobUrl\": \"https://example.com/sample/1\",\n  \"appliedStatus\": \"SAVED\",\n  \"appliedDate\": null,\n  \"deadline\": \"{{plus3}}\",\n  \"coverLetter\": null,\n  \"resumeVersion\": null,\n  \"source\": \"LinkedIn\",\n  \"location\": \"서울 강남구\",\n  \"workType\": \"HYBRID\",\n  \"salaryRange\": \"5000-6500만원\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('상태 코드 201', () => pm.response.to.have.status(201));",
+                  "pm.test('만료 여부', () => pm.expect(pm.response.json().expired).to.eql(false));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "공고: 데브옵스 엔지니어 - 오늘 마감",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/jobs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "jobs"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"companyId\": {{sampleCompanyA}},\n  \"jobTitle\": \"데브옵스 엔지니어\",\n  \"jobDescription\": \"주요 업무\\n- CI/CD 파이프라인 운영\\n- 모니터링 체계 구축\",\n  \"jobUrl\": \"https://example.com/sample/2\",\n  \"appliedStatus\": \"SAVED\",\n  \"appliedDate\": null,\n  \"deadline\": \"{{today}}\",\n  \"coverLetter\": null,\n  \"resumeVersion\": null,\n  \"source\": \"Indeed\",\n  \"location\": \"원격\",\n  \"workType\": \"REMOTE\",\n  \"salaryRange\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('상태 코드 201', () => pm.response.to.have.status(201));",
+                  "pm.test('만료 여부', () => pm.expect(pm.response.json().expired).to.eql(false));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "공고: 풀스택 개발자 - 마감 지남 (만료)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/jobs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "jobs"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"companyId\": {{sampleCompanyB}},\n  \"jobTitle\": \"풀스택 개발자\",\n  \"jobDescription\": \"React와 Spring Boot로 판매자 센터를 개발합니다.\",\n  \"jobUrl\": \"https://example.com/sample/3\",\n  \"appliedStatus\": \"SAVED\",\n  \"appliedDate\": null,\n  \"deadline\": \"{{minus5}}\",\n  \"coverLetter\": null,\n  \"resumeVersion\": null,\n  \"source\": \"LinkedIn\",\n  \"location\": \"서울 송파구\",\n  \"workType\": \"ON_SITE\",\n  \"salaryRange\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('상태 코드 201', () => pm.response.to.have.status(201));",
+                  "pm.test('만료 여부', () => pm.expect(pm.response.json().expired).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "공고: 프론트엔드 개발자 - 지원 완료",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/jobs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "jobs"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"companyId\": {{sampleCompanyB}},\n  \"jobTitle\": \"프론트엔드 개발자\",\n  \"jobDescription\": \"React, TypeScript 기반 쇼핑몰 화면 개발\",\n  \"jobUrl\": \"https://example.com/sample/4\",\n  \"appliedStatus\": \"APPLIED\",\n  \"appliedDate\": \"{{minus3}}\",\n  \"deadline\": \"{{plus10}}\",\n  \"coverLetter\": \"안녕하세요. 사용자 경험을 중요하게 생각하는 개발자입니다.\",\n  \"resumeVersion\": \"프론트엔드 v2\",\n  \"source\": \"Indeed\",\n  \"location\": \"서울 송파구\",\n  \"workType\": \"HYBRID\",\n  \"salaryRange\": \"4500-6000만원\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('상태 코드 201', () => pm.response.to.have.status(201));",
+                  "pm.test('만료 여부', () => pm.expect(pm.response.json().expired).to.eql(false));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "공고: 결제 서버 개발자 - 면접 진행 중",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/jobs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "jobs"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"companyId\": {{sampleCompanyC}},\n  \"jobTitle\": \"결제 서버 개발자\",\n  \"jobDescription\": \"대용량 결제 트랜잭션 처리 시스템 개발\",\n  \"jobUrl\": \"https://example.com/sample/5\",\n  \"appliedStatus\": \"INTERVIEWING\",\n  \"appliedDate\": \"{{minus14}}\",\n  \"deadline\": null,\n  \"coverLetter\": \"안녕하세요. 안정적인 서버를 만드는 데 관심이 많습니다.\",\n  \"resumeVersion\": \"백엔드 v3\",\n  \"source\": \"지인 추천\",\n  \"location\": \"경기 성남시\",\n  \"workType\": \"ON_SITE\",\n  \"salaryRange\": \"6000-8000만원\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('상태 코드 201', () => pm.response.to.have.status(201));",
+                  "pm.test('만료 여부', () => pm.expect(pm.response.json().expired).to.eql(false));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "공고: 데이터 엔지니어 - 합격",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/jobs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "jobs"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"companyId\": {{sampleCompanyC}},\n  \"jobTitle\": \"데이터 엔지니어\",\n  \"jobDescription\": \"데이터 파이프라인 설계와 운영\",\n  \"jobUrl\": \"https://example.com/sample/6\",\n  \"appliedStatus\": \"OFFER\",\n  \"appliedDate\": \"{{minus30}}\",\n  \"deadline\": null,\n  \"coverLetter\": null,\n  \"resumeVersion\": \"백엔드 v2\",\n  \"source\": \"LinkedIn\",\n  \"location\": \"경기 성남시\",\n  \"workType\": \"HYBRID\",\n  \"salaryRange\": \"6500만원\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('상태 코드 201', () => pm.response.to.have.status(201));",
+                  "pm.test('만료 여부', () => pm.expect(pm.response.json().expired).to.eql(false));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "공고: 게임 서버 개발자 - 불합격",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/jobs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "jobs"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"companyId\": {{sampleCompanyD}},\n  \"jobTitle\": \"게임 서버 개발자\",\n  \"jobDescription\": \"실시간 멀티플레이 서버 개발\",\n  \"jobUrl\": \"https://example.com/sample/7\",\n  \"appliedStatus\": \"REJECTED\",\n  \"appliedDate\": \"{{minus25}}\",\n  \"deadline\": null,\n  \"coverLetter\": null,\n  \"resumeVersion\": \"백엔드 v2\",\n  \"source\": \"회사 홈페이지\",\n  \"location\": \"서울 구로구\",\n  \"workType\": \"ON_SITE\",\n  \"salaryRange\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('상태 코드 201', () => pm.response.to.have.status(201));",
+                  "pm.test('만료 여부', () => pm.expect(pm.response.json().expired).to.eql(false));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "공고: QA 엔지니어 - 지원 철회",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/jobs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "jobs"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"companyId\": {{sampleCompanyD}},\n  \"jobTitle\": \"QA 엔지니어\",\n  \"jobDescription\": \"테스트 자동화 환경 구축\",\n  \"jobUrl\": \"https://example.com/sample/8\",\n  \"appliedStatus\": \"WITHDRAWN\",\n  \"appliedDate\": \"{{minus20}}\",\n  \"deadline\": null,\n  \"coverLetter\": null,\n  \"resumeVersion\": null,\n  \"source\": \"Indeed\",\n  \"location\": \"원격\",\n  \"workType\": \"REMOTE\",\n  \"salaryRange\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('상태 코드 201', () => pm.response.to.have.status(201));",
+                  "pm.test('만료 여부', () => pm.expect(pm.response.json().expired).to.eql(false));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "샘플 공고 목록 확인",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/jobs?search=(샘플)&sort=deadline,asc&size=100",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "jobs"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "(샘플)",
+                  "description": "샘플 회사 이름으로 검색"
+                },
+                {
+                  "key": "sort",
+                  "value": "deadline,asc"
+                },
+                {
+                  "key": "size",
+                  "value": "100"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('상태 코드 200', () => pm.response.to.have.status(200));",
+                  "pm.test('샘플 공고 8건', () => pm.expect(pm.response.json().totalElements).to.eql(8));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "1. 준비",
+      "item": [
+        {
+          "name": "테스트용 회사 등록",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/companies",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "companies"
+              ]
+            },
+            "description": "공고에 연결할 회사를 만들고 `companyId`를 저장합니다. 기존 회사를 쓰려면 이 요청 대신 `companyId` 변수를 직접 입력하세요.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"companyName\": \"{{companyName}}\",\n  \"about\": \"Postman 테스트용 회사\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const id = Date.now();",
+                  "pm.collectionVariables.set('companyName', 'Postman 테스트 회사 ' + id);",
+                  "pm.collectionVariables.set('jobUrl', 'https://example.com/jobs/' + id);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('상태 코드 201', () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {",
+                  "  pm.collectionVariables.set('companyId', pm.response.json().id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "201 Created",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/companies",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "companies"
+                  ]
+                },
+                "description": "공고에 연결할 회사를 만들고 `companyId`를 저장합니다. 기존 회사를 쓰려면 이 요청 대신 `companyId` 변수를 직접 입력하세요.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"companyName\": \"{{companyName}}\",\n  \"about\": \"Postman 테스트용 회사\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"id\": 104,\n  \"companyName\": \"Postman 테스트 회사 1798599506420\",\n  \"about\": \"Postman 테스트용 회사\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. 공고 CRUD",
+      "item": [
+        {
+          "name": "공고 등록",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/jobs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "jobs"
+              ]
+            },
+            "description": "`companyId`와 `jobTitle`만 필수입니다. `appliedStatus`를 비우면 `SAVED`가 됩니다.\n\n- appliedStatus: SAVED, APPLIED, INTERVIEWING, OFFER, REJECTED, WITHDRAWN\n- workType: REMOTE, HYBRID, ON_SITE\n- 날짜: yyyy-MM-dd",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"companyId\": {{companyId}},\n  \"jobTitle\": \"백엔드 개발자\",\n  \"jobDescription\": \"주요 업무\\n- Spring Boot API 개발\\n- PostgreSQL 설계\",\n  \"jobUrl\": \"{{jobUrl}}\",\n  \"appliedStatus\": \"SAVED\",\n  \"appliedDate\": null,\n  \"deadline\": \"2099-12-31\",\n  \"coverLetter\": null,\n  \"resumeVersion\": \"v1\",\n  \"source\": \"LinkedIn\",\n  \"location\": \"서울\",\n  \"workType\": \"HYBRID\",\n  \"salaryRange\": \"5000-6000만원\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('상태 코드 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Location 헤더 있음', () => pm.response.to.have.header('Location'));",
+                  "pm.test('만료되지 않음', () => pm.expect(pm.response.json().expired).to.eql(false));",
+                  "if (pm.response.code === 201) {",
+                  "  pm.collectionVariables.set('jobId', pm.response.json().id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "201 Created",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/jobs",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "jobs"
+                  ]
+                },
+                "description": "`companyId`와 `jobTitle`만 필수입니다. `appliedStatus`를 비우면 `SAVED`가 됩니다.\n\n- appliedStatus: SAVED, APPLIED, INTERVIEWING, OFFER, REJECTED, WITHDRAWN\n- workType: REMOTE, HYBRID, ON_SITE\n- 날짜: yyyy-MM-dd",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"companyId\": {{companyId}},\n  \"jobTitle\": \"백엔드 개발자\",\n  \"jobDescription\": \"주요 업무\\n- Spring Boot API 개발\\n- PostgreSQL 설계\",\n  \"jobUrl\": \"{{jobUrl}}\",\n  \"appliedStatus\": \"SAVED\",\n  \"appliedDate\": null,\n  \"deadline\": \"2099-12-31\",\n  \"coverLetter\": null,\n  \"resumeVersion\": \"v1\",\n  \"source\": \"LinkedIn\",\n  \"location\": \"서울\",\n  \"workType\": \"HYBRID\",\n  \"salaryRange\": \"5000-6000만원\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"id\": 281,\n  \"company\": {\n    \"id\": 104,\n    \"companyName\": \"Postman 테스트 회사 1798599506420\",\n    \"about\": \"Postman 테스트용 회사\"\n  },\n  \"jobTitle\": \"백엔드 개발자\",\n  \"jobDescription\": \"주요 업무\\n- Spring Boot API 개발\\n- PostgreSQL 설계\",\n  \"jobUrl\": \"https://example.com/jobs/1798599506420\",\n  \"appliedStatus\": \"SAVED\",\n  \"appliedDate\": null,\n  \"deadline\": \"2099-12-31\",\n  \"coverLetter\": null,\n  \"resumeVersion\": \"v1\",\n  \"source\": \"LinkedIn\",\n  \"location\": \"서울\",\n  \"workType\": \"HYBRID\",\n  \"salaryRange\": \"5000-6000만원\",\n  \"expired\": false,\n  \"createdAt\": \"2026-12-30T02:58:26.545659Z\",\n  \"updatedAt\": \"2026-12-30T02:58:26.545659Z\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "공고 상세 조회",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/jobs/{{jobId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "jobs",
+                "{{jobId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('상태 코드 200', () => pm.response.to.have.status(200));",
+                  "pm.test('회사 정보 포함', () => pm.expect(pm.response.json().company.id).to.eql(Number(pm.collectionVariables.get('companyId'))));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/jobs/{{jobId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "jobs",
+                    "{{jobId}}"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"id\": 281,\n  \"company\": {\n    \"id\": 104,\n    \"companyName\": \"Postman 테스트 회사 1798599506420\",\n    \"about\": \"Postman 테스트용 회사\"\n  },\n  \"jobTitle\": \"백엔드 개발자\",\n  \"jobDescription\": \"주요 업무\\n- Spring Boot API 개발\\n- PostgreSQL 설계\",\n  \"jobUrl\": \"https://example.com/jobs/1798599506420\",\n  \"appliedStatus\": \"SAVED\",\n  \"appliedDate\": null,\n  \"deadline\": \"2099-12-31\",\n  \"coverLetter\": null,\n  \"resumeVersion\": \"v1\",\n  \"source\": \"LinkedIn\",\n  \"location\": \"서울\",\n  \"workType\": \"HYBRID\",\n  \"salaryRange\": \"5000-6000만원\",\n  \"expired\": false,\n  \"createdAt\": \"2026-12-30T02:58:26.545659Z\",\n  \"updatedAt\": \"2026-12-30T02:58:26.545659Z\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "같은 URL로 공고 등록 (필수 항목만, 마감 지남)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/jobs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "jobs"
+              ]
+            },
+            "description": "URL이 중복되어도 저장됩니다. 마감일이 지난 `SAVED` 공고라 `expired`가 `true`입니다.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"companyId\": {{companyId}},\n  \"jobTitle\": \"프론트엔드 개발자\",\n  \"jobUrl\": \"{{jobUrl}}\",\n  \"deadline\": \"2020-01-01\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('상태 코드 201', () => pm.response.to.have.status(201));",
+                  "pm.test('기본 상태는 SAVED', () => pm.expect(pm.response.json().appliedStatus).to.eql('SAVED'));",
+                  "pm.test('만료됨', () => pm.expect(pm.response.json().expired).to.eql(true));",
+                  "if (pm.response.code === 201) {",
+                  "  pm.collectionVariables.set('duplicateJobId', pm.response.json().id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "201 Created",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/jobs",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "jobs"
+                  ]
+                },
+                "description": "URL이 중복되어도 저장됩니다. 마감일이 지난 `SAVED` 공고라 `expired`가 `true`입니다.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"companyId\": {{companyId}},\n  \"jobTitle\": \"프론트엔드 개발자\",\n  \"jobUrl\": \"{{jobUrl}}\",\n  \"deadline\": \"2020-01-01\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"id\": 282,\n  \"company\": {\n    \"id\": 104,\n    \"companyName\": \"Postman 테스트 회사 1798599506420\",\n    \"about\": \"Postman 테스트용 회사\"\n  },\n  \"jobTitle\": \"프론트엔드 개발자\",\n  \"jobDescription\": null,\n  \"jobUrl\": \"https://example.com/jobs/1798599506420\",\n  \"appliedStatus\": \"SAVED\",\n  \"appliedDate\": null,\n  \"deadline\": \"2020-01-01\",\n  \"coverLetter\": null,\n  \"resumeVersion\": null,\n  \"source\": null,\n  \"location\": null,\n  \"workType\": null,\n  \"salaryRange\": null,\n  \"expired\": true,\n  \"createdAt\": \"2026-12-30T02:58:26.699123Z\",\n  \"updatedAt\": \"2026-12-30T02:58:26.699123Z\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "중복 URL 확인",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/jobs/duplicates?url={{jobUrl}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "jobs",
+                "duplicates"
+              ],
+              "query": [
+                {
+                  "key": "url",
+                  "value": "{{jobUrl}}",
+                  "description": "저장하기 전에 확인할 공고 URL"
+                }
+              ]
+            },
+            "description": "URL이 완전히 같은 공고를 반환합니다. 없으면 빈 목록입니다."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('상태 코드 200', () => pm.response.to.have.status(200));",
+                  "pm.test('같은 URL의 공고 2건', () => pm.expect(pm.response.json()).to.have.lengthOf(2));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/jobs/duplicates?url={{jobUrl}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "jobs",
+                    "duplicates"
+                  ],
+                  "query": [
+                    {
+                      "key": "url",
+                      "value": "{{jobUrl}}",
+                      "description": "저장하기 전에 확인할 공고 URL"
+                    }
+                  ]
+                },
+                "description": "URL이 완전히 같은 공고를 반환합니다. 없으면 빈 목록입니다."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "[\n  {\n    \"id\": 281,\n    \"jobTitle\": \"백엔드 개발자\",\n    \"companyName\": \"Postman 테스트 회사 1798599506420\",\n    \"appliedStatus\": \"SAVED\"\n  },\n  {\n    \"id\": 282,\n    \"jobTitle\": \"프론트엔드 개발자\",\n    \"companyName\": \"Postman 테스트 회사 1798599506420\",\n    \"appliedStatus\": \"SAVED\"\n  }\n]"
+            }
+          ]
+        },
+        {
+          "name": "공고 수정",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/jobs/{{jobId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "jobs",
+                "{{jobId}}"
+              ]
+            },
+            "description": "전체 교체입니다. 보내지 않은 항목은 지워지며, `appliedStatus`는 필수입니다.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"companyId\": {{companyId}},\n  \"jobTitle\": \"백엔드 개발자\",\n  \"jobDescription\": \"주요 업무\\n- Spring Boot API 개발\\n- PostgreSQL 설계\",\n  \"jobUrl\": \"{{jobUrl}}\",\n  \"appliedStatus\": \"APPLIED\",\n  \"appliedDate\": \"2026-12-30\",\n  \"deadline\": \"2099-12-31\",\n  \"coverLetter\": \"안녕하세요. 백엔드 개발자로 지원합니다.\",\n  \"resumeVersion\": \"v1\",\n  \"source\": \"LinkedIn\",\n  \"location\": \"서울\",\n  \"workType\": \"HYBRID\",\n  \"salaryRange\": \"5000-6000만원\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('상태 코드 200', () => pm.response.to.have.status(200));",
+                  "pm.test('상태가 APPLIED로 바뀜', () => pm.expect(pm.response.json().appliedStatus).to.eql('APPLIED'));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/jobs/{{jobId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "jobs",
+                    "{{jobId}}"
+                  ]
+                },
+                "description": "전체 교체입니다. 보내지 않은 항목은 지워지며, `appliedStatus`는 필수입니다.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"companyId\": {{companyId}},\n  \"jobTitle\": \"백엔드 개발자\",\n  \"jobDescription\": \"주요 업무\\n- Spring Boot API 개발\\n- PostgreSQL 설계\",\n  \"jobUrl\": \"{{jobUrl}}\",\n  \"appliedStatus\": \"APPLIED\",\n  \"appliedDate\": \"2026-12-30\",\n  \"deadline\": \"2099-12-31\",\n  \"coverLetter\": \"안녕하세요. 백엔드 개발자로 지원합니다.\",\n  \"resumeVersion\": \"v1\",\n  \"source\": \"LinkedIn\",\n  \"location\": \"서울\",\n  \"workType\": \"HYBRID\",\n  \"salaryRange\": \"5000-6000만원\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"id\": 281,\n  \"company\": {\n    \"id\": 104,\n    \"companyName\": \"Postman 테스트 회사 1798599506420\",\n    \"about\": \"Postman 테스트용 회사\"\n  },\n  \"jobTitle\": \"백엔드 개발자\",\n  \"jobDescription\": \"주요 업무\\n- Spring Boot API 개발\\n- PostgreSQL 설계\",\n  \"jobUrl\": \"https://example.com/jobs/1798599506420\",\n  \"appliedStatus\": \"APPLIED\",\n  \"appliedDate\": \"2026-12-30\",\n  \"deadline\": \"2099-12-31\",\n  \"coverLetter\": \"안녕하세요. 백엔드 개발자로 지원합니다.\",\n  \"resumeVersion\": \"v1\",\n  \"source\": \"LinkedIn\",\n  \"location\": \"서울\",\n  \"workType\": \"HYBRID\",\n  \"salaryRange\": \"5000-6000만원\",\n  \"expired\": false,\n  \"createdAt\": \"2026-12-30T02:58:26.545659Z\",\n  \"updatedAt\": \"2026-12-30T02:58:26.905024Z\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. 공고 목록",
+      "item": [
+        {
+          "name": "기본 목록 (최근 등록순)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/jobs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "jobs"
+              ]
+            },
+            "description": "10개씩, 최근 등록순입니다."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('상태 코드 200', () => pm.response.to.have.status(200));",
+                  "pm.test('기본 페이지 설정', () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.page).to.eql(0);",
+                  "  pm.expect(body.size).to.eql(10);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/jobs",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "jobs"
+                  ]
+                },
+                "description": "10개씩, 최근 등록순입니다."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"content\": [\n    {\n      \"id\": 282,\n      \"jobTitle\": \"프론트엔드 개발자\",\n      \"companyId\": 104,\n      \"companyName\": \"Postman 테스트 회사 1798599506420\",\n      \"appliedStatus\": \"SAVED\",\n      \"appliedDate\": null,\n      \"deadline\": \"2020-01-01\",\n      \"expired\": true,\n      \"location\": null,\n      \"workType\": null\n    },\n    {\n      \"id\": 281,\n      \"jobTitle\": \"백엔드 개발자\",\n      \"companyId\": 104,\n      \"companyName\": \"Postman 테스트 회사 1798599506420\",\n      \"appliedStatus\": \"APPLIED\",\n      \"appliedDate\": \"2026-12-30\",\n      \"deadline\": \"2099-12-31\",\n      \"expired\": false,\n      \"location\": \"서울\",\n      \"workType\": \"HYBRID\"\n    },\n    {\n      \"id\": 280,\n      \"jobTitle\": \"QA 엔지니어\",\n      \"companyId\": 103,\n      \"companyName\": \"라온게임즈 (샘플)\",\n      \"appliedStatus\": \"WITHDRAWN\",\n      \"appliedDate\": \"2026-12-10\",\n      \"deadline\": null,\n      \"expired\": false,\n      \"location\": \"원격\",\n      \"workType\": \"REMOTE\"\n    },\n    {\n      \"id\": 279,\n      \"jobTitle\": \"게임 서버 개발자\",\n      \"companyId\": 103,\n      \"companyName\": \"라온게임즈 (샘플)\",\n      \"appliedStatus\": \"REJECTED\",\n      \"appliedDate\": \"2026-12-05\",\n      \"deadline\": null,\n      \"expired\": false,\n      \"location\": \"서울 구로구\",\n      \"workType\": \"ON_SITE\"\n    },\n    {\n      \"id\": 278,\n      \"jobTitle\": \"데이터 엔지니어\",\n      \"companyId\": 102,\n      \"companyName\": \"다온핀테크 (샘플)\",\n      \"appliedStatus\": \"OFFER\",\n      \"appliedDate\": \"2026-11-30\",\n      \"deadline\": null,\n      \"expired\": false,\n      \"location\": \"경기 성남시\",\n      \"workType\": \"HYBRID\"\n    },\n    {\n      \"id\": 277,\n      \"jobTitle\": \"결제 서버 개발자\",\n      \"companyId\": 102,\n      \"companyName\": \"다온핀테크 (샘플)\",\n      \"appliedStatus\": \"INTERVIEWING\",\n      \"appliedDate\": \"2026-12-16\",\n      \"deadline\": null,\n      \"expired\": false,\n      \"location\": \"경기 성남시\",\n      \"workType\": \"ON_SITE\"\n    },\n    {\n      \"id\": 276,\n      \"jobTitle\": \"프론트엔드 개발자\",\n      \"companyId\": 101,\n      \"companyName\": \"누리커머스 (샘플)\",\n      \"appliedStatus\": \"APPLIED\",\n      \"appliedDate\": \"2026-12-27\",\n      \"deadline\": \"2027-01-09\",\n      \"expired\": false,\n      \"location\": \"서울 송파구\",\n      \"workType\": \"HYBRID\"\n    },\n    {\n      \"id\": 275,\n      \"jobTitle\": \"풀스택 개발자\",\n      \"companyId\": 101,\n      \"companyName\": \"누리커머스 (샘플)\",\n      \"appliedStatus\": \"SAVED\",\n      \"appliedDate\": null,\n      \"deadline\": \"2026-12-25\",\n      \"expired\": true,\n      \"location\": \"서울 송파구\",\n      \"workType\": \"ON_SITE\"\n    },\n    {\n      \"id\": 274,\n      \"jobTitle\": \"데브옵스 엔지니어\",\n      \"companyId\": 100,\n      \"companyName\": \"가온테크 (샘플)\",\n      \"appliedStatus\": \"SAVED\",\n      \"appliedDate\": null,\n      \"deadline\": \"2026-12-30\",\n      \"expired\": false,\n      \"location\": \"원격\",\n      \"workType\": \"REMOTE\"\n    },\n    {\n      \"id\": 273,\n      \"jobTitle\": \"백엔드 개발자\",\n      \"companyId\": 100,\n      \"companyName\": \"가온테크 (샘플)\",\n      \"appliedStatus\": \"SAVED\",\n      \"appliedDate\": null,\n      \"deadline\": \"2027-01-02\",\n      \"expired\": false,\n      \"location\": \"서울 강남구\",\n      \"workType\": \"HYBRID\"\n    }\n  ],\n  \"page\": 0,\n  \"size\": 10,\n  \"totalElements\": 10,\n  \"totalPages\": 1\n}"
+            }
+          ]
+        },
+        {
+          "name": "검색 + 마감일순",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/jobs?search={{companyName}}&sort=deadline,asc&page=0&size=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "jobs"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "{{companyName}}",
+                  "description": "제목, 회사명, 메모에서 검색"
+                },
+                {
+                  "key": "sort",
+                  "value": "deadline,asc",
+                  "description": "createdAt,desc (기본) / deadline,asc / deadline,desc"
+                },
+                {
+                  "key": "page",
+                  "value": "0",
+                  "description": "0부터 시작"
+                },
+                {
+                  "key": "size",
+                  "value": "10",
+                  "description": "1~100"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('상태 코드 200', () => pm.response.to.have.status(200));",
+                  "pm.test('마감 빠른 순으로 2건', () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.totalElements).to.eql(2);",
+                  "  pm.expect(body.content[0].id).to.eql(Number(pm.collectionVariables.get('duplicateJobId')));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/jobs?search={{companyName}}&sort=deadline,asc&page=0&size=10",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "jobs"
+                  ],
+                  "query": [
+                    {
+                      "key": "search",
+                      "value": "{{companyName}}",
+                      "description": "제목, 회사명, 메모에서 검색"
+                    },
+                    {
+                      "key": "sort",
+                      "value": "deadline,asc",
+                      "description": "createdAt,desc (기본) / deadline,asc / deadline,desc"
+                    },
+                    {
+                      "key": "page",
+                      "value": "0",
+                      "description": "0부터 시작"
+                    },
+                    {
+                      "key": "size",
+                      "value": "10",
+                      "description": "1~100"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"content\": [\n    {\n      \"id\": 282,\n      \"jobTitle\": \"프론트엔드 개발자\",\n      \"companyId\": 104,\n      \"companyName\": \"Postman 테스트 회사 1798599506420\",\n      \"appliedStatus\": \"SAVED\",\n      \"appliedDate\": null,\n      \"deadline\": \"2020-01-01\",\n      \"expired\": true,\n      \"location\": null,\n      \"workType\": null\n    },\n    {\n      \"id\": 281,\n      \"jobTitle\": \"백엔드 개발자\",\n      \"companyId\": 104,\n      \"companyName\": \"Postman 테스트 회사 1798599506420\",\n      \"appliedStatus\": \"APPLIED\",\n      \"appliedDate\": \"2026-12-30\",\n      \"deadline\": \"2099-12-31\",\n      \"expired\": false,\n      \"location\": \"서울\",\n      \"workType\": \"HYBRID\"\n    }\n  ],\n  \"page\": 0,\n  \"size\": 10,\n  \"totalElements\": 2,\n  \"totalPages\": 1\n}"
+            }
+          ]
+        },
+        {
+          "name": "검색 + 상태 필터",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/jobs?search={{companyName}}&status=APPLIED",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "jobs"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "{{companyName}}"
+                },
+                {
+                  "key": "status",
+                  "value": "APPLIED",
+                  "description": "SAVED, APPLIED, INTERVIEWING, OFFER, REJECTED, WITHDRAWN"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('상태 코드 200', () => pm.response.to.have.status(200));",
+                  "pm.test('지원한 공고 1건', () => pm.expect(pm.response.json().totalElements).to.eql(1));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/jobs?search={{companyName}}&status=APPLIED",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "jobs"
+                  ],
+                  "query": [
+                    {
+                      "key": "search",
+                      "value": "{{companyName}}"
+                    },
+                    {
+                      "key": "status",
+                      "value": "APPLIED",
+                      "description": "SAVED, APPLIED, INTERVIEWING, OFFER, REJECTED, WITHDRAWN"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"content\": [\n    {\n      \"id\": 281,\n      \"jobTitle\": \"백엔드 개발자\",\n      \"companyId\": 104,\n      \"companyName\": \"Postman 테스트 회사 1798599506420\",\n      \"appliedStatus\": \"APPLIED\",\n      \"appliedDate\": \"2026-12-30\",\n      \"deadline\": \"2099-12-31\",\n      \"expired\": false,\n      \"location\": \"서울\",\n      \"workType\": \"HYBRID\"\n    }\n  ],\n  \"page\": 0,\n  \"size\": 10,\n  \"totalElements\": 1,\n  \"totalPages\": 1\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4. 오류 확인",
+      "item": [
+        {
+          "name": "제목 없이 등록 (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/jobs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "jobs"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"companyId\": {{companyId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('상태 코드 400', () => pm.response.to.have.status(400));",
+                  "pm.test('errors.jobTitle 있음', () => pm.expect(pm.response.json().errors).to.have.property('jobTitle'));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "400 Bad Request",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/jobs",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "jobs"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"companyId\": {{companyId}}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"detail\": \"입력값을 확인해 주세요. 공고 제목을 입력해 주세요.\",\n  \"status\": 400,\n  \"title\": \"잘못된 요청\",\n  \"errors\": {\n    \"jobTitle\": \"공고 제목을 입력해 주세요.\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "잘못된 URL로 등록 (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/jobs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "jobs"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"companyId\": {{companyId}},\n  \"jobTitle\": \"개발자\",\n  \"jobUrl\": \"example.com/jobs/1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('상태 코드 400', () => pm.response.to.have.status(400));",
+                  "pm.test('errors.jobUrl 있음', () => pm.expect(pm.response.json().errors).to.have.property('jobUrl'));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "400 Bad Request",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/jobs",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "jobs"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"companyId\": {{companyId}},\n  \"jobTitle\": \"개발자\",\n  \"jobUrl\": \"example.com/jobs/1\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"detail\": \"입력값을 확인해 주세요. 공고 URL은 http:// 또는 https://로 시작하고 공백이 없어야 합니다.\",\n  \"status\": 400,\n  \"title\": \"잘못된 요청\",\n  \"errors\": {\n    \"jobUrl\": \"공고 URL은 http:// 또는 https://로 시작하고 공백이 없어야 합니다.\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "상태 없이 수정 (400)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/jobs/{{jobId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "jobs",
+                "{{jobId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"companyId\": {{companyId}},\n  \"jobTitle\": \"개발자\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('상태 코드 400', () => pm.response.to.have.status(400));",
+                  "pm.test('errors.appliedStatus 있음', () => pm.expect(pm.response.json().errors).to.have.property('appliedStatus'));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "400 Bad Request",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/jobs/{{jobId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "jobs",
+                    "{{jobId}}"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"companyId\": {{companyId}},\n  \"jobTitle\": \"개발자\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"detail\": \"입력값을 확인해 주세요. 지원 상태를 선택해 주세요.\",\n  \"status\": 400,\n  \"title\": \"잘못된 요청\",\n  \"errors\": {\n    \"appliedStatus\": \"지원 상태를 선택해 주세요.\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "잘못된 정렬 (400)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/jobs?sort=jobTitle,asc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "jobs"
+              ],
+              "query": [
+                {
+                  "key": "sort",
+                  "value": "jobTitle,asc"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('상태 코드 400', () => pm.response.to.have.status(400));",
+                  "pm.test('errors.sort 있음', () => pm.expect(pm.response.json().errors).to.have.property('sort'));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "400 Bad Request",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/jobs?sort=jobTitle,asc",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "jobs"
+                  ],
+                  "query": [
+                    {
+                      "key": "sort",
+                      "value": "jobTitle,asc"
+                    }
+                  ]
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"detail\": \"입력값을 확인해 주세요. 정렬은 createdAt,desc / deadline,asc / deadline,desc 중 하나여야 합니다.\",\n  \"status\": 400,\n  \"title\": \"잘못된 요청\",\n  \"errors\": {\n    \"sort\": \"정렬은 createdAt,desc / deadline,asc / deadline,desc 중 하나여야 합니다.\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "없는 회사로 등록 (404)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/jobs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "jobs"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"companyId\": 999999999,\n  \"jobTitle\": \"개발자\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('상태 코드 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "404 Not Found",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/jobs",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "jobs"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"companyId\": 999999999,\n  \"jobTitle\": \"개발자\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"detail\": \"회사(id: 999999999)를 찾을 수 없습니다.\",\n  \"status\": 404,\n  \"title\": \"찾을 수 없음\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "없는 공고 조회 (404)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/jobs/999999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "jobs",
+                "999999999"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('상태 코드 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "404 Not Found",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/jobs/999999999",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "jobs",
+                    "999999999"
+                  ]
+                }
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"detail\": \"공고(id: 999999999)를 찾을 수 없습니다.\",\n  \"status\": 404,\n  \"title\": \"찾을 수 없음\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "5. 삭제와 정리",
+      "item": [
+        {
+          "name": "공고 삭제",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/jobs/{{jobId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "jobs",
+                "{{jobId}}"
+              ]
+            },
+            "description": "공고의 면접과 메모도 함께 삭제됩니다. 실제 공고를 지우지 않도록 `jobId` 값을 확인하세요."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('상태 코드 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "204 No Content",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/jobs/{{jobId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "jobs",
+                    "{{jobId}}"
+                  ]
+                },
+                "description": "공고의 면접과 메모도 함께 삭제됩니다. 실제 공고를 지우지 않도록 `jobId` 값을 확인하세요."
+              },
+              "status": "No Content",
+              "code": 204,
+              "_postman_previewlanguage": "text",
+              "header": [],
+              "cookie": [],
+              "body": ""
+            }
+          ]
+        },
+        {
+          "name": "삭제한 공고 조회 (404)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/jobs/{{jobId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "jobs",
+                "{{jobId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('상태 코드 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "404 Not Found",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/jobs/{{jobId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "jobs",
+                    "{{jobId}}"
+                  ]
+                }
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"detail\": \"공고(id: 281)를 찾을 수 없습니다.\",\n  \"status\": 404,\n  \"title\": \"찾을 수 없음\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "중복 공고 삭제",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/jobs/{{duplicateJobId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "jobs",
+                "{{duplicateJobId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('상태 코드 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "204 No Content",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/jobs/{{duplicateJobId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "jobs",
+                    "{{duplicateJobId}}"
+                  ]
+                }
+              },
+              "status": "No Content",
+              "code": 204,
+              "_postman_previewlanguage": "text",
+              "header": [],
+              "cookie": [],
+              "body": ""
+            }
+          ]
+        },
+        {
+          "name": "테스트용 회사 삭제",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/companies/{{companyId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "companies",
+                "{{companyId}}"
+              ]
+            },
+            "description": "연결된 공고가 남아 있으면 409로 거부됩니다."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('상태 코드 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "204 No Content",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/companies/{{companyId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "companies",
+                    "{{companyId}}"
+                  ]
+                },
+                "description": "연결된 공고가 남아 있으면 409로 거부됩니다."
+              },
+              "status": "No Content",
+              "code": 204,
+              "_postman_previewlanguage": "text",
+              "header": [],
+              "cookie": [],
+              "body": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "6. 샘플 데이터 삭제",
+      "item": [
+        {
+          "name": "샘플 데이터 모두 삭제",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/jobs?search=(샘플)&sort=deadline,asc&size=100",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "jobs"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "(샘플)",
+                  "description": "샘플 회사 이름으로 검색"
+                },
+                {
+                  "key": "sort",
+                  "value": "deadline,asc"
+                },
+                {
+                  "key": "size",
+                  "value": "100"
+                }
+              ]
+            },
+            "description": "보내기 전에 스크립트가 0번 폴더의 회사 4곳(이름이 정확히 같은 회사만)과 그 회사의 공고를 모두 삭제합니다. 이 요청은 남은 샘플이 없는지 확인합니다. 샘플 회사에 직접 추가한 공고도 함께 지워집니다."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const names = [\"가온테크 (샘플)\",\"누리커머스 (샘플)\",\"다온핀테크 (샘플)\",\"라온게임즈 (샘플)\"];",
+                  "const base = pm.variables.get('baseUrl') + '/api';",
+                  "const send = (method, path, done) => pm.sendRequest({ url: base + path, method }, (error, response) => {",
+                  "  if (error) {",
+                  "    throw error;",
+                  "  }",
+                  "  done(response);",
+                  "});",
+                  "// 하나씩 차례로 삭제합니다. 공고를 모두 지워야 회사를 지울 수 있습니다.",
+                  "const deleteAll = (paths, done) => paths.length",
+                  "  ? send('DELETE', paths[0], () => deleteAll(paths.slice(1), done))",
+                  "  : done();",
+                  "send('GET', '/jobs?size=100&search=' + encodeURIComponent('(샘플)'), (jobs) => {",
+                  "  const jobPaths = jobs.json().content.filter((job) => names.includes(job.companyName)).map((job) => '/jobs/' + job.id);",
+                  "  deleteAll(jobPaths, () => send('GET', '/companies', (companies) => {",
+                  "    const companyPaths = companies.json().filter((company) => names.includes(company.companyName))",
+                  "      .map((company) => '/companies/' + company.id);",
+                  "    deleteAll(companyPaths, () => {});",
+                  "  }));",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('상태 코드 200', () => pm.response.to.have.status(200));",
+                  "pm.test('남은 샘플 공고 없음', () => {",
+                  "  const names = [\"가온테크 (샘플)\",\"누리커머스 (샘플)\",\"다온핀테크 (샘플)\",\"라온게임즈 (샘플)\"];",
+                  "  pm.expect(pm.response.json().content.filter((job) => names.includes(job.companyName))).to.have.lengthOf(0);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// 샘플 공고의 날짜를 오늘 기준으로 계산합니다.",
+          "const day = (offset) => {",
+          "  const date = new Date();",
+          "  date.setDate(date.getDate() + offset);",
+          "  return [date.getFullYear(), date.getMonth() + 1, date.getDate()].map((n) => String(n).padStart(2, '0')).join('-');",
+          "};",
+          "pm.collectionVariables.set('today', day(0));",
+          "[3, 10].forEach((n) => pm.collectionVariables.set('plus' + n, day(n)));",
+          "[3, 5, 14, 20, 25, 30].forEach((n) => pm.collectionVariables.set('minus' + n, day(-n)));"
+        ]
+      }
+    }
+  ]
+}
