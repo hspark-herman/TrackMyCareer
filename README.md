@@ -18,7 +18,7 @@
 | 구분 | 사용 기술 |
 | --- | --- |
 | 백엔드 | Java 21, Spring Boot 4, Spring Data JPA, Flyway, Maven |
-| 프론트엔드 | React 19, TypeScript, Vite 6, Tailwind CSS v4, shadcn/ui |
+| 프론트엔드 | React 19, TypeScript, Vite 8, Tailwind CSS v4, shadcn/ui |
 | 데이터베이스 | PostgreSQL |
 
 ## 시작하기
@@ -26,7 +26,7 @@
 ### 1. 준비물
 
 - JDK 21
-- Node.js 20.18 이상
+- Node.js 26 (LTS)
 - PostgreSQL
 
 Maven은 저장소에 포함된 Maven Wrapper가 내려받으므로 따로 설치하지 않아도 됩니다. 아래 명령은 Windows PowerShell 기준입니다. Git Bash, macOS, Linux에서는 `./mvnw.cmd` 대신 `./mvnw`를 쓰고, 환경 변수는 `export DB_PASSWORD='비밀번호'`처럼 설정하세요.
