@@ -1,0 +1,173 @@
+package com.trackmycareer.server.job.controller;
+
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+
+import com.trackmycareer.server.common.ResourceNotFoundException;
+import com.trackmycareer.server.company.dto.CompanyResponse;
+import com.trackmycareer.server.job.domain.ApplicationStatus;
+import com.trackmycareer.server.job.dto.DuplicateJobResponse;
+import com.trackmycareer.server.job.dto.JobRequest;
+import com.trackmycareer.server.job.dto.JobResponse;
+import com.trackmycareer.server.job.service.JobService;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.assertj.MockMvcTester;
+import org.springframework.test.web.servlet.assertj.MvcTestResult;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.willThrow;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+
+@WebMvcTest(JobController.class)
+class JobControllerTests {
+
+	@Autowired
+	private MockMvcTester mvc;
+
+	@MockitoBean
+	private JobService jobService;
+
+	@Test
+	void getsJob() {
+		given(jobService.findById(1L)).willReturn(response());
+
+		assertThat(mvc.get().uri("/api/jobs/1")).hasStatusOk().bodyJson().isLenientlyEqualTo("""
+				{"id":1,"company":{"id":2,"companyName":"Acme","about":null},"jobTitle":"Developer",
+				"appliedStatus":"SAVED","deadline":"2026-12-29","expired":true,"createdAt":"2026-12-01T00:00:00Z"}""");
+	}
+
+	@Test
+	void returnsNotFoundWhenJobIsMissing() {
+		given(jobService.findById(9L)).willThrow(new ResourceNotFoundException("Job 9 was not found"));
+
+		assertThat(mvc.get().uri("/api/jobs/9")).hasStatus(HttpStatus.NOT_FOUND);
+	}
+
+	@Test
+	void findsDuplicatesByUrl() {
+		given(jobService.findDuplicates("https://example.com/1?a=b"))
+				.willReturn(List.of(new DuplicateJobResponse(1L, "Developer", "Acme", ApplicationStatus.SAVED)));
+
+		assertThat(mvc.get().uri("/api/jobs/duplicates").param("url", "https://example.com/1?a=b")).hasStatusOk()
+				.bodyJson().isStrictlyEqualTo(
+						"[{\"id\":1,\"jobTitle\":\"Developer\",\"companyName\":\"Acme\",\"appliedStatus\":\"SAVED\"}]");
+	}
+
+	@Test
+	void requiresUrlToFindDuplicates() {
+		assertThat(mvc.get().uri("/api/jobs/duplicates")).hasStatus(HttpStatus.BAD_REQUEST);
+	}
+
+	@Test
+	void createsJobWithoutStatusOrUrl() {
+		given(jobService.create(any(JobRequest.class))).willReturn(response());
+
+		MvcTestResult result = post("{\"companyId\":2,\"jobTitle\":\"Developer\",\"jobUrl\":\"\"}");
+
+		assertThat(result).hasStatus(HttpStatus.CREATED).hasHeader("Location", "http://localhost/api/jobs/1");
+		verify(jobService).create(new JobRequest(2L, "Developer", null, null, null, null, null, null, null, null, null,
+				null, null));
+	}
+
+	@Test
+	void returnsNotFoundWhenCompanyIsMissing() {
+		given(jobService.create(any(JobRequest.class)))
+				.willThrow(new ResourceNotFoundException("Company 2 was not found"));
+
+		assertThat(post("{\"companyId\":2,\"jobTitle\":\"Developer\"}")).hasStatus(HttpStatus.NOT_FOUND);
+	}
+
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', quoteCharacter = '`', textBlock = """
+			companyId | {"jobTitle":"Developer"}
+			jobTitle  | {"companyId":2,"jobTitle":" "}
+			jobUrl    | {"companyId":2,"jobTitle":"Developer","jobUrl":"javascript:alert(1)"}
+			""")
+	void rejectsInvalidField(String field, String body) {
+		MvcTestResult result = post(body);
+
+		assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
+		assertThat(result).bodyJson().extractingPath("$.errors." + field).asString().isNotBlank();
+		verifyNoInteractions(jobService);
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "jobTitle", "resumeVersion", "source", "location", "salaryRange" })
+	void limitsShortTextTo255Characters(String field) {
+		String title = field.equals("jobTitle") ? "" : "\"jobTitle\":\"Developer\",";
+
+		MvcTestResult result = post("{\"companyId\":2," + title + "\"" + field + "\":\"" + "a".repeat(256) + "\"}");
+
+		assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
+		assertThat(result).bodyJson().extractingPath("$.errors." + field).asString().isNotBlank();
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "\"appliedStatus\":\"EXPIRED\"", "\"workType\":\"MOON\"", "\"deadline\":\"31/12/2026\"" })
+	void rejectsUnreadableValue(String property) {
+		assertThat(post("{\"companyId\":2,\"jobTitle\":\"Developer\"," + property + "}"))
+				.hasStatus(HttpStatus.BAD_REQUEST);
+	}
+
+	@Test
+	void updatesJob() {
+		given(jobService.update(eq(1L), any(JobRequest.class))).willReturn(response());
+
+		assertThat(put("{\"companyId\":2,\"jobTitle\":\"Developer\",\"appliedStatus\":\"SAVED\"}")).hasStatusOk();
+	}
+
+	@Test
+	void requiresStatusOnUpdate() {
+		MvcTestResult result = put("{\"companyId\":2,\"jobTitle\":\"Developer\"}");
+
+		assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
+		assertThat(result).bodyJson().extractingPath("$.errors.appliedStatus").asString().isNotBlank();
+		verifyNoInteractions(jobService);
+	}
+
+	@Test
+	void checksOtherFieldsOnUpdate() {
+		assertThat(put("{\"companyId\":2,\"appliedStatus\":\"SAVED\"}")).hasStatus(HttpStatus.BAD_REQUEST);
+	}
+
+	@Test
+	void deletesJob() {
+		assertThat(mvc.delete().uri("/api/jobs/1")).hasStatus(HttpStatus.NO_CONTENT);
+		verify(jobService).delete(1L);
+	}
+
+	@Test
+	void returnsNotFoundWhenDeletingMissingJob() {
+		willThrow(new ResourceNotFoundException("Job 9 was not found")).given(jobService).delete(9L);
+
+		assertThat(mvc.delete().uri("/api/jobs/9")).hasStatus(HttpStatus.NOT_FOUND);
+	}
+
+	private MvcTestResult post(String body) {
+		return mvc.post().uri("/api/jobs").contentType(MediaType.APPLICATION_JSON).content(body).exchange();
+	}
+
+	private MvcTestResult put(String body) {
+		return mvc.put().uri("/api/jobs/1").contentType(MediaType.APPLICATION_JSON).content(body).exchange();
+	}
+
+	private static JobResponse response() {
+		Instant created = Instant.parse("2026-12-01T00:00:00Z");
+		return new JobResponse(1L, new CompanyResponse(2L, "Acme", null), "Developer", null, null,
+				ApplicationStatus.SAVED, null, LocalDate.of(2026, 12, 29), null, null, null, null, null, null, true,
+				created, created);
+	}
+}

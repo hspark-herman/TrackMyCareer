@@ -194,4 +194,11 @@ public class Job {
 	public Instant getUpdatedAt() {
 		return updatedAt;
 	}
+
+	/**
+	 * A saved job expires once its deadline has passed. This is derived, never stored.
+	 */
+	public boolean isExpired(LocalDate today) {
+		return appliedStatus == ApplicationStatus.SAVED && deadline != null && deadline.isBefore(today);
+	}
 }

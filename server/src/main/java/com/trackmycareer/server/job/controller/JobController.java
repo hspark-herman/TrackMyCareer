@@ -1,9 +1,28 @@
 package com.trackmycareer.server.job.controller;
 
+import java.net.URI;
+import java.util.List;
+
+import com.trackmycareer.server.job.dto.DuplicateJobResponse;
+import com.trackmycareer.server.job.dto.JobRequest;
+import com.trackmycareer.server.job.dto.JobResponse;
 import com.trackmycareer.server.job.service.JobService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 @RestController
 @RequestMapping("/api/jobs")
@@ -11,4 +30,34 @@ import org.springframework.web.bind.annotation.RestController;
 public class JobController {
 
 	private final JobService jobService;
+
+	@GetMapping("/{id}")
+	public JobResponse findById(@PathVariable Long id) {
+		return jobService.findById(id);
+	}
+
+	@GetMapping("/duplicates")
+	public List<DuplicateJobResponse> findDuplicates(@RequestParam String url) {
+		return jobService.findDuplicates(url);
+	}
+
+	@PostMapping
+	public ResponseEntity<JobResponse> create(@Valid @RequestBody JobRequest request) {
+		JobResponse response = jobService.create(request);
+		URI location = ServletUriComponentsBuilder.fromCurrentRequest().path("/{id}")
+				.buildAndExpand(response.id()).toUri();
+		return ResponseEntity.created(location).body(response);
+	}
+
+	@PutMapping("/{id}")
+	public JobResponse update(@PathVariable Long id,
+			@Validated(JobRequest.Update.class) @RequestBody JobRequest request) {
+		return jobService.update(id, request);
+	}
+
+	@DeleteMapping("/{id}")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	public void delete(@PathVariable Long id) {
+		jobService.delete(id);
+	}
 }
