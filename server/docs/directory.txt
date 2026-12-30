@@ -1,14 +1,28 @@
 src/main/java/com/trackmycareer/server
-├── job            # 채용공고 (중심 도메인)
-│   ├── JobController      # HTTP 요청/응답, DTO 바인딩, 검증 [0.6.4]
-│   ├── JobService         # 비즈니스 로직, 트랜잭션 경계 [0.6.3]
-│   ├── JobRepository      # Spring Data JPA 인터페이스 [0.6.3]
-│   ├── Job                # Entity, 도메인 모델 (enum 포함) [0.6.3, 0.6.4]
-│   └── dto                # Request/Response DTO
-├── company        # 회사 (job과 같은 구성)
-├── interview      # 면접 (job과 같은 구성)
-├── note           # 메모 (job과 같은 구성)
-├── dashboard      # 대시보드 집계 (자체 Entity 없음)
-└── common         # 여러 기능이 함께 쓰는 공통 코드
+├── ServerApplication          # 애플리케이션 시작점
+├── company                    # 회사 (CRUD API 구현 완료, 다른 기능의 기준 예시)
+│   ├── CompanyController      # HTTP 요청/응답, DTO 바인딩, 검증 [0.6.4]
+│   ├── CompanyService         # 비즈니스 로직, 트랜잭션 경계, Entity-DTO 변환 [0.6.3]
+│   ├── CompanyRepository      # Spring Data JPA 인터페이스 [0.6.3]
+│   ├── Company                # Entity, 도메인 모델 [0.6.3, 0.6.4]
+│   └── dto                    # Request/Response DTO
+│       ├── CompanyRequest
+│       └── CompanyResponse
+├── job                        # 채용공고, 중심 도메인 (company와 같은 구성, API와 dto는 예정)
+│   ├── ApplicationStatus      # 지원 상태 enum
+│   └── WorkType               # 근무 형태 enum
+├── interview                  # 면접 (company와 같은 구성, API와 dto는 예정)
+├── note                       # 메모 (company와 같은 구성, API와 dto는 예정)
+├── dashboard                  # 대시보드 집계, 자체 Entity 없음 (예정)
+└── common                     # 여러 기능이 함께 쓰는 공통 코드
+    ├── GlobalExceptionHandler     # 예외를 ProblemDetail 응답으로 변환
+    ├── ResourceNotFoundException  # 404
+    └── ConflictException          # 409
+
+src/test/java/com/trackmycareer/server
+├── ServerApplicationTests     # 전체 컨텍스트 로드 (PostgreSQL 필요)
+└── company
+    ├── CompanyControllerTests # @WebMvcTest
+    └── CompanyServiceTests    # Mockito 단위 테스트
 
 의존 방향: Controller -> Service -> Repository -> Entity
