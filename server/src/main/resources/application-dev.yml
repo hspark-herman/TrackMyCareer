@@ -1,0 +1,4 @@
+# Adds the dummy data in db/seed. Without this profile, only db/migration runs.
+spring:
+  flyway:
+    locations: classpath:db/migration,classpath:db/seed
