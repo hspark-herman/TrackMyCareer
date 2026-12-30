@@ -28,6 +28,9 @@
   --warning: #8a3b00;
   --button-border: #d9d9d9;
   --zero: #767676;
+  --status-saved: #a8cbff;
+  --status-applied: #6b9dff;
+  --status-closed: #c4c4c4;
 }
 
 @theme inline {
@@ -57,6 +60,9 @@
   --color-warning: var(--warning);
   --color-button-border: var(--button-border);
   --color-zero: var(--zero);
+  --color-status-saved: var(--status-saved);
+  --color-status-applied: var(--status-applied);
+  --color-status-closed: var(--status-closed);
 }
 
 @layer base {

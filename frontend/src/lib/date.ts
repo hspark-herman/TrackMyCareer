@@ -15,6 +15,11 @@ export function formatLongDate(date: Date): string {
   return longFormat.format(date)
 }
 
+/** 12월 30일 */
+export function formatDate(value: string): string {
+  return shortFormat.format(parseDate(value))
+}
+
 /** 12월 30일 (수) */
 export function formatDateWithWeekday(value: string): string {
   const date = parseDate(value)

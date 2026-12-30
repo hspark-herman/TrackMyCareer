@@ -1,15 +1,18 @@
 import { Link } from 'react-router'
 
+import { ErrorNotice } from '@/components/ErrorNotice'
+import { NoJobsYet } from '@/components/NoJobsYet'
 import { Button } from '@/components/ui/button'
 import { formatLongDate } from '@/lib/date'
+import { useApiGet } from '@/lib/useApiGet'
 
 import { SummaryCards } from './SummaryCards'
+import type { Dashboard } from './types'
 import { UpcomingDeadlines } from './UpcomingDeadlines'
-import { useDashboard } from './useDashboard'
 
 export function DashboardPage() {
-  const { state, retry } = useDashboard()
-  const isEmpty = state.status === 'success' && state.dashboard.totalJobs === 0
+  const { data: dashboard, error, retry } = useApiGet<Dashboard>('/api/dashboard')
+  const isEmpty = dashboard?.totalJobs === 0
 
   return (
     <div className="flex flex-col gap-16">
@@ -25,41 +28,27 @@ export function DashboardPage() {
         )}
       </header>
 
-      {state.status === 'loading' && (
+      {error && <ErrorNotice message={error} onRetry={retry} />}
+
+      {!error && !dashboard && (
         <p role="status" className="text-muted-foreground">
           대시보드를 불러오는 중입니다.
         </p>
       )}
 
-      {state.status === 'error' && (
-        <div role="alert" className="flex flex-col items-start gap-4">
-          <p className="text-destructive">{state.message}</p>
-          <Button variant="outline" onClick={retry}>
-            다시 시도
-          </Button>
-        </div>
-      )}
-
-      {state.status === 'success' && (
+      {dashboard && (
         <>
-          <SummaryCards dashboard={state.dashboard} />
-          {isEmpty ? <NoJobs /> : <UpcomingDeadlines jobs={state.dashboard.upcomingDeadlines} />}
+          <SummaryCards dashboard={dashboard} />
+          {isEmpty ? (
+            <NoJobsYet
+              className="py-22"
+              description="지원할 공고를 저장해 두면 7일 안에 마감되는 공고를 여기에서 바로 볼 수 있습니다."
+            />
+          ) : (
+            <UpcomingDeadlines jobs={dashboard.upcomingDeadlines} />
+          )}
         </>
       )}
     </div>
-  )
-}
-
-function NoJobs() {
-  return (
-    <section className="flex flex-col items-center gap-2.5 border-t py-22 text-center">
-      <h2 className="text-xl leading-[1.4] font-semibold tracking-[-0.02em]">아직 등록한 공고가 없습니다</h2>
-      <p className="max-w-[400px] text-[15px] leading-[1.65] text-balance text-muted-foreground">
-        지원할 공고를 저장해 두면 7일 안에 마감되는 공고를 여기에서 바로 볼 수 있습니다.
-      </p>
-      <Button asChild size="lg" className="mt-3.5">
-        <Link to="/jobs/new">첫 공고 추가</Link>
-      </Button>
-    </section>
   )
 }

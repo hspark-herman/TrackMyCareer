@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Current state
 
-Both applications are scaffolded. On the server, the `company`, `job`, `interview`, and `note` CRUD APIs, the job list (search, status filter, sort, pagination), and the dashboard are implemented; use them as the pattern for new features. On the frontend, only the dashboard is implemented; every other route shows `ComingSoonPage`. `project-scope.md` is the source of truth for features, rules, data model, and what is out of scope for v1. Read it before designing or implementing anything.
+Both applications are scaffolded. On the server, the `company`, `job`, `interview`, and `note` CRUD APIs, the job list (search, status filter, sort, pagination), and the dashboard are implemented; use them as the pattern for new features. On the frontend, the dashboard and the all jobs page are implemented; every other route shows `ComingSoonPage`. `project-scope.md` is the source of truth for features, rules, data model, and what is out of scope for v1. Read it before designing or implementing anything.
 
 ## Commands
 
@@ -37,7 +37,7 @@ No frontend test runner is set up.
 - The Vite dev server proxies `/api` to port 8080, so backend endpoints should start with `/api`.
 - Vite is pinned to version 6 because the local Node is 20.18, and newer Vite versions need 20.19 or later.
 - shadcn/ui is set up by hand (`components.json`, theme tokens in `src/index.css`), because its CLI needs Node 20.18.1 or later. Add components to `components/ui/` manually and restyle them to the mockups.
-- Routes are defined in `src/App.tsx` with React Router and share `components/layout/AppLayout`. Call the API through `lib/api.ts`, which turns `ProblemDetail` errors into an `ApiError` with a message that can be shown to the user. Parse API dates with `lib/date.ts`, since `new Date("yyyy-MM-dd")` reads them as UTC.
+- Routes are defined in `src/App.tsx` with React Router and share `components/layout/AppLayout`. Load data with the `useApiGet` hook in `lib/`, built on `lib/api.ts`, which turns `ProblemDetail` errors into an `ApiError` with a message that can be shown to the user. Parse API dates with `lib/date.ts`, since `new Date("yyyy-MM-dd")` reads them as UTC.
 - `UI Designs/` holds the UI mockups. See "UI design" below before building any screen.
 
 ## Architecture
@@ -108,11 +108,11 @@ Labels for API enum values:
 | `INTERVIEWING` | 면접 진행 | `#155dfc` |
 | `OFFER` | 오퍼 | `#0a0a0a` |
 | `REJECTED` | 불합격 | `#c4c4c4` |
-| `WITHDRAWN` | 지원 취소 | not shown in the mockups |
+| `WITHDRAWN` | 지원 취소 | hollow, `#c4c4c4` border (not in the mockups) |
 
 `WorkType`: `REMOTE` 원격, `HYBRID` 하이브리드, `ON_SITE` 사무실 출근. An expired job shows a gray 만료 badge; a deadline today shows 오늘 in the accent color, and later ones show D-n.
 
-The all jobs mockup sorts by deadline ascending, but the API defaults to `createdAt,desc`, so send `sort=deadline,asc`. API page numbers start at 0.
+The all jobs mockup sorts by deadline ascending, but the API defaults to `createdAt,desc`, so send `sort=deadline,asc`. API page numbers start at 0, while the page number in the browser URL starts at 1.
 
 Status filter tab counts come from `GET /api/jobs/status-counts`. Pass it the same `search` as the list, so the tabs match the results. Show the empty dashboard only when `totalJobs` is 0; the other counts can all be 0 while jobs exist.
 

@@ -1,5 +1,14 @@
 const FALLBACK_MESSAGE = '서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.'
 
+/** A page of a list. The page number starts at 0. */
+export interface PageResponse<T> {
+  content: T[]
+  page: number
+  size: number
+  totalElements: number
+  totalPages: number
+}
+
 /** Carries a Korean message that can be shown to the user as is. */
 export class ApiError extends Error {
   readonly status?: number
