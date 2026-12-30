@@ -4,7 +4,7 @@ import { Label } from '@/components/ui/label'
 import { cn } from '@/lib/utils'
 
 interface FieldProps {
-  /** The id of the control. Its error message gets the id `<id>-error`. */
+  /** The id of the control. Its label gets the id `<id>-label`, and its error message `<id>-error`. */
   id: string
   label: string
   required?: boolean
@@ -18,7 +18,7 @@ interface FieldProps {
 export function Field({ id, label, required = false, error, className, footer, children }: FieldProps) {
   return (
     <div className={cn('flex min-w-0 flex-col gap-2', className)}>
-      <Label htmlFor={id}>
+      <Label id={`${id}-label`} htmlFor={id}>
         {label}
         {required && <span className="text-[13px] text-muted-foreground"> 필수</span>}
       </Label>

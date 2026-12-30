@@ -6,9 +6,15 @@ const fullFormat = new Intl.DateTimeFormat('ko-KR', { year: 'numeric', month: 'l
 const weekdayFormat = new Intl.DateTimeFormat('ko-KR', { weekday: 'short' })
 
 /** Reads an API date (yyyy-MM-dd) as local time. `new Date(value)` would read it as UTC. */
-function parseDate(value: string): Date {
+export function parseDate(value: string): Date {
   const [year, month, day] = value.split('-').map(Number)
   return new Date(year, month - 1, day)
+}
+
+/** Writes a local date as an API date (yyyy-MM-dd). `toISOString` would use the UTC day. */
+export function toApiDate(date: Date): string {
+  const pad = (value: number, length: number) => String(value).padStart(length, '0')
+  return `${pad(date.getFullYear(), 4)}-${pad(date.getMonth() + 1, 2)}-${pad(date.getDate(), 2)}`
 }
 
 /** 12월 30일 수요일 */

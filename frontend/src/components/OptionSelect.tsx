@@ -7,7 +7,6 @@ const NONE = '__none__'
 
 interface OptionSelectProps
   extends Pick<ComponentProps<typeof SelectTrigger>, 'id' | 'aria-required' | 'aria-invalid' | 'aria-describedby'> {
-  name?: string
   /** Empty when nothing is selected. */
   value: string
   onValueChange: (value: string) => void
@@ -21,7 +20,6 @@ interface OptionSelectProps
 }
 
 export function OptionSelect({
-  name,
   value,
   onValueChange,
   options,
@@ -34,7 +32,6 @@ export function OptionSelect({
 
   return (
     <Select
-      name={name}
       value={value || (isClearable ? NONE : '')}
       onValueChange={(next) => onValueChange(next === NONE ? '' : next)}
     >

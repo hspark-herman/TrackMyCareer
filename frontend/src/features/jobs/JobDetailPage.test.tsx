@@ -1,9 +1,10 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import { http } from 'msw'
 import { describe, expect, it } from 'vitest'
 
 import { addCompany, addInterview, addJob, addNote, db, problem, requestsTo, server } from '@/test/fakeApi'
 import { currentUrl, renderApp } from '@/test/renderApp'
+import { selectDate } from '@/test/selectDate'
 import { selectOption } from '@/test/selectOption'
 import { day, timestamp } from '@/test/time'
 
@@ -91,7 +92,7 @@ describe('interviews', () => {
     await user.click(await screen.findByRole('button', { name: '면접 추가' }))
     const dialog = within(await screen.findByRole('dialog', { name: '면접 추가' }))
     expect(dialog.getByText('도담페이 · 백엔드 개발자')).toBeInTheDocument()
-    fireEvent.change(dialog.getByLabelText(/^날짜/), { target: { value: day(5) } })
+    await selectDate(user, dialog.getByLabelText(/^날짜/), day(5))
     await selectOption(user, dialog.getByLabelText('면접 유형'), '최종 면접')
     await user.click(dialog.getByRole('button', { name: '추가' }))
 
@@ -122,7 +123,7 @@ describe('interviews', () => {
 
     const dialog = await chooseFromMenu(user, '12월 31일 면접 메뉴', '수정')
     expect(dialog.getByLabelText('면접 유형')).toHaveTextContent('커피챗')
-    fireEvent.change(dialog.getByLabelText(/^날짜/), { target: { value: day(2) } })
+    await selectDate(user, dialog.getByLabelText(/^날짜/), day(2))
     await user.click(dialog.getByRole('button', { name: '저장' }))
 
     await dialogsClosed()

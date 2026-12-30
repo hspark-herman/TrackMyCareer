@@ -1,9 +1,10 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import { http } from 'msw'
 import { describe, expect, it } from 'vitest'
 
 import { addCompany, addJob, problem, requestsTo, server } from '@/test/fakeApi'
 import { currentUrl, renderApp } from '@/test/renderApp'
+import { selectDate } from '@/test/selectDate'
 import { selectOption } from '@/test/selectOption'
 import { day } from '@/test/time'
 
@@ -18,7 +19,7 @@ describe('adding a job', () => {
     await user.type(field(/^공고 제목/), '백엔드 개발자')
     await selectOption(user, field(/^회사/), '도담페이')
     await selectOption(user, field(/^상태/), '지원 완료')
-    fireEvent.change(field('마감일'), { target: { value: day(3) } })
+    await selectDate(user, field('마감일'), day(3))
     await selectOption(user, field('근무 형태'), '원격')
     await user.type(field('출처'), '   ')
     await user.type(field('공고 내용'), '첫 줄{Enter}둘째 줄')
@@ -77,17 +78,6 @@ describe('adding a job', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('서버에서 오류가 발생했습니다.')
     expect(field(/^공고 제목/)).toHaveValue('백엔드 개발자')
     expect(save()).toBeEnabled()
-  })
-
-  it('does not save a date that is only half typed', async () => {
-    const user = renderApp('/jobs/new')
-    // jsdom never reports bad input, unlike browsers.
-    Object.defineProperty(field('마감일'), 'validity', { value: { badInput: true } })
-
-    await user.click(save())
-
-    expect(field('마감일')).toHaveAccessibleDescription('날짜를 끝까지 입력하거나 모두 지워 주세요.')
-    expect(requestsTo('POST', '/api/jobs')).toEqual([])
   })
 
   it('warns about a saved URL without blocking the save', async () => {
@@ -191,5 +181,30 @@ describe('editing a job', () => {
       workType: 'HYBRID',
       salaryRange: '5,000만 원',
     })
+  })
+
+  it('shows the saved dates, and sends null for one that was cleared', async () => {
+    const job = addJob({ deadline: day(-1), appliedDate: day(-5) })
+    const user = renderApp(`/jobs/${job.id}/edit`)
+
+    const deadline = await screen.findByRole('button', { name: '마감일 2026년 12월 29일' })
+    expect(field('지원일')).toHaveTextContent('2026년 12월 25일')
+
+    await user.click(deadline)
+    await user.click(await screen.findByRole('button', { name: '날짜 지우기' }))
+    expect(field('마감일')).toHaveTextContent('날짜 선택')
+    await user.click(save())
+
+    await screen.findByRole('heading', { level: 1 })
+    expect(requestsTo('PUT', `/api/jobs/${job.id}`)[0].body).toMatchObject({ deadline: null, appliedDate: day(-5) })
+  })
+
+  it('keeps a date that is picked again', async () => {
+    const job = addJob({ deadline: day(2) })
+    const user = renderApp(`/jobs/${job.id}/edit`)
+
+    await selectDate(user, await screen.findByLabelText('마감일'), day(2))
+
+    expect(field('마감일')).toHaveTextContent('2027년 1월 1일')
   })
 })
