@@ -13,6 +13,7 @@ Both applications are scaffolded. On the server, the `company`, `job`, `intervie
 Run in `server/`. Maven is not installed globally, so use the wrapper: `./mvnw.cmd` in PowerShell, `./mvnw` in Git Bash.
 
 - Run: `./mvnw.cmd spring-boot:run` (port 8080)
+- Run with dummy data: `./mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=dev"`
 - Compile without a database: `./mvnw.cmd test-compile`
 - All tests: `./mvnw.cmd test`
 - Single test class: `./mvnw.cmd test "-Dtest=com.trackmycareer.server.ServerApplicationTests"` (append `#contextLoads` for one method). Keep the quotes in PowerShell. `--tests` is a Gradle option and fails with Maven.
@@ -35,6 +36,7 @@ Frontend tests use Vitest, Testing Library, and jsdom, and need neither the back
 
 - `server/src/main/java/com/trackmycareer/server/` holds `ServerApplication`. Package new code under it by feature (`job`, `company`, `interview`, `note`, `dashboard`), with shared code in `common`. Inside each feature, use one subpackage per layer: `controller`, `service`, `repository`, `domain` (entities and enums), and `dto` (for example `job/service/JobService`). Tests mirror the same packages.
 - Flyway migrations go in `server/src/main/resources/db/migration/`, named `V<number>__<description>.sql` (for example `V1__create_company_table.sql`).
+- Dummy data lives in `server/src/main/resources/db/seed/R__insert_dummy_data.sql`, a repeatable migration that only the `dev` profile runs. Unlike versioned migrations it may be edited; Flyway then runs it again and adds only the jobs that are missing. When a schema change affects its tables, update it too. Never put sample data in `db/migration/`.
 - `frontend/src/features/` holds feature code, `components/ui/` is for shadcn/ui components, and `lib/` is for shared helpers. `@/` maps to `src/`.
 - The Vite dev server proxies `/api` to port 8080, so backend endpoints should start with `/api`.
 - The frontend uses Node 26 (LTS). When upgrading Node, run the tests before changing anything else: `vitest` and `jsdom` have to support the new version (Vitest 3 with jsdom 26 fails on Node 26 because `fetch` rejects jsdom's `AbortSignal`).

@@ -9,3 +9,6 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate
+  flyway:
+    # Lets a database seeded with the dev profile start without it, when db/seed is not scanned.
+    ignore-migration-patterns: "*:future,repeatable:missing"
