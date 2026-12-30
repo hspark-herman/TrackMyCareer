@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Current state
 
-Both applications are scaffolded. On the server, the `company`, `job`, `interview`, and `note` CRUD APIs, the job list (search, status filter, sort, pagination), and the dashboard are implemented; use them as the pattern for new features. On the frontend, the dashboard and the all jobs page are implemented; every other route shows `ComingSoonPage`. `project-scope.md` is the source of truth for features, rules, data model, and what is out of scope for v1. Read it before designing or implementing anything.
+Both applications are scaffolded. On the server, the `company`, `job`, `interview`, and `note` CRUD APIs, the job list (search, status filter, sort, pagination), and the dashboard are implemented; use them as the pattern for new features. On the frontend, the dashboard, the all jobs page, and the add job page are implemented; every other route shows `ComingSoonPage`. `project-scope.md` is the source of truth for features, rules, data model, and what is out of scope for v1. Read it before designing or implementing anything.
 
 ## Commands
 
@@ -37,7 +37,7 @@ No frontend test runner is set up.
 - The Vite dev server proxies `/api` to port 8080, so backend endpoints should start with `/api`.
 - Vite is pinned to version 6 because the local Node is 20.18, and newer Vite versions need 20.19 or later.
 - shadcn/ui is set up by hand (`components.json`, theme tokens in `src/index.css`), because its CLI needs Node 20.18.1 or later. Add components to `components/ui/` manually and restyle them to the mockups.
-- Routes are defined in `src/App.tsx` with React Router and share `components/layout/AppLayout`. Load data with the `useApiGet` hook in `lib/`, built on `lib/api.ts`, which turns `ProblemDetail` errors into an `ApiError` with a message that can be shown to the user. Parse API dates with `lib/date.ts`, since `new Date("yyyy-MM-dd")` reads them as UTC.
+- Routes are defined in `src/App.tsx` with React Router and share `components/layout/AppLayout`. Load data with the `useApiGet` hook in `lib/`, built on `lib/api.ts`, which turns `ProblemDetail` errors into an `ApiError` with a message that can be shown to the user. Forms leave validation to the server and show its `errors` (`ApiError.errors`, keyed by field) under each `Field`; do not repeat those rules in the client. `JobForm` takes initial values and a save function, so the edit page can reuse it. Saving a new job goes to `/jobs`; send it to the new job's page once job detail exists. Parse API dates with `lib/date.ts`, since `new Date("yyyy-MM-dd")` reads them as UTC.
 - `UI Designs/` holds the UI mockups. See "UI design" below before building any screen.
 
 ## Architecture

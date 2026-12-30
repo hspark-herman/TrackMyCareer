@@ -12,26 +12,44 @@ export interface PageResponse<T> {
 /** Carries a Korean message that can be shown to the user as is. */
 export class ApiError extends Error {
   readonly status?: number
+  /** Messages by field name, when the server rejected specific fields. */
+  readonly errors: Record<string, string>
 
-  constructor(message: string, status?: number) {
+  constructor(message: string, status?: number, errors: Record<string, string> = {}) {
     super(message)
     this.name = 'ApiError'
     this.status = status
+    this.errors = errors
   }
 }
 
-export async function apiGet<T>(path: string, signal?: AbortSignal): Promise<T> {
+export function apiGet<T>(path: string, signal?: AbortSignal): Promise<T> {
+  return request<T>(path, { headers: { Accept: 'application/json' }, signal })
+}
+
+export function apiPost<T>(path: string, body: unknown): Promise<T> {
+  return request<T>(path, {
+    method: 'POST',
+    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+}
+
+async function request<T>(path: string, init: RequestInit): Promise<T> {
   let response: Response
   try {
-    response = await fetch(path, { headers: { Accept: 'application/json' }, signal })
+    response = await fetch(path, init)
   } catch (error) {
-    if (signal?.aborted) throw error
+    if (init.signal?.aborted) throw error
     throw new ApiError(FALLBACK_MESSAGE)
   }
   if (!response.ok) {
     // The server sends errors as ProblemDetail. The body is empty when only the dev proxy answered.
-    const problem = (await response.json().catch(() => null)) as { detail?: string } | null
-    throw new ApiError(problem?.detail ?? FALLBACK_MESSAGE, response.status)
+    const problem = (await response.json().catch(() => null)) as {
+      detail?: string
+      errors?: Record<string, string>
+    } | null
+    throw new ApiError(problem?.detail ?? FALLBACK_MESSAGE, response.status, problem?.errors)
   }
   return (await response.json()) as T
 }

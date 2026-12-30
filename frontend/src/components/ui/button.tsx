@@ -11,10 +11,12 @@ const buttonVariants = cva(
       variant: {
         default: 'bg-primary text-primary-foreground hover:bg-primary/85',
         outline: 'border border-button-border bg-background hover:bg-accent',
+        link: 'font-normal text-brand hover:underline',
       },
       size: {
         default: 'h-[38px] px-[18px]',
         lg: 'h-10 px-5',
+        link: 'h-auto rounded-sm p-0',
       },
     },
     defaultVariants: {

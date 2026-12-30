@@ -18,6 +18,30 @@ export interface JobSummary {
   source: string | null
 }
 
+/** The body for creating a job. Empty fields are null. */
+export interface JobRequest {
+  companyId: number | null
+  jobTitle: string
+  jobDescription: string | null
+  jobUrl: string | null
+  appliedStatus: ApplicationStatus
+  appliedDate: string | null
+  deadline: string | null
+  coverLetter: string | null
+  resumeVersion: string | null
+  source: string | null
+  location: string | null
+  workType: WorkType | null
+  salaryRange: string | null
+}
+
+export interface DuplicateJob {
+  id: number
+  jobTitle: string
+  companyName: string
+  appliedStatus: ApplicationStatus
+}
+
 export interface JobStatusCounts {
   total: number
   counts: Record<ApplicationStatus, number>

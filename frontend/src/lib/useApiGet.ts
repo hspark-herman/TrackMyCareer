@@ -10,14 +10,15 @@ interface Result<T> {
 
 /**
  * Loads a path and loads it again when the path changes. The previous data stays available while the next
- * request runs, so lists do not flicker.
+ * request runs, so lists do not flicker. A null path loads nothing.
  */
-export function useApiGet<T>(path: string) {
+export function useApiGet<T>(path: string | null) {
   const [attempt, setAttempt] = useState(0)
   const [result, setResult] = useState<Result<T> | null>(null)
   const key = `${attempt} ${path}`
 
   useEffect(() => {
+    if (path === null) return
     const controller = new AbortController()
     apiGet<T>(path, controller.signal)
       .then((data) => {
@@ -31,7 +32,8 @@ export function useApiGet<T>(path: string) {
   }, [key, path])
 
   const retry = useCallback(() => setAttempt((value) => value + 1), [])
-  const isLoading = result?.key !== key
+  const isLoading = path !== null && result?.key !== key
+  const data = path === null ? undefined : result?.data
 
-  return { data: result?.data, error: isLoading ? undefined : result?.error, isLoading, retry }
+  return { data, error: isLoading || path === null ? undefined : result?.error, isLoading, retry }
 }
