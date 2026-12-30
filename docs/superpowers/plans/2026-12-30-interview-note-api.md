@@ -23,10 +23,10 @@
 ### Task 1: Interviews
 **Files:** `interview/dto/{InterviewCreateRequest,InterviewUpdateRequest,InterviewResponse}`, `InterviewRepository`, `InterviewService`, `InterviewController`; tests `InterviewServiceTests`, `InterviewControllerTests`
 
-- [ ] Write the failing tests, run them, implement, and run them again
+- [x] Write the failing tests, run them, implement, and run them again
 
 ### Task 2: Notes
 **Files:** `note/dto/{NoteCreateRequest,NoteUpdateRequest,NoteResponse}`, `NoteRepository`, `NoteService`, `NoteController`; tests `NoteServiceTests`, `NoteControllerTests`
 
-- [ ] Write the failing tests, run them, implement, and run them again
-- [ ] Run all tests, then call the endpoints over HTTP against PostgreSQL
+- [x] Write the failing tests, run them, implement, and run them again
+- [x] Run all tests, then call the endpoints over HTTP against PostgreSQL
