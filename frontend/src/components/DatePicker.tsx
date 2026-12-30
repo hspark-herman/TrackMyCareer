@@ -7,6 +7,10 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { formatFullDate, parseDate, toApiDate } from '@/lib/date'
 import { cn } from '@/lib/utils'
 
+/** The years to choose from, counted from this year. */
+const YEARS_BACK = 10
+const YEARS_AHEAD = 5
+
 interface DatePickerProps extends Pick<ComponentProps<'button'>, 'aria-invalid' | 'aria-describedby'> {
   /** The id of the Field around it. */
   id: string
@@ -20,6 +24,11 @@ interface DatePickerProps extends Pick<ComponentProps<'button'>, 'aria-invalid' 
 export function DatePicker({ id, value, onValueChange, isClearable = false, ...triggerProps }: DatePickerProps) {
   const [isOpen, setIsOpen] = useState(false)
   const selected = value ? parseDate(value) : undefined
+
+  const thisYear = new Date().getFullYear()
+  // A saved date can be outside the usual years.
+  const firstYear = Math.min(thisYear - YEARS_BACK, selected?.getFullYear() ?? thisYear)
+  const lastYear = Math.max(thisYear + YEARS_AHEAD, selected?.getFullYear() ?? thisYear)
 
   function pick(next: string) {
     onValueChange(next)
@@ -61,6 +70,8 @@ export function DatePicker({ id, value, onValueChange, isClearable = false, ...t
           autoFocus
           selected={selected}
           defaultMonth={selected}
+          startMonth={new Date(firstYear, 0)}
+          endMonth={new Date(lastYear, 11)}
           onSelect={(date) => pick(toApiDate(date))}
         />
         {isClearable && value && (
