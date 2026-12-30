@@ -1,10 +1,13 @@
 import type { ReactNode } from 'react'
 
+import { Alert } from '@/components/ui/alert'
 import {
   AlertDialog,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
@@ -60,16 +63,12 @@ function DeleteDialogBody({
 
   return (
     <>
-      <div className="flex flex-col gap-2.5">
+      <AlertDialogHeader>
         <AlertDialogTitle>{title}</AlertDialogTitle>
         <AlertDialogDescription>{description}</AlertDialogDescription>
-      </div>
-      {message && (
-        <p role="alert" className="text-destructive">
-          {message}
-        </p>
-      )}
-      <div className="flex justify-end gap-2 pt-1">
+      </AlertDialogHeader>
+      {message && <Alert>{message}</Alert>}
+      <AlertDialogFooter>
         <AlertDialogCancel asChild>
           <Button variant="outline" size="lg">
             취소
@@ -78,7 +77,7 @@ function DeleteDialogBody({
         <Button variant="destructive" size="lg" disabled={isSaving} onClick={handleDelete}>
           삭제
         </Button>
-      </div>
+      </AlertDialogFooter>
     </>
   )
 }

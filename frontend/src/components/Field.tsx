@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 
+import { Label } from '@/components/ui/label'
 import { cn } from '@/lib/utils'
 
 interface FieldProps {
@@ -17,10 +18,10 @@ interface FieldProps {
 export function Field({ id, label, required = false, error, className, footer, children }: FieldProps) {
   return (
     <div className={cn('flex min-w-0 flex-col gap-2', className)}>
-      <label htmlFor={id}>
+      <Label htmlFor={id}>
         {label}
         {required && <span className="text-[13px] text-muted-foreground"> 필수</span>}
-      </label>
+      </Label>
       {children}
       {error && (
         <p id={`${id}-error`} className="text-destructive">

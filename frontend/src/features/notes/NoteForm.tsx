@@ -2,7 +2,7 @@ import { useState } from 'react'
 
 import { Field } from '@/components/Field'
 import { FormDialogActions } from '@/components/FormDialogContent'
-import { Textarea } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
 import { apiPost, apiPut } from '@/lib/api'
 import { useSave } from '@/lib/useSave'
 

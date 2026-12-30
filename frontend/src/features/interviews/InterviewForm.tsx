@@ -2,7 +2,8 @@ import { useState } from 'react'
 
 import { Field } from '@/components/Field'
 import { FormDialogActions } from '@/components/FormDialogContent'
-import { Input, Select } from '@/components/ui/input'
+import { OptionSelect } from '@/components/OptionSelect'
+import { Input } from '@/components/ui/input'
 import { apiPost, apiPut } from '@/lib/api'
 import { useSave } from '@/lib/useSave'
 
@@ -54,12 +55,14 @@ export function InterviewForm({ jobId, interview, onSaved }: InterviewFormProps)
         />
       </Field>
       <Field id="interview-type" label="면접 유형" error={errors.type}>
-        <Select id="interview-type" value={type} onChange={(event) => setType(event.target.value)}>
-          {types.map((option) => (
-            <option key={option}>{option}</option>
-          ))}
-          <option value="">선택 안 함</option>
-        </Select>
+        <OptionSelect
+          id="interview-type"
+          value={type}
+          onValueChange={setType}
+          options={types.map((option) => ({ value: option, label: option }))}
+          placeholder="선택 안 함"
+          isClearable
+        />
       </Field>
       <FormDialogActions submitLabel={interview ? '저장' : '추가'} isSaving={isSaving} message={message} />
     </form>

@@ -1,9 +1,18 @@
 import { useState, type FormEvent } from 'react'
 
 import { Field } from '@/components/Field'
+import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogClose, DialogContent, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
-import { Input, Textarea } from '@/components/ui/input'
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogFooter,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
 import { apiPost, ApiError } from '@/lib/api'
 
 import type { Company } from './types'
@@ -103,12 +112,8 @@ function AddCompanyForm({ companies, onAdded, onOutdated }: AddCompanyDialogProp
           onChange={(event) => setAbout(event.target.value)}
         />
       </Field>
-      {formError && (
-        <p role="alert" className="text-destructive">
-          {formError}
-        </p>
-      )}
-      <div className="flex justify-end gap-2 pt-1">
+      {formError && <Alert>{formError}</Alert>}
+      <DialogFooter>
         <DialogClose asChild>
           <Button type="button" variant="outline" size="lg">
             취소
@@ -117,7 +122,7 @@ function AddCompanyForm({ companies, onAdded, onOutdated }: AddCompanyDialogProp
         <Button type="submit" size="lg" disabled={isDuplicate || isSaving}>
           추가
         </Button>
-      </div>
+      </DialogFooter>
     </form>
   )
 }
