@@ -32,17 +32,18 @@ class DashboardServiceTests {
 	@Test
 	void combinesCountsAndUpcomingDeadlines() {
 		List<JobSummaryResponse> upcoming = List.of(job(1L), job(2L));
+		given(jobRepository.count()).willReturn(20L);
 		given(jobRepository.countByAppliedDateIsNotNull()).willReturn(12L);
 		given(jobRepository.countByAppliedStatus(ApplicationStatus.INTERVIEWING)).willReturn(3L);
 		given(jobRepository.countByAppliedStatus(ApplicationStatus.OFFER)).willReturn(1L);
 		given(jobRepository.countByAppliedStatus(ApplicationStatus.REJECTED)).willReturn(4L);
 		given(jobService.findUpcomingDeadlines()).willReturn(upcoming);
 
-		assertThat(dashboardService.getDashboard()).isEqualTo(new DashboardResponse(12, 3, 1, 4, 2, upcoming));
+		assertThat(dashboardService.getDashboard()).isEqualTo(new DashboardResponse(20, 12, 3, 1, 4, 2, upcoming));
 	}
 
 	private static JobSummaryResponse job(Long id) {
 		return new JobSummaryResponse(id, "Developer", 9L, "Acme", ApplicationStatus.SAVED, null, LocalDate.now(),
-				false, null, null);
+				false, null, null, null);
 	}
 }

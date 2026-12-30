@@ -86,6 +86,7 @@ class JobServiceTests {
 		job.setDeadline(LocalDate.now().minusDays(1));
 		job.setLocation("Seoul");
 		job.setWorkType(WorkType.REMOTE);
+		job.setSource("LinkedIn");
 		given(jobRepository.search(eq("%acme%"), eq(ApplicationStatus.SAVED), any(Pageable.class)))
 				.willAnswer((invocation) -> new PageImpl<>(List.of(job), invocation.getArgument(2), 11));
 
@@ -93,8 +94,8 @@ class JobServiceTests {
 				.search(new JobSearchRequest(" acme ", ApplicationStatus.SAVED, null, null, null));
 
 		assertThat(page).isEqualTo(new PageResponse<>(List.of(new JobSummaryResponse(1L, "Developer", 2L, "Acme",
-				ApplicationStatus.SAVED, null, LocalDate.now().minusDays(1), true, "Seoul", WorkType.REMOTE)), 0, 10,
-				11, 2));
+				ApplicationStatus.SAVED, null, LocalDate.now().minusDays(1), true, "Seoul", WorkType.REMOTE,
+				"LinkedIn")), 0, 10, 11, 2));
 	}
 
 	@Test

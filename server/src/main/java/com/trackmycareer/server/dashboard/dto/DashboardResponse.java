@@ -5,6 +5,7 @@ import java.util.List;
 import com.trackmycareer.server.job.dto.JobSummaryResponse;
 
 public record DashboardResponse(
+		long totalJobs,
 		long totalApplied,
 		long interviews,
 		long offers,

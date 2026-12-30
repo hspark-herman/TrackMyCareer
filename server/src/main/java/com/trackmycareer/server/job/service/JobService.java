@@ -1,7 +1,9 @@
 package com.trackmycareer.server.job.service;
 
 import java.time.LocalDate;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 
 import com.trackmycareer.server.common.PageResponse;
 import com.trackmycareer.server.common.ResourceNotFoundException;
@@ -14,6 +16,7 @@ import com.trackmycareer.server.job.dto.DuplicateJobResponse;
 import com.trackmycareer.server.job.dto.JobRequest;
 import com.trackmycareer.server.job.dto.JobResponse;
 import com.trackmycareer.server.job.dto.JobSearchRequest;
+import com.trackmycareer.server.job.dto.JobStatusCountsResponse;
 import com.trackmycareer.server.job.dto.JobSummaryResponse;
 import com.trackmycareer.server.job.repository.JobRepository;
 import lombok.RequiredArgsConstructor;
@@ -41,6 +44,19 @@ public class JobService {
 		PageRequest pageable = PageRequest.of(request.page(), request.size(), toSort(request.sort()));
 		return PageResponse.from(jobRepository.search(toPattern(request.search()), request.status(), pageable)
 				.map(this::toSummary));
+	}
+
+	/**
+	 * Counts the jobs matching the search text for every status, including statuses with no jobs.
+	 */
+	public JobStatusCountsResponse countByStatus(String search) {
+		Map<ApplicationStatus, Long> counts = new EnumMap<>(ApplicationStatus.class);
+		for (ApplicationStatus status : ApplicationStatus.values()) {
+			counts.put(status, 0L);
+		}
+		String text = (search != null && !search.isBlank()) ? search.strip() : null;
+		jobRepository.countByStatus(toPattern(text)).forEach((row) -> counts.put(row.getStatus(), row.getCount()));
+		return new JobStatusCountsResponse(counts.values().stream().mapToLong(Long::longValue).sum(), counts);
 	}
 
 	public List<DuplicateJobResponse> findDuplicates(String url) {
@@ -124,7 +140,7 @@ public class JobService {
 		Company company = job.getCompany();
 		return new JobSummaryResponse(job.getId(), job.getJobTitle(), company.getId(), company.getCompanyName(),
 				job.getAppliedStatus(), job.getAppliedDate(), job.getDeadline(), job.isExpired(LocalDate.now()),
-				job.getLocation(), job.getWorkType());
+				job.getLocation(), job.getWorkType(), job.getSource());
 	}
 
 	private JobResponse toResponse(Job job) {

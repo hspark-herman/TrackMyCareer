@@ -28,13 +28,13 @@ class DashboardControllerTests {
 	@Test
 	void getsDashboard() {
 		JobSummaryResponse job = new JobSummaryResponse(7L, "Developer", 2L, "Acme", ApplicationStatus.SAVED, null,
-				LocalDate.of(2026, 12, 31), false, null, null);
-		given(dashboardService.getDashboard()).willReturn(new DashboardResponse(12, 3, 1, 4, 1, List.of(job)));
+				LocalDate.of(2026, 12, 31), false, null, null, "LinkedIn");
+		given(dashboardService.getDashboard()).willReturn(new DashboardResponse(20, 12, 3, 1, 4, 1, List.of(job)));
 
 		assertThat(mvc.get().uri("/api/dashboard")).hasStatusOk().bodyJson().isStrictlyEqualTo("""
-				{"totalApplied":12,"interviews":3,"offers":1,"rejected":4,"deadlinesComingSoon":1,
+				{"totalJobs":20,"totalApplied":12,"interviews":3,"offers":1,"rejected":4,"deadlinesComingSoon":1,
 				"upcomingDeadlines":[{"id":7,"jobTitle":"Developer","companyId":2,"companyName":"Acme",
 				"appliedStatus":"SAVED","appliedDate":null,"deadline":"2026-12-31","expired":false,
-				"location":null,"workType":null}]}""");
+				"location":null,"workType":null,"source":"LinkedIn"}]}""");
 	}
 }
