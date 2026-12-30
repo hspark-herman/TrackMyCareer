@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
 import { Link } from 'react-router'
 
+import { DatePicker } from '@/components/DatePicker'
 import { Field } from '@/components/Field'
 import { OptionSelect } from '@/components/OptionSelect'
 import { Alert } from '@/components/ui/alert'
@@ -59,7 +60,6 @@ export function JobForm({ title, initialValues, jobId, cancelTo, onSave }: JobFo
   function shared(name: keyof JobFormValues) {
     return {
       id: name,
-      name,
       value: values[name],
       'aria-invalid': errors[name] ? true : undefined,
       'aria-describedby': errors[name] ? `${name}-error` : undefined,
@@ -69,11 +69,13 @@ export function JobForm({ title, initialValues, jobId, cancelTo, onSave }: JobFo
   function control(name: keyof JobFormValues) {
     return {
       ...shared(name),
+      name,
       onChange: (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setValue(name, event.target.value),
     }
   }
 
-  function selectControl(name: keyof JobFormValues) {
+  /** For OptionSelect and DatePicker. */
+  function pickerControl(name: keyof JobFormValues) {
     return { ...shared(name), onValueChange: (value: string) => setValue(name, value) }
   }
 
@@ -83,15 +85,9 @@ export function JobForm({ title, initialValues, jobId, cancelTo, onSave }: JobFo
     setFailedSaves((count) => count + 1)
   }
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent) {
     event.preventDefault()
     if (isSaving) return
-
-    const dateErrors = findUnfinishedDates(event.currentTarget)
-    if (Object.keys(dateErrors).length > 0) {
-      fail(dateErrors)
-      return
-    }
 
     setIsSaving(true)
     setErrors({})
@@ -145,7 +141,7 @@ export function JobForm({ title, initialValues, jobId, cancelTo, onSave }: JobFo
             }
           >
             <OptionSelect
-              {...selectControl('companyId')}
+              {...pickerControl('companyId')}
               aria-required="true"
               options={allCompanies.map((company) => ({ value: String(company.id), label: company.companyName }))}
               placeholder={companies.isLoading ? '불러오는 중' : '회사 선택'}
@@ -181,17 +177,17 @@ export function JobForm({ title, initialValues, jobId, cancelTo, onSave }: JobFo
         <Row>
           <Field id="appliedStatus" label="상태" required error={errors.appliedStatus} className="flex-[1_1_180px]">
             <OptionSelect
-              {...selectControl('appliedStatus')}
+              {...pickerControl('appliedStatus')}
               aria-required="true"
               options={toOptions(STATUS_LABELS)}
               placeholder="상태 선택"
             />
           </Field>
           <Field id="deadline" label="마감일" error={errors.deadline} className="flex-[1_1_180px]">
-            <Input {...control('deadline')} type="date" max="9999-12-31" />
+            <DatePicker {...pickerControl('deadline')} isClearable />
           </Field>
           <Field id="appliedDate" label="지원일" error={errors.appliedDate} className="flex-[1_1_180px]">
-            <Input {...control('appliedDate')} type="date" max="9999-12-31" />
+            <DatePicker {...pickerControl('appliedDate')} isClearable />
           </Field>
         </Row>
         <Field id="resumeVersion" label="이력서 버전" error={errors.resumeVersion}>
@@ -211,7 +207,7 @@ export function JobForm({ title, initialValues, jobId, cancelTo, onSave }: JobFo
         <Row>
           <Field id="workType" label="근무 형태" error={errors.workType} className="flex-[1_1_200px]">
             <OptionSelect
-              {...selectControl('workType')}
+              {...pickerControl('workType')}
               options={toOptions(WORK_TYPE_LABELS)}
               placeholder="선택 안 함"
               isClearable
@@ -236,16 +232,6 @@ export function JobForm({ title, initialValues, jobId, cancelTo, onSave }: JobFo
         </Field>
       </Section>
     </form>
-  )
-}
-
-/** A half-typed date reads as an empty value, so without this check it would be dropped without a word. */
-function findUnfinishedDates(form: HTMLFormElement): Errors {
-  const inputs = Array.from(form.querySelectorAll<HTMLInputElement>('input[type="date"]'))
-  return Object.fromEntries(
-    inputs
-      .filter((input) => input.validity.badInput)
-      .map((input) => [input.name, '날짜를 끝까지 입력하거나 모두 지워 주세요.']),
   )
 }
 

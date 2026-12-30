@@ -1,9 +1,9 @@
 import { useState } from 'react'
 
+import { DatePicker } from '@/components/DatePicker'
 import { Field } from '@/components/Field'
 import { FormDialogActions } from '@/components/FormDialogContent'
 import { OptionSelect } from '@/components/OptionSelect'
-import { Input } from '@/components/ui/input'
 import { apiPost, apiPut } from '@/lib/api'
 import { useSave } from '@/lib/useSave'
 
@@ -40,16 +40,13 @@ export function InterviewForm({ jobId, interview, onSaved }: InterviewFormProps)
       }}
     >
       <Field id="interview-date" label="날짜" required error={errors.date}>
-        <Input
+        <DatePicker
           id="interview-date"
-          type="date"
-          max="9999-12-31"
           value={date}
-          aria-required="true"
           aria-invalid={errors.date ? true : undefined}
           aria-describedby={errors.date ? 'interview-date-error' : undefined}
-          onChange={(event) => {
-            setDate(event.target.value)
+          onValueChange={(value) => {
+            setDate(value)
             clearErrors()
           }}
         />
