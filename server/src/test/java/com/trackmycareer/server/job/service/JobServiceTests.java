@@ -98,6 +98,16 @@ class JobServiceTests {
 	}
 
 	@Test
+	void findUpcomingDeadlinesCoversTodayThroughSevenDays() {
+		Job job = job(1L, company(2L, "Acme"));
+		LocalDate today = LocalDate.now();
+		given(jobRepository.findAllByAppliedStatusAndDeadlineBetweenOrderByDeadlineAscIdAsc(ApplicationStatus.SAVED,
+				today, today.plusDays(7))).willReturn(List.of(job));
+
+		assertThat(jobService.findUpcomingDeadlines()).extracting(JobSummaryResponse::id).containsExactly(1L);
+	}
+
+	@Test
 	void createSavesEveryField() {
 		given(companyRepository.findById(2L)).willReturn(Optional.of(company(2L, "Acme")));
 		givenSaveReturnsArgument();

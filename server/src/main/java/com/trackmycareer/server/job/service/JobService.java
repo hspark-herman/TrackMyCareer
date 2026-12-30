@@ -27,6 +27,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class JobService {
 
+	private static final int UPCOMING_DAYS = 7;
+
 	private final JobRepository jobRepository;
 
 	private final CompanyRepository companyRepository;
@@ -46,6 +48,17 @@ public class JobService {
 				.map((job) -> new DuplicateJobResponse(job.getId(), job.getJobTitle(),
 						job.getCompany().getCompanyName(), job.getAppliedStatus()))
 				.toList();
+	}
+
+	/**
+	 * Finds saved jobs whose deadline is from today through the next 7 days, nearest first.
+	 */
+	public List<JobSummaryResponse> findUpcomingDeadlines() {
+		LocalDate today = LocalDate.now();
+		return jobRepository
+				.findAllByAppliedStatusAndDeadlineBetweenOrderByDeadlineAscIdAsc(ApplicationStatus.SAVED, today,
+						today.plusDays(UPCOMING_DAYS))
+				.stream().map(this::toSummary).toList();
 	}
 
 	@Transactional
