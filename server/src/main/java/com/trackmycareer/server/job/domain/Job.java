@@ -1,7 +1,9 @@
-package com.trackmycareer.server.job;
+package com.trackmycareer.server.job.domain;
 
-import com.trackmycareer.server.company.Company;
+import java.time.Instant;
+import java.time.LocalDate;
 
+import com.trackmycareer.server.company.domain.Company;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -13,10 +15,6 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
-
-import java.time.Instant;
-import java.time.LocalDate;
-
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 

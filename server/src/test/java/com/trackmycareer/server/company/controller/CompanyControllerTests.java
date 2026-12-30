@@ -1,4 +1,4 @@
-package com.trackmycareer.server.company;
+package com.trackmycareer.server.company.controller;
 
 import java.util.List;
 
@@ -6,6 +6,7 @@ import com.trackmycareer.server.common.ConflictException;
 import com.trackmycareer.server.common.ResourceNotFoundException;
 import com.trackmycareer.server.company.dto.CompanyRequest;
 import com.trackmycareer.server.company.dto.CompanyResponse;
+import com.trackmycareer.server.company.service.CompanyService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;

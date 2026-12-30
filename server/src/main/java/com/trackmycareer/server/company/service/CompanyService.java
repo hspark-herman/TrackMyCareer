@@ -1,12 +1,14 @@
-package com.trackmycareer.server.company;
+package com.trackmycareer.server.company.service;
 
 import java.util.List;
 
 import com.trackmycareer.server.common.ConflictException;
 import com.trackmycareer.server.common.ResourceNotFoundException;
+import com.trackmycareer.server.company.domain.Company;
 import com.trackmycareer.server.company.dto.CompanyRequest;
 import com.trackmycareer.server.company.dto.CompanyResponse;
-import com.trackmycareer.server.job.JobRepository;
+import com.trackmycareer.server.company.repository.CompanyRepository;
+import com.trackmycareer.server.job.repository.JobRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;

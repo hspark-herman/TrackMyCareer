@@ -1,5 +1,6 @@
-package com.trackmycareer.server.interview;
+package com.trackmycareer.server.interview.controller;
 
+import com.trackmycareer.server.interview.service.InterviewService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;

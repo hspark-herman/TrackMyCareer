@@ -1,4 +1,4 @@
-package com.trackmycareer.server.job;
+package com.trackmycareer.server.job.domain;
 
 public enum ApplicationStatus {
 	SAVED,

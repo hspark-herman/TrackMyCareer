@@ -1,7 +1,8 @@
-package com.trackmycareer.server.interview;
+package com.trackmycareer.server.note.domain;
 
-import com.trackmycareer.server.job.Job;
+import java.time.Instant;
 
+import com.trackmycareer.server.job.domain.Job;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -11,15 +12,13 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
-
-import java.time.LocalDate;
-
+import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.OnDelete;
 import org.hibernate.annotations.OnDeleteAction;
 
 @Entity
-@Table(name = "interviews")
-public class Interview {
+@Table(name = "notes")
+public class Note {
 
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -30,19 +29,20 @@ public class Interview {
 	@OnDelete(action = OnDeleteAction.CASCADE)
 	private Job job;
 
-	@Column(nullable = false)
-	private LocalDate date;
+	@Column(nullable = false, columnDefinition = "text")
+	private String note;
 
-	@Column(length = 100)
-	private String type;
+	@CreationTimestamp
+	@Column(nullable = false, updatable = false)
+	private Instant createdAt;
 
-	protected Interview() {
+	protected Note() {
 		// Required by JPA
 	}
 
-	public Interview(Job job, LocalDate date) {
+	public Note(Job job, String note) {
 		this.job = job;
-		this.date = date;
+		this.note = note;
 	}
 
 	public Long getId() {
@@ -57,19 +57,15 @@ public class Interview {
 		this.job = job;
 	}
 
-	public LocalDate getDate() {
-		return date;
+	public String getNote() {
+		return note;
 	}
 
-	public void setDate(LocalDate date) {
-		this.date = date;
+	public void setNote(String note) {
+		this.note = note;
 	}
 
-	public String getType() {
-		return type;
-	}
-
-	public void setType(String type) {
-		this.type = type;
+	public Instant getCreatedAt() {
+		return createdAt;
 	}
 }
