@@ -1,0 +1,104 @@
+# Track My Career
+
+구직 활동을 한곳에서 관리하는 개인용 웹 앱입니다. 지원한 공고와 지원할 공고의 내용, 자기소개서, 면접 일정, 메모를 저장하고 다가오는 마감일을 확인할 수 있습니다.
+
+한 사람이 자기 컴퓨터에서 실행해 쓰는 앱입니다. 로그인 기능이 없으므로 외부에서 접속할 수 있는 곳에 공개하지 마세요.
+
+## 주요 기능
+
+- **대시보드:** 지원, 면접, 오퍼, 불합격 현황과 7일 안에 마감되는 공고
+- **전체 공고:** 공고명·회사명·메모 검색, 상태 필터, 마감일 정렬
+- **공고 상세:** 공고 내용, 회사 정보, 자기소개서, 면접, 메모
+- **공고 관리:** 추가, 수정, 삭제와 중복 URL 경고
+
+기능과 규칙, 데이터 구조, v1에서 제외한 범위는 [project-scope.md](project-scope.md)에 있습니다.
+
+## 기술 스택
+
+| 구분 | 사용 기술 |
+| --- | --- |
+| 백엔드 | Java 21, Spring Boot 4, Spring Data JPA, Flyway, Maven |
+| 프론트엔드 | React 19, TypeScript, Vite 6, Tailwind CSS v4, shadcn/ui |
+| 데이터베이스 | PostgreSQL |
+
+## 시작하기
+
+### 1. 준비물
+
+- JDK 21
+- Node.js 20.18 이상
+- PostgreSQL
+
+Maven은 저장소에 포함된 Maven Wrapper가 내려받으므로 따로 설치하지 않아도 됩니다. 아래 명령은 Windows PowerShell 기준입니다. Git Bash, macOS, Linux에서는 `./mvnw.cmd` 대신 `./mvnw`를 쓰고, 환경 변수는 `export DB_PASSWORD='비밀번호'`처럼 설정하세요.
+
+### 2. 데이터베이스 만들기
+
+PostgreSQL에 `trackmycareer` 데이터베이스를 만듭니다. pgAdmin에서 만들어도 됩니다.
+
+```powershell
+& "C:\Program Files\PostgreSQL\19\bin\createdb.exe" -h localhost -p 5433 -U postgres trackmycareer
+```
+
+경로의 `19`는 설치한 PostgreSQL 버전에 맞게 바꾸세요. macOS와 Linux에서는 경로 대신 `createdb`만 쓰면 됩니다.
+
+테이블은 백엔드를 처음 실행할 때 자동으로 만들어집니다.
+
+> 이 앱은 기본적으로 **5433** 포트에 연결합니다. PostgreSQL을 기본 포트인 5432로 설치했다면 위 명령의 포트를 바꾸고, 다음 단계에서 `DB_URL`도 설정하세요.
+
+### 3. 백엔드 실행
+
+```powershell
+cd server
+$env:DB_PASSWORD = '비밀번호'
+./mvnw.cmd spring-boot:run
+```
+
+접속 정보는 환경 변수로 바꿀 수 있습니다. 설정한 값은 그 터미널에서만 유지됩니다.
+
+| 환경 변수 | 기본값 |
+| --- | --- |
+| `DB_URL` | `jdbc:postgresql://localhost:5433/trackmycareer` |
+| `DB_USERNAME` | `postgres` |
+| `DB_PASSWORD` | 없음 (반드시 설정) |
+
+### 4. 프론트엔드 실행
+
+백엔드를 켜 둔 채로 저장소 폴더에서 새 터미널을 엽니다.
+
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+브라우저에서 <http://localhost:5173>을 엽니다. `/api` 요청은 8080 포트의 백엔드로 전달됩니다.
+
+## 테스트
+
+| 위치 | 명령 | 필요한 것 |
+| --- | --- | --- |
+| `server/` | `./mvnw.cmd test` | 실행 중인 PostgreSQL, `DB_PASSWORD` |
+| `frontend/` | `npm test` | 없음 |
+| `frontend/` | `npm run lint` | 없음 |
+| `frontend/` | `npm run build` | 없음 |
+
+`npm run build`는 타입 검사도 함께 합니다.
+
+## 문제 해결
+
+- **백엔드가 데이터베이스에 연결하지 못할 때:** PostgreSQL이 실행 중인지, 포트가 `DB_URL`과 같은지, 백엔드를 실행한 터미널에 `DB_PASSWORD`를 설정했는지 확인하세요.
+- **8080 포트가 이미 사용 중일 때:** 먼저 실행해 둔 백엔드가 있는지 확인하고 종료하세요.
+- **화면은 열리지만 데이터를 불러오지 못할 때:** 백엔드가 8080 포트에서 실행 중인지 확인하세요.
+
+## 폴더 구조
+
+```text
+server/            백엔드 (REST API)
+frontend/          프론트엔드
+UI Designs/        화면 시안
+docs/              기능별 설계 문서와 구현 계획
+project-scope.md   기능과 규칙
+CLAUDE.md          개발 규칙과 구조 (Claude Code용)
+```
+
+API 요청 예시는 [Postman 컬렉션](server/docs/postman/job-api.postman_collection.json)을 가져와 확인할 수 있습니다.
