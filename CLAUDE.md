@@ -29,7 +29,7 @@ Run in `frontend/`.
 - All tests: `npm test` (`npm run test:watch` reruns them on changes)
 - Single test file: `npm test -- src/features/jobs/JobForm.test.tsx` (add `-t "part of the test name"` for one test)
 
-Frontend tests use Vitest, Testing Library, and jsdom, and need neither the backend nor a database. Test files sit next to the code. Page tests open the whole app with `renderApp(path)` against the in-memory API in `src/test/fakeApi.ts`, which has to follow changes to the real API. It does not validate input, so use `server.use` with `problem()` to test error responses. Today is always 30 December 2026 in tests; use `day(offset)` for dates. jsdom does no layout, so check appearance in a browser. Keep `@testing-library/jest-dom` at 6.9 and `jsdom` at 26 until Node is upgraded.
+Frontend tests use Vitest, Testing Library, and jsdom, and need neither the backend nor a database. Test files sit next to the code. Page tests open the whole app with `renderApp(path)` against the in-memory API in `src/test/fakeApi.ts`, which has to follow changes to the real API. It does not validate input, so use `server.use` with `problem()` to test error responses. Today is always 30 December 2026 in tests; use `day(offset)` for dates. jsdom does no layout, so check appearance in a browser.
 
 ## Structure
 
@@ -37,8 +37,8 @@ Frontend tests use Vitest, Testing Library, and jsdom, and need neither the back
 - Flyway migrations go in `server/src/main/resources/db/migration/`, named `V<number>__<description>.sql` (for example `V1__create_company_table.sql`).
 - `frontend/src/features/` holds feature code, `components/ui/` is for shadcn/ui components, and `lib/` is for shared helpers. `@/` maps to `src/`.
 - The Vite dev server proxies `/api` to port 8080, so backend endpoints should start with `/api`.
-- Vite is pinned to version 6 because the local Node is 20.18, and newer Vite versions need 20.19 or later.
-- shadcn/ui is set up by hand (`components.json`, theme tokens in `src/index.css`), because its CLI needs Node 20.18.1 or later. Add components to `components/ui/` manually and restyle them to the mockups.
+- The frontend uses Node 26 (LTS). When upgrading Node, run the tests before changing anything else: `vitest` and `jsdom` have to support the new version (Vitest 3 with jsdom 26 fails on Node 26 because `fetch` rejects jsdom's `AbortSignal`).
+- shadcn/ui is set up by hand (`components.json`, theme tokens in `src/index.css`). Add components to `components/ui/` manually and restyle them to the mockups.
 - Routes are defined in `src/App.tsx` with React Router and share `components/layout/AppLayout`. Load data with the `useApiGet` hook in `lib/`, built on `lib/api.ts`, which turns `ProblemDetail` errors into an `ApiError` with a message that can be shown to the user. Forms leave validation to the server and show its `errors` (`ApiError.errors`, keyed by field) under each `Field`; do not repeat those rules in the client. `JobForm` serves both the add and the edit page. Interviews and notes share `components/RecordSection`, small dialog forms use `lib/useSave`, and every delete goes through `components/DeleteDialog`. Parse API dates with `lib/date.ts`, since `new Date("yyyy-MM-dd")` reads them as UTC.
 - `UI Designs/` holds the UI mockups. See "UI design" below before building any screen.
 
