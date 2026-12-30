@@ -1,13 +1,15 @@
-package com.trackmycareer.server.company;
+package com.trackmycareer.server.company.service;
 
 import java.util.List;
 import java.util.Optional;
 
 import com.trackmycareer.server.common.ConflictException;
 import com.trackmycareer.server.common.ResourceNotFoundException;
+import com.trackmycareer.server.company.domain.Company;
 import com.trackmycareer.server.company.dto.CompanyRequest;
 import com.trackmycareer.server.company.dto.CompanyResponse;
-import com.trackmycareer.server.job.JobRepository;
+import com.trackmycareer.server.company.repository.CompanyRepository;
+import com.trackmycareer.server.job.repository.JobRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;

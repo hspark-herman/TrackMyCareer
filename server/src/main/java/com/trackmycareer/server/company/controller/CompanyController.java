@@ -1,10 +1,11 @@
-package com.trackmycareer.server.company;
+package com.trackmycareer.server.company.controller;
 
 import java.net.URI;
 import java.util.List;
 
 import com.trackmycareer.server.company.dto.CompanyRequest;
 import com.trackmycareer.server.company.dto.CompanyResponse;
+import com.trackmycareer.server.company.service.CompanyService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;

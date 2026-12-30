@@ -1,4 +1,4 @@
-package com.trackmycareer.server.company;
+package com.trackmycareer.server.company.domain;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

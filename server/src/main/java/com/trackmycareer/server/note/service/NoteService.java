@@ -1,5 +1,6 @@
-package com.trackmycareer.server.job;
+package com.trackmycareer.server.note.service;
 
+import com.trackmycareer.server.note.repository.NoteRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -7,7 +8,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
-public class JobService {
+public class NoteService {
 
-	private final JobRepository jobRepository;
+	private final NoteRepository noteRepository;
 }

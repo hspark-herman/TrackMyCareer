@@ -1,5 +1,6 @@
-package com.trackmycareer.server.interview;
+package com.trackmycareer.server.job.service;
 
+import com.trackmycareer.server.job.repository.JobRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -7,7 +8,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
-public class InterviewService {
+public class JobService {
 
-	private final InterviewRepository interviewRepository;
+	private final JobRepository jobRepository;
 }

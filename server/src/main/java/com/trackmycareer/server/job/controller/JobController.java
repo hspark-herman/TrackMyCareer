@@ -1,13 +1,14 @@
-package com.trackmycareer.server.note;
+package com.trackmycareer.server.job.controller;
 
+import com.trackmycareer.server.job.service.JobService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/notes")
+@RequestMapping("/api/jobs")
 @RequiredArgsConstructor
-public class NoteController {
+public class JobController {
 
-	private final NoteService noteService;
+	private final JobService jobService;
 }

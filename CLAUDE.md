@@ -31,7 +31,7 @@ No frontend test runner is set up.
 
 ## Structure
 
-- `server/src/main/java/com/trackmycareer/server/` holds `ServerApplication`. Package new code under it by feature (`job`, `company`, `interview`, `note`, `dashboard`), with shared code in `common`. Keep each feature's controller, service, repository, and entity together in its package, with DTOs in a `dto` subpackage (for example `job/dto`).
+- `server/src/main/java/com/trackmycareer/server/` holds `ServerApplication`. Package new code under it by feature (`job`, `company`, `interview`, `note`, `dashboard`), with shared code in `common`. Inside each feature, use one subpackage per layer: `controller`, `service`, `repository`, `domain` (entities and enums), and `dto` (for example `job/service/JobService`). Tests mirror the same packages.
 - Flyway migrations go in `server/src/main/resources/db/migration/`, named `V<number>__<description>.sql` (for example `V1__create_company_table.sql`).
 - `frontend/src/features/` holds feature code, `components/ui/` is for shadcn/ui components, and `lib/` is for shared helpers. `@/` maps to `src/`.
 - The Vite dev server proxies `/api` to port 8080, so backend endpoints should start with `/api`.
