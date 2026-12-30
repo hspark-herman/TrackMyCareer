@@ -1,0 +1,14 @@
+package com.trackmycareer.server.dashboard.dto;
+
+import java.util.List;
+
+import com.trackmycareer.server.job.dto.JobSummaryResponse;
+
+public record DashboardResponse(
+		long totalApplied,
+		long interviews,
+		long offers,
+		long rejected,
+		int deadlinesComingSoon,
+		List<JobSummaryResponse> upcomingDeadlines) {
+}

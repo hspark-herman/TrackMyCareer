@@ -23,5 +23,5 @@
 ### Task 1: Dashboard
 **Files:** `JobRepository`, `JobService`, `dashboard/dto/DashboardResponse`, `dashboard/service/DashboardService`, `dashboard/controller/DashboardController`; tests `JobServiceTests`, `DashboardServiceTests`, `DashboardQueryTests`, `DashboardControllerTests`
 
-- [ ] Write the failing tests, run them, implement, and run them again
-- [ ] Run all tests, then call the endpoint over HTTP against PostgreSQL
+- [x] Write the failing tests, run them, implement, and run them again
+- [x] Run all tests, then call the endpoint over HTTP against PostgreSQL

@@ -1,5 +1,6 @@
 package com.trackmycareer.server.job.repository;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import com.trackmycareer.server.job.domain.ApplicationStatus;
@@ -22,8 +23,16 @@ public interface JobRepository extends JpaRepository<Job, Long> {
 
 	boolean existsByCompanyId(Long companyId);
 
+	long countByAppliedDateIsNotNull();
+
+	long countByAppliedStatus(ApplicationStatus appliedStatus);
+
 	@EntityGraph(attributePaths = "company")
 	List<Job> findAllByJobUrlOrderByIdAsc(String jobUrl);
+
+	@EntityGraph(attributePaths = "company")
+	List<Job> findAllByAppliedStatusAndDeadlineBetweenOrderByDeadlineAscIdAsc(ApplicationStatus appliedStatus,
+			LocalDate from, LocalDate to);
 
 	/**
 	 * Finds jobs whose title, company name, or any note matches a LIKE pattern that uses {@code !} as its escape
