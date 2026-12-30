@@ -26,8 +26,10 @@ Run in `frontend/`.
 - Run: `npm run dev`
 - Type-check and build: `npm run build`
 - Lint: `npm run lint`
+- All tests: `npm test` (`npm run test:watch` reruns them on changes)
+- Single test file: `npm test -- src/features/jobs/JobForm.test.tsx` (add `-t "part of the test name"` for one test)
 
-No frontend test runner is set up.
+Frontend tests use Vitest, Testing Library, and jsdom, and need neither the backend nor a database. Test files sit next to the code. Page tests open the whole app with `renderApp(path)` against the in-memory API in `src/test/fakeApi.ts`, which has to follow changes to the real API. It does not validate input, so use `server.use` with `problem()` to test error responses. Today is always 30 December 2026 in tests; use `day(offset)` for dates. jsdom does no layout, so check appearance in a browser. Keep `@testing-library/jest-dom` at 6.9 and `jsdom` at 26 until Node is upgraded.
 
 ## Structure
 

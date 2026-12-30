@@ -1,0 +1,194 @@
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { http } from 'msw'
+import { describe, expect, it } from 'vitest'
+
+import { addCompany, addJob, problem, requestsTo, server } from '@/test/fakeApi'
+import { currentUrl, renderApp } from '@/test/renderApp'
+import { day } from '@/test/time'
+
+const field = (name: string | RegExp) => screen.getByLabelText(name)
+const save = () => screen.getByRole('button', { name: '저장' })
+
+describe('adding a job', () => {
+  it('saves what was filled in, sends null for the rest, and opens the job', async () => {
+    const company = addCompany('도담페이')
+    const user = renderApp('/jobs/new')
+
+    await screen.findByRole('option', { name: '도담페이' })
+    await user.type(field(/^공고 제목/), '백엔드 개발자')
+    await user.selectOptions(field(/^회사/), '도담페이')
+    await user.selectOptions(field(/^상태/), '지원 완료')
+    fireEvent.change(field('마감일'), { target: { value: day(3) } })
+    await user.selectOptions(field('근무 형태'), '원격')
+    await user.type(field('출처'), '   ')
+    await user.type(field('공고 내용'), '첫 줄{Enter}둘째 줄')
+    await user.click(save())
+
+    expect(await screen.findByRole('heading', { level: 1, name: '백엔드 개발자' })).toBeInTheDocument()
+    expect(currentUrl()).toMatch(/^\/jobs\/\d+$/)
+    expect(requestsTo('POST', '/api/jobs').map((request) => request.body)).toEqual([
+      {
+        companyId: company.id,
+        jobTitle: '백엔드 개발자',
+        jobDescription: '첫 줄\n둘째 줄',
+        jobUrl: null,
+        appliedStatus: 'APPLIED',
+        appliedDate: null,
+        deadline: day(3),
+        coverLetter: null,
+        resumeVersion: null,
+        source: null,
+        location: null,
+        workType: 'REMOTE',
+        salaryRange: null,
+      },
+    ])
+  })
+
+  it("shows the server's message under each field and focuses the first", async () => {
+    server.use(
+      http.post('/api/jobs', () =>
+        problem(400, '입력값을 확인해 주세요.', {
+          companyId: '회사를 선택해 주세요.',
+          jobTitle: '공고 제목을 입력해 주세요.',
+        }),
+      ),
+    )
+    const user = renderApp('/jobs/new')
+
+    await user.click(save())
+
+    await waitFor(() => expect(field(/^공고 제목/)).toHaveAccessibleDescription('공고 제목을 입력해 주세요.'))
+    expect(field(/^회사/)).toHaveAccessibleDescription('회사를 선택해 주세요.')
+    expect(field(/^공고 제목/)).toHaveFocus()
+
+    await user.type(field(/^공고 제목/), 'a')
+    expect(field(/^공고 제목/)).toBeValid()
+    expect(field(/^회사/)).toBeInvalid()
+  })
+
+  it('keeps the input when saving fails', async () => {
+    server.use(http.post('/api/jobs', () => problem(500, '서버에서 오류가 발생했습니다.')))
+    const user = renderApp('/jobs/new')
+
+    await user.type(field(/^공고 제목/), '백엔드 개발자')
+    await user.click(save())
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('서버에서 오류가 발생했습니다.')
+    expect(field(/^공고 제목/)).toHaveValue('백엔드 개발자')
+    expect(save()).toBeEnabled()
+  })
+
+  it('does not save a date that is only half typed', async () => {
+    const user = renderApp('/jobs/new')
+    // jsdom never reports bad input, unlike browsers.
+    Object.defineProperty(field('마감일'), 'validity', { value: { badInput: true } })
+
+    await user.click(save())
+
+    expect(field('마감일')).toHaveAccessibleDescription('날짜를 끝까지 입력하거나 모두 지워 주세요.')
+    expect(requestsTo('POST', '/api/jobs')).toEqual([])
+  })
+
+  it('warns about a saved URL without blocking the save', async () => {
+    const existing = addJob({ jobUrl: 'https://example.com/jobs/1' })
+    const user = renderApp('/jobs/new')
+
+    await user.type(field('공고 URL'), 'https://example.com/jobs/1')
+
+    const link = await screen.findByRole('link', { name: '기존 공고 보기' })
+    expect(link).toHaveAttribute('href', `/jobs/${existing.id}`)
+    expect(link).toHaveAttribute('target', '_blank')
+    expect(save()).toBeEnabled()
+
+    await user.type(field('공고 URL'), '2')
+    expect(screen.queryByText(/이미 등록된 URL입니다/)).not.toBeInTheDocument()
+  })
+})
+
+describe('adding a company from the job form', () => {
+  async function openDialog(user: ReturnType<typeof renderApp>) {
+    await user.click(screen.getByRole('button', { name: '새 회사 추가' }))
+    return within(await screen.findByRole('dialog', { name: '새 회사 추가' }))
+  }
+
+  it('selects the new company and keeps the job form', async () => {
+    const user = renderApp('/jobs/new')
+    await user.type(field(/^공고 제목/), '백엔드 개발자')
+
+    const dialog = await openDialog(user)
+    await user.type(dialog.getByLabelText(/^회사 이름/), '새회사{Enter}')
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(field(/^회사/)).toHaveDisplayValue('새회사')
+    expect(field(/^공고 제목/)).toHaveValue('백엔드 개발자')
+    // The dialog is inside the job form, whose submit must not run.
+    expect(requestsTo('POST', '/api/jobs')).toEqual([])
+  })
+
+  it('does not add a name that is in the list, whatever its case', async () => {
+    addCompany('Acme')
+    const user = renderApp('/jobs/new')
+    await screen.findByRole('option', { name: 'Acme' })
+
+    const dialog = await openDialog(user)
+    await user.type(dialog.getByLabelText(/^회사 이름/), ' ACME ')
+
+    expect(dialog.getByLabelText(/^회사 이름/)).toHaveAccessibleDescription(/이미 등록된 회사입니다/)
+    expect(dialog.getByRole('button', { name: '추가' })).toBeDisabled()
+  })
+
+  it('reloads the list when only the server knows the name', async () => {
+    const user = renderApp('/jobs/new')
+    const dialog = await openDialog(user)
+    server.use(
+      http.post('/api/companies', () => {
+        addCompany('다른 탭에서 추가')
+        return problem(409, '같은 이름의 회사가 이미 있습니다.')
+      }),
+    )
+
+    await user.type(dialog.getByLabelText(/^회사 이름/), '다른 탭에서 추가{Enter}')
+
+    expect(await dialog.findByText(/이미 등록된 회사입니다/)).toBeInTheDocument()
+    await user.click(dialog.getByRole('button', { name: '취소' }))
+    expect(await screen.findByRole('option', { name: '다른 탭에서 추가' })).toBeInTheDocument()
+  })
+})
+
+describe('editing a job', () => {
+  it('starts with the saved values and keeps the ones that were not changed', async () => {
+    const job = addJob({
+      jobUrl: 'https://example.com/jobs/1',
+      jobDescription: '첫 줄\n둘째 줄',
+      appliedStatus: 'INTERVIEWING',
+      appliedDate: day(-5),
+      workType: 'HYBRID',
+      salaryRange: '5,000만 원',
+    })
+    const user = renderApp(`/jobs/${job.id}/edit`)
+
+    await waitFor(() => expect(field(/^회사/)).toHaveDisplayValue('도담페이'))
+    expect(field(/^상태/)).toHaveDisplayValue('면접 진행')
+    await waitFor(() => expect(requestsTo('GET', '/api/jobs/duplicates')).toHaveLength(1))
+
+    await user.clear(field(/^공고 제목/))
+    await user.type(field(/^공고 제목/), '시니어 개발자')
+    // Its own URL is not a duplicate.
+    expect(screen.queryByText(/이미 등록된 URL입니다/)).not.toBeInTheDocument()
+    await user.click(save())
+
+    expect(await screen.findByRole('heading', { level: 1, name: '시니어 개발자' })).toBeInTheDocument()
+    expect(currentUrl()).toBe(`/jobs/${job.id}`)
+    expect(requestsTo('PUT', `/api/jobs/${job.id}`)[0].body).toMatchObject({
+      companyId: job.company.id,
+      jobTitle: '시니어 개발자',
+      jobUrl: 'https://example.com/jobs/1',
+      jobDescription: '첫 줄\n둘째 줄',
+      appliedStatus: 'INTERVIEWING',
+      appliedDate: day(-5),
+      workType: 'HYBRID',
+      salaryRange: '5,000만 원',
+    })
+  })
+})
