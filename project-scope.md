@@ -157,7 +157,8 @@ Develop a personal job tracking portal where I can store job information, compan
 - Calendar: download upcoming interviews as an `.ics` file; connect Google Calendar, and add new interviews to it automatically
 - AI: on or off, and an API key. When off, the buttons that need AI are hidden. Says what is sent and that usage costs money
 - Data: create a backup file, restore from one, export jobs as CSV, and delete everything
-    - Restoring replaces all data, so it asks for confirmation first
+    - Restoring replaces all data, so it asks for confirmation first, showing how many entries there are now and in the backup, and offers to back up first
+    - The time of the last backup is remembered in the browser
     - Deleting everything requires typing "모두 삭제", and offers to back up first
 
 ### Empty, loading, and error states
@@ -213,7 +214,7 @@ Develop a personal job tracking portal where I can store job information, compan
 - Interview times are stored in local time (Asia/Seoul). A time entered in another time zone is converted when saving, and the chosen zone is kept so that the form can show it again.
 - An interview is upcoming until `interview_at` passes, then past. This is calculated, not stored. A past interview without a result is shown as waiting.
 - AI requests are sent only when I press the button, never automatically. The API key is stored on the server, is never returned by the API, and is not part of a backup.
-- A backup holds everything except the API key and the Google connection. Restoring happens completely or not at all.
+- A backup holds everything except the API key and the Google connection. Restoring happens completely or not at all. A backup from an older version of the app can be restored; one from a newer version is refused.
 - The autofill endpoint accepts only public `http` and `https` addresses. It must refuse local and private network addresses, including after a redirect.
 
 ## Data
@@ -294,16 +295,16 @@ SETTINGS (a single row) (new):
 - The frontend talks to the backend through a REST API
 
 ## Build order
-Done: interview date and time, `summary`, `industry`, `archived_at`, the dashboard, and the Job detail page.
+Done: interview date and time, `summary`, `industry`, `archived_at`, the dashboard, the Job detail page (all before step 1), and step 1. The step numbers stay the same, because other notes refer to them.
 
-1. Backup and restore, and the Settings page with only that part. The data exists on one computer, and the next steps change the database
+1. Done: backup and restore, and the Settings page with only that part
 2. New database fields, then the All jobs page and the job form, without drafts, filters, and AI
 3. Loading, empty, and error states, as shared components that the later pages reuse
 4. Interviews page and interview form, with results
 5. Companies, company detail, and Notes pages
 6. Drafts of jobs and interviews
 7. Extra filters, column choice, and CSV export
-8. Settings for display, defaults, and notifications, and the `.ics` download
+8. Settings for display, defaults, and notifications, the `.ics` download, and deleting everything
 9. Autofill from a job URL. Many job portals block automated access or require a login, so everything else must work without it
 10. AI: cover letter drafts and topic suggestions. It needs an outside service that costs money
 11. Google Calendar. It needs an app registered with Google and a sign-in

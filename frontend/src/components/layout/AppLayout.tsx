@@ -6,6 +6,9 @@ import { cn } from '@/lib/utils'
 
 import { HeaderSearch } from './HeaderSearch'
 
+const SETTINGS_ICON =
+  'M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2zM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z'
+
 // 회사들, 면접, and 메모 join these once their pages exist.
 const NAV_ITEMS = [
   { to: '/', label: '대시보드' },
@@ -47,6 +50,11 @@ export function AppLayout() {
           </nav>
           <div className="flex min-w-0 flex-[1_1_320px] items-center justify-end gap-2">
             <HeaderSearch />
+            <Button asChild variant="ghost" size="icon">
+              <NavLink to="/settings" aria-label="설정" className="aria-[current=page]:bg-accent">
+                <Icon path={SETTINGS_ICON} className="size-4.5" />
+              </NavLink>
+            </Button>
             <Button asChild>
               <Link to="/jobs/new">
                 <Icon path={PLUS_ICON} />

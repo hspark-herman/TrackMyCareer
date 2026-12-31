@@ -14,6 +14,7 @@ src/main/java/com/trackmycareer/server
 ├── interview      # 면접 (job과 같은 구성)
 ├── note           # 메모 (job과 같은 구성)
 ├── dashboard      # 대시보드 집계 (자체 Entity 없음)
+├── backup         # 백업과 복원 (자체 Entity 없음, Repository는 JPA 대신 SQL 사용)
 └── common         # 여러 기능이 함께 쓰는 공통 코드
 
 의존 방향: Controller -> Service -> Repository -> Entity

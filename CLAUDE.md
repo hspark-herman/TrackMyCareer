@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Current state
 
-Both applications are scaffolded. On the server, the `company`, `job`, `interview`, and `note` CRUD APIs, the job list (search, status filter, sort, pagination), and the dashboard are implemented; use them as the pattern for new features. On the frontend, the top bar, the dashboard, and job detail (tabs, status pipeline, archiving) follow the current mockups. All jobs and the job form work, but still have the layout of the older mockups. `project-scope.md` is the source of truth for features, rules, data model, and what is out of scope for v1. Read it before designing or implementing anything.
+Both applications are scaffolded. On the server, the `company`, `job`, `interview`, and `note` CRUD APIs, the job list (search, status filter, sort, pagination), the dashboard, and backup and restore are implemented; use them as the pattern for new features. On the frontend, the top bar, the dashboard, job detail (tabs, status pipeline, archiving), and the 데이터 section of the settings page (backup and restore only) follow the current mockups. All jobs and the job form work, but still have the layout of the older mockups. `project-scope.md` is the source of truth for features, rules, data model, and what is out of scope for v1. Read it before designing or implementing anything.
 
 The mockups are ahead of the code. "Build order" in `project-scope.md` lists what is still to build and in which order, and its "Data" section marks the fields that are not in the database yet with (new). Until a step is built, the code follows the older rules: interviews are added in a dialog and have a free-text `type` and a `summary`, a deadline is a date, and salary is free text. Add a page to the top bar (`AppLayout`) together with the page itself, and link the dashboard's 예정된 면접 card to the Interviews page when that exists.
 
@@ -38,7 +38,7 @@ Frontend tests use Vitest, Testing Library, and jsdom, and need neither the back
 
 ## Structure
 
-- `server/src/main/java/com/trackmycareer/server/` holds `ServerApplication`. Package new code under it by feature (`job`, `company`, `interview`, `note`, `dashboard`), with shared code in `common`. Inside each feature, use one subpackage per layer: `controller`, `service`, `repository`, `domain` (entities and enums), and `dto` (for example `job/service/JobService`). Tests mirror the same packages.
+- `server/src/main/java/com/trackmycareer/server/` holds `ServerApplication`. Package new code under it by feature (`job`, `company`, `interview`, `note`, `dashboard`, `backup`), with shared code in `common`. Inside each feature, use one subpackage per layer: `controller`, `service`, `repository`, `domain` (entities and enums), and `dto` (for example `job/service/JobService`). Tests mirror the same packages.
 - Flyway migrations go in `server/src/main/resources/db/migration/`, named `V<number>__<description>.sql` (for example `V1__create_company_table.sql`).
 - Dummy data lives in `server/src/main/resources/db/seed/R__insert_dummy_data.sql`, a repeatable migration that only the `dev` profile runs. Unlike versioned migrations it may be edited; Flyway then runs it again and adds only the jobs that are missing. When a schema change affects its tables, update it too. Never put sample data in `db/migration/`.
 - `frontend/src/features/` holds feature code, `components/ui/` is for shadcn/ui components, and `lib/` is for shared helpers. `@/` maps to `src/`.
@@ -74,11 +74,21 @@ Conventions:
 - Controllers never accept or return entities, including inside a `List`, `Page`, or `ResponseEntity`. Use a request DTO for input and a response DTO for output; services take and return DTOs, so entities never reach a controller.
 - Use constructor injection only, with Lombok `@RequiredArgsConstructor` and `private final` fields. Field injection (`@Autowired` or `@Value` on a field) is not allowed in application code.
 - Services are `@Transactional(readOnly = true)` at class level, so every method that writes needs its own `@Transactional`.
-- Controllers map to plural paths: `/api/jobs`, `/api/companies`, `/api/interviews`, `/api/notes`, and later `/api/drafts`. The dashboard and the settings are single resources at `/api/dashboard` and `/api/settings`.
-- For errors, throw `ResourceNotFoundException` (404) or `ConflictException` (409) from the service. `common/GlobalExceptionHandler` turns them, and validation failures (400), into `ProblemDetail` responses. Every message a client can see is a Korean sentence that explains the reason: give each DTO constraint its own `message`, and never expose class names or exception messages from libraries.
+- Controllers map to plural paths: `/api/jobs`, `/api/companies`, `/api/interviews`, `/api/notes`, and later `/api/drafts`. The dashboard, the backup, and later the settings are single resources at `/api/dashboard`, `/api/backup`, and `/api/settings`.
+- For errors, throw `BadRequestException` (400), `ResourceNotFoundException` (404), or `ConflictException` (409) from the service. `common/GlobalExceptionHandler` turns them, and validation failures (400), into `ProblemDetail` responses. Every message a client can see is a Korean sentence that explains the reason: give each DTO constraint its own `message`, and never expose class names or exception messages from libraries.
 - Return paged lists as `common/PageResponse`, not Spring's `Page`.
 - Write tests with JUnit Jupiter and AssertJ. Test services with Mockito unit tests (no Spring context) and controllers with `@WebMvcTest`. Test non-trivial repository queries with `@DataJpaTest` against PostgreSQL (`@AutoConfigureTestDatabase(replace = NONE)`); tables may already hold real data, so never assume they are empty.
 - Do not bend production code just to make a test pass. If a test fails, find out whether the code or the test is wrong, and fix that.
+
+### Backup and restore
+
+A backup is a JSON file with the rows of every table in `BackupRepository.TABLES` and the Flyway version they come from. It uses SQL instead of JPA, so ids and timestamps stay exact. `RestoreService` loads the rows into a temporary schema (`<schema>_restore`) at the version of the backup, lets Flyway upgrade that schema, and only then replaces the real rows in one transaction.
+
+- A migration that adds a table must also add it to `TABLES`, parent tables first. `BackupRestoreTests` fails until then. A table or column with a secret has to be left out on purpose, which the export, `fillStage`, and that test do not support yet.
+- `replaceRows` expects an `id` identity column in every table. A table without one, such as a single-row settings table, needs a change there.
+- Migrations must work in any schema: never write `public.` in them. They also run on the rows of old backups, so convert existing data instead of assuming that a table is empty.
+- The page counts the rows of a backup by table name (`frontend/src/features/settings/backup.ts`), so follow renamed tables there.
+- Tests that restore replace all data. Run them in a schema of their own, as `BackupRestoreTests` does, never in `public`.
 
 ### UI design
 

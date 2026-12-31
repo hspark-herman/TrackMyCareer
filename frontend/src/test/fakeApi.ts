@@ -88,6 +88,18 @@ export function addNote(job: Job, note: string, createdAt: string): Note {
   return saved
 }
 
+/** What GET /api/backup returns now. The rows are simplified: the page only counts them. */
+export function backupFile() {
+  const { companies: company, jobs, interviews, notes } = structuredClone(db)
+  return {
+    format: 'track-my-career-backup',
+    formatVersion: 1,
+    schemaVersion: '2',
+    createdAt: new Date().toISOString(),
+    tables: { company, jobs, interviews, notes },
+  }
+}
+
 /** An error in the shape that GlobalExceptionHandler sends. */
 export function problem(status: number, detail: string, errors?: Record<string, string>) {
   return HttpResponse.json({ status, detail, errors }, { status })
@@ -155,6 +167,25 @@ export const server = setupServer(
         return { id, interviewAt, type, jobId, jobTitle, companyName: company.companyName, jobDescriptionStart: jobDescription }
       }).sort((a, b) => a.interviewAt.localeCompare(b.interviewAt)),
     })
+  }),
+
+  http.get('/api/backup', () =>
+    HttpResponse.json(backupFile(), {
+      headers: { 'Content-Disposition': `attachment; filename="track-my-career-${day(0)}-0900.json"` },
+    }),
+  ),
+  http.get('/api/backup/summary', () =>
+    HttpResponse.json({
+      jobs: db.jobs.length,
+      companies: db.companies.length,
+      interviews: db.interviews.length,
+      notes: db.notes.length,
+    }),
+  ),
+  http.post('/api/backup/restore', async ({ request }) => {
+    const { company, ...rest } = ((await request.json()) as ReturnType<typeof backupFile>).tables
+    Object.assign(db, { companies: company, ...rest })
+    return noContent()
   }),
 
   http.get('/api/companies', () => HttpResponse.json(db.companies)),
