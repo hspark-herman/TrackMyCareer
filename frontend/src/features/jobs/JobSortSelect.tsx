@@ -1,5 +1,4 @@
-import { Icon, SORT_ICON } from '@/components/Icon'
-import { OptionSelect } from '@/components/OptionSelect'
+import { SortSelect } from '@/components/SortSelect'
 
 import { JOB_SORTS, type JobSort } from './useJobListParams'
 
@@ -18,19 +17,10 @@ interface JobSortSelectProps {
 
 export function JobSortSelect({ archived, sort, onSortChange }: JobSortSelectProps) {
   return (
-    <div className="relative w-[164px]">
-      <Icon
-        path={SORT_ICON}
-        className="pointer-events-none absolute top-2.5 left-3 text-muted-foreground"
-      />
-      <OptionSelect
-        aria-label="정렬 기준"
-        className="border-button-border pl-9 font-medium"
-        value={sort}
-        onValueChange={(value) => onSortChange(value as JobSort)}
-        options={JOB_SORTS[archived ? 'archived' : 'active'].map((value) => ({ value, label: LABELS[value] }))}
-        placeholder="정렬 기준"
-      />
-    </div>
+    <SortSelect
+      value={sort}
+      onChange={onSortChange}
+      options={JOB_SORTS[archived ? 'archived' : 'active'].map((value) => ({ value, label: LABELS[value] }))}
+    />
   )
 }

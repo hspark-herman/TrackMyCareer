@@ -23,6 +23,14 @@ public class NoteService {
 
 	private final JobRepository jobRepository;
 
+	/**
+	 * Finds the notes of every job that is not archived, newest first.
+	 */
+	public List<NoteResponse> findAll() {
+		return noteRepository.findAllByJobArchivedAtIsNullOrderByCreatedAtDescIdDesc().stream().map(this::toResponse)
+				.toList();
+	}
+
 	public List<NoteResponse> findAll(Long jobId) {
 		if (!jobRepository.existsById(jobId)) {
 			throw jobNotFound(jobId);

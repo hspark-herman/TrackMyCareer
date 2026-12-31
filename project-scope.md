@@ -123,7 +123,9 @@ Develop a personal job tracking portal where I can store job information, compan
 
 ### Notes page
 - Lists the notes of all jobs, newest first by default
+- Sort by newest, oldest, or company name; 10 per page
 - Each row shows the note, job title, company name, and created date
+- Clicking a note opens the Notes tab of its job, where it can be edited and deleted
 
 ### Managing jobs
 - Add, edit, and delete jobs
@@ -298,13 +300,13 @@ SETTINGS (a single row) (new):
 - The frontend talks to the backend through a REST API
 
 ## Build order
-Done: interview date and time, `summary`, `industry`, `archived_at`, the dashboard, the Job detail page (all before step 1), and steps 1 to 3. The step numbers stay the same, because other notes refer to them.
+Done: interview date and time, `summary`, `industry`, `archived_at`, the dashboard, the Job detail page (all before step 1), and steps 1 to 5. The step numbers stay the same, because other notes refer to them.
 
 1. Done: backup and restore, and the Settings page with only that part
 2. Done: the database fields for jobs and companies, the All jobs page, and the job form, without drafts, filters, and AI. The database fields for interviews come with step 4
 3. Done: loading, empty, and error states, as shared components that the later pages reuse
 4. Done: the database fields for interviews, except reminders (8) and the calendar event (11), the Interviews page, and the interview form with results, without drafts
-5. Companies, company detail, and Notes pages. Done: Companies and company detail, without the CSV export (7)
+5. Done: Companies, company detail, and Notes pages, without the CSV export (7)
 6. Drafts of jobs and interviews
 7. Extra filters, column choice, and CSV export
 8. Settings for display, defaults, and notifications, the `.ics` download, and deleting everything
