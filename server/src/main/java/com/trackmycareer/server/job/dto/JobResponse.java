@@ -23,6 +23,7 @@ public record JobResponse(
 		WorkType workType,
 		String salaryRange,
 		boolean expired,
+		Instant archivedAt,
 		Instant createdAt,
 		Instant updatedAt) {
 }

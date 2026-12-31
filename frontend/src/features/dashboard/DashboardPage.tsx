@@ -1,31 +1,22 @@
-import { Link } from 'react-router'
-
 import { ErrorNotice } from '@/components/ErrorNotice'
 import { NoJobsYet } from '@/components/NoJobsYet'
-import { Button } from '@/components/ui/button'
 import { formatLongDate } from '@/lib/date'
 import { useApiGet } from '@/lib/useApiGet'
 
+import { AddOpportunity } from './AddOpportunity'
 import { SummaryCards } from './SummaryCards'
 import type { Dashboard } from './types'
 import { UpcomingDeadlines } from './UpcomingDeadlines'
+import { UpcomingInterviews } from './UpcomingInterviews'
 
 export function DashboardPage() {
   const { data: dashboard, error, retry } = useApiGet<Dashboard>('/api/dashboard')
-  const isEmpty = dashboard?.totalJobs === 0
 
   return (
-    <div className="flex flex-col gap-16">
-      <header className="flex min-h-[38px] flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <h1 className="text-xl font-semibold tracking-[-0.02em]">대시보드</h1>
-          <span className="text-muted-foreground">{formatLongDate(new Date())}</span>
-        </div>
-        {!isEmpty && (
-          <Button asChild>
-            <Link to="/jobs/new">공고 추가</Link>
-          </Button>
-        )}
+    <div className="flex flex-col gap-4">
+      <header className="flex min-h-9 flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <h1 className="text-2xl leading-9 font-semibold tracking-[-0.02em]">대시보드</h1>
+        <span className="text-muted-foreground">{formatLongDate(new Date())}</span>
       </header>
 
       {error && <ErrorNotice message={error} onRetry={retry} />}
@@ -39,13 +30,16 @@ export function DashboardPage() {
       {dashboard && (
         <>
           <SummaryCards dashboard={dashboard} />
-          {isEmpty ? (
-            <NoJobsYet
-              className="py-22"
-              description="지원할 공고를 저장해 두면 7일 안에 마감되는 공고를 여기에서 바로 볼 수 있습니다."
-            />
+          {dashboard.totalJobs === 0 ? (
+            <NoJobsYet description="지원할 공고를 저장해 두면 7일 안에 마감되는 공고를 여기에서 바로 볼 수 있습니다." />
           ) : (
-            <UpcomingDeadlines jobs={dashboard.upcomingDeadlines} />
+            <>
+              <div className="grid grid-cols-[repeat(auto-fit,minmax(min(520px,100%),1fr))] items-start gap-4">
+                <UpcomingDeadlines jobs={dashboard.upcomingDeadlines} />
+                <UpcomingInterviews interviews={dashboard.upcomingInterviews} />
+              </div>
+              <AddOpportunity />
+            </>
           )}
         </>
       )}

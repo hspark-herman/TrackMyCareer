@@ -1,9 +1,13 @@
 package com.trackmycareer.server.dashboard.service;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 import com.trackmycareer.server.company.domain.Company;
 import com.trackmycareer.server.dashboard.dto.DashboardResponse;
+import com.trackmycareer.server.interview.domain.Interview;
+import com.trackmycareer.server.interview.dto.UpcomingInterviewResponse;
+import com.trackmycareer.server.interview.service.InterviewService;
 import com.trackmycareer.server.job.domain.ApplicationStatus;
 import com.trackmycareer.server.job.domain.Job;
 import com.trackmycareer.server.job.dto.JobSummaryResponse;
@@ -24,7 +28,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
-@Import({ DashboardService.class, JobService.class })
+@Import({ DashboardService.class, JobService.class, InterviewService.class })
 class DashboardQueryTests {
 
 	private final LocalDate today = LocalDate.now();
@@ -79,6 +83,35 @@ class DashboardQueryTests {
 				.extracting(JobSummaryResponse::id).containsExactly(dueToday.getId(), lastDay.getId());
 		assertThat(after.deadlinesComingSoon() - before.deadlinesComingSoon()).isEqualTo(2);
 		assertThat(after.upcomingDeadlines()).hasSize(after.deadlinesComingSoon());
+	}
+
+	@Test
+	void archivedJobsCountOnlyAsJobsAndApplications() {
+		job(ApplicationStatus.REJECTED, today, null).archive();
+		Job saved = job(ApplicationStatus.SAVED, null, today);
+		saved.archive();
+		entityManager.persist(new Interview(saved, LocalDateTime.now().plusDays(1)));
+
+		DashboardResponse after = dashboardService.getDashboard();
+
+		assertThat(after.totalJobs() - before.totalJobs()).isEqualTo(2);
+		assertThat(after.totalApplied() - before.totalApplied()).isEqualTo(1);
+		assertThat(after.rejected()).isEqualTo(before.rejected());
+		assertThat(after.deadlinesComingSoon()).isEqualTo(before.deadlinesComingSoon());
+		assertThat(after.upcomingInterviews()).hasSameSizeAs(before.upcomingInterviews());
+	}
+
+	@Test
+	void listsInterviewsThatHaveNotStartedNearestFirst() {
+		Job job = job(ApplicationStatus.INTERVIEWING, today, null);
+		LocalDateTime now = LocalDateTime.now();
+		entityManager.persist(new Interview(job, now.minusMinutes(1)));
+		Interview later = entityManager.persist(new Interview(job, now.plusDays(3)));
+		Interview soon = entityManager.persist(new Interview(job, now.plusMinutes(5)));
+
+		assertThat(dashboardService.getDashboard().upcomingInterviews())
+				.filteredOn((interview) -> interview.jobId().equals(job.getId()))
+				.extracting(UpcomingInterviewResponse::id).containsExactly(soon.getId(), later.getId());
 	}
 
 	private Job job(ApplicationStatus status, LocalDate appliedDate, LocalDate deadline) {

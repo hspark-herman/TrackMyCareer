@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import { addCompany, addJob, requestsTo } from '@/test/fakeApi'
 import { currentUrl, renderApp } from '@/test/renderApp'
-import { day } from '@/test/time'
+import { day, timestamp } from '@/test/time'
 
 const tab = (name: string | RegExp) => within(screen.getByRole('group', { name: '상태 필터' })).getByRole('button', { name })
 const rows = () => screen.getAllByRole('row').slice(1)
@@ -93,7 +93,7 @@ describe('AllJobsPage', () => {
     const user = renderApp('/jobs?search=없음')
 
     await screen.findByText('검색 조건에 맞는 공고가 없습니다.')
-    await user.click(screen.getByRole('link', { name: '전체 공고' }))
+    await user.click(screen.getByRole('link', { name: '모든 공고' }))
 
     expect(await screen.findByText('백엔드 개발자')).toBeInTheDocument()
     expect(searchBox()).toHaveValue('')
@@ -127,7 +127,68 @@ describe('AllJobsPage', () => {
     renderApp('/jobs')
 
     expect(await screen.findByRole('link', { name: '첫 공고 추가' })).toBeInTheDocument()
-    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
+  })
+
+  it('lists archived jobs on their own, the last one archived first', async () => {
+    addJob({ jobTitle: '남은 공고' })
+    addJob({ jobTitle: '먼저 보관', archivedAt: timestamp(-9), appliedStatus: 'REJECTED', deadline: day(-20) })
+    const last = addJob({ jobTitle: '나중에 보관', archivedAt: timestamp(-1), appliedStatus: 'WITHDRAWN' })
+    const user = renderApp('/jobs?status=SAVED')
+
+    await user.click(await screen.findByRole('button', { name: '보관됨 2' }))
+    await waitFor(() =>
+      expect(rows().map((row) => row.textContent)).toEqual([
+        '나중에 보관도담페이지원 취소12월 29일',
+        '먼저 보관도담페이불합격12월 21일',
+      ]),
+    )
+    expect(currentUrl()).toBe('/jobs?archived=true')
+    expect(tab('전체 1')).toHaveAttribute('aria-pressed', 'false')
+
+    // Restoring it from its page puts it back in the list.
+    await user.click(screen.getByRole('link', { name: '나중에 보관' }))
+    await user.click(await screen.findByRole('button', { name: '보관 해제' }))
+    await screen.findByRole('button', { name: '보관' })
+    expect(last.archivedAt).toBeNull()
+    await user.click(within(screen.getByRole('main')).getByRole('link', { name: '모든 공고' }))
+    expect(await screen.findByRole('button', { name: '보관됨 1' })).toHaveAttribute('aria-pressed', 'true')
+
+    await user.click(tab(/^지원 취소/))
+    expect(await screen.findByText('나중에 보관')).toBeInTheDocument()
+    expect(currentUrl()).toBe('/jobs?status=WITHDRAWN')
+  })
+
+  it('does not call the list empty when every job is archived', async () => {
+    addJob({ archivedAt: timestamp(-1) })
+    renderApp('/jobs')
+
+    expect(await screen.findByText('이 상태의 공고가 없습니다.')).toBeInTheDocument()
+    expect(screen.queryByText('백엔드 개발자')).not.toBeInTheDocument()
+  })
+
+  it('opens the results when searching from another page', async () => {
+    addJob({ jobTitle: '백엔드 개발자' })
+    addJob({ jobTitle: '디자이너' })
+    const user = renderApp('/')
+
+    await user.type(searchBox(), '디자{Enter}')
+
+    expect(await screen.findByText('1건 중 1–1')).toBeInTheDocument()
+    expect(currentUrl()).toBe('/jobs?search=디자')
+    expect(searchBox()).toHaveValue('디자')
+  })
+
+  it('does not filter by text that was typed on another page but not searched for', async () => {
+    addJob()
+    const user = renderApp('/')
+
+    await user.type(searchBox(), '없는 말')
+    await user.click(screen.getByRole('link', { name: '모든 공고' }))
+
+    expect(await screen.findByText('1건 중 1–1')).toBeInTheDocument()
+    expect(searchBox()).toHaveValue('')
+    await new Promise((resolve) => setTimeout(resolve, 400))
+    expect(currentUrl()).toBe('/jobs')
   })
 
   it('returns from a job to the same filter', async () => {
@@ -136,7 +197,7 @@ describe('AllJobsPage', () => {
 
     await user.click(await screen.findByRole('link', { name: '백엔드 개발자' }))
     await screen.findByRole('heading', { level: 1, name: '백엔드 개발자' })
-    await user.click(within(screen.getByRole('main')).getByRole('link', { name: '전체 공고' }))
+    await user.click(within(screen.getByRole('main')).getByRole('link', { name: '모든 공고' }))
 
     expect(await screen.findByText('1건 중 1–1')).toBeInTheDocument()
     expect(currentUrl()).toBe('/jobs?status=SAVED&sort=deadline,desc')

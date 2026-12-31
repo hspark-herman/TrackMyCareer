@@ -54,6 +54,7 @@ export function AddCompanyDialog({ companies, onAdded, onOutdated }: AddCompanyD
 
 function AddCompanyForm({ companies, onAdded, onOutdated }: AddCompanyDialogProps) {
   const [name, setName] = useState('')
+  const [industry, setIndustry] = useState('')
   const [about, setAbout] = useState('')
   const [nameError, setNameError] = useState<string>()
   const [formError, setFormError] = useState<string>()
@@ -71,7 +72,13 @@ function AddCompanyForm({ companies, onAdded, onOutdated }: AddCompanyDialogProp
     setIsSaving(true)
     setFormError(undefined)
     try {
-      onAdded(await apiPost<Company>('/api/companies', { companyName: name, about: about.trim() || null }))
+      onAdded(
+        await apiPost<Company>('/api/companies', {
+          companyName: name,
+          industry: industry.trim() || null,
+          about: about.trim() || null,
+        }),
+      )
     } catch (error) {
       setIsSaving(false)
       if (!(error instanceof ApiError)) throw error
@@ -101,6 +108,15 @@ function AddCompanyForm({ companies, onAdded, onOutdated }: AddCompanyDialogProp
             setName(event.target.value)
             setNameError(undefined)
           }}
+        />
+      </Field>
+      <Field id="company-industry" label="업종">
+        <Input
+          id="company-industry"
+          value={industry}
+          maxLength={255}
+          placeholder="결제 인프라, 커머스 등"
+          onChange={(event) => setIndustry(event.target.value)}
         />
       </Field>
       <Field id="company-about" label="회사 소개">

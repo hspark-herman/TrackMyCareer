@@ -1,6 +1,6 @@
 package com.trackmycareer.server.interview.controller;
 
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 
 import com.trackmycareer.server.common.ResourceNotFoundException;
@@ -11,6 +11,7 @@ import com.trackmycareer.server.interview.service.InterviewService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.HttpStatus;
@@ -28,11 +29,11 @@ import static org.mockito.Mockito.verifyNoInteractions;
 @WebMvcTest(InterviewController.class)
 class InterviewControllerTests {
 
-	private static final InterviewResponse RESPONSE = new InterviewResponse(5L, 1L, LocalDate.of(2027, 1, 10),
-			"phone");
+	private static final InterviewResponse RESPONSE = new InterviewResponse(5L, 1L, LocalDateTime.of(2027, 1, 10, 14, 0),
+			"phone", "30 minutes");
 
 	private static final String JSON = """
-			{"id":5,"jobId":1,"date":"2027-01-10","type":"phone"}""";
+			{"id":5,"jobId":1,"interviewAt":"2027-01-10T14:00:00","type":"phone","summary":"30 minutes"}""";
 
 	@Autowired
 	private MockMvcTester mvc;
@@ -69,11 +70,12 @@ class InterviewControllerTests {
 
 	@Test
 	void createsInterview() {
-		given(interviewService.create(new InterviewCreateRequest(1L, LocalDate.of(2027, 1, 10), "phone")))
+		given(interviewService.create(new InterviewCreateRequest(1L, LocalDateTime.of(2027, 1, 10, 14, 0), "phone",
+				"30 minutes")))
 				.willReturn(RESPONSE);
 
 		MvcTestResult result = post("""
-				{"jobId":1,"date":"2027-01-10","type":"phone"}""");
+				{"jobId":1,"interviewAt":"2027-01-10T14:00","type":"phone","summary":" 30 minutes "}""");
 
 		assertThat(result).hasStatus(HttpStatus.CREATED).hasHeader("Location", "http://localhost/api/interviews/5");
 		assertThat(result).bodyJson().isStrictlyEqualTo(JSON);
@@ -81,8 +83,8 @@ class InterviewControllerTests {
 
 	@ParameterizedTest
 	@CsvSource(delimiter = '|', quoteCharacter = '`', textBlock = """
-			jobId | {"date":"2027-01-10"}
-			date  | {"jobId":1}
+			jobId       | {"interviewAt":"2027-01-10T14:00"}
+			interviewAt | {"jobId":1}
 			""")
 	void rejectsInvalidCreate(String field, String body) {
 		assertInvalid(post(body), field);
@@ -90,29 +92,30 @@ class InterviewControllerTests {
 
 	@Test
 	void updatesInterviewWithoutChangingItsJob() {
-		given(interviewService.update(5L, new InterviewUpdateRequest(LocalDate.of(2027, 1, 11), null)))
+		given(interviewService.update(5L, new InterviewUpdateRequest(LocalDateTime.of(2027, 1, 11, 9, 30), null, null)))
 				.willReturn(RESPONSE);
 
 		assertThat(put("""
-				{"jobId":99,"date":"2027-01-11"}""")).hasStatusOk().bodyJson().isStrictlyEqualTo(JSON);
+				{"jobId":99,"interviewAt":"2027-01-11T09:30","summary":" "}""")).hasStatusOk().bodyJson().isStrictlyEqualTo(JSON);
 	}
 
 	@Test
 	void rejectsInvalidUpdate() {
-		assertInvalid(put("{}"), "date");
+		assertInvalid(put("{}"), "interviewAt");
 	}
 
 	@Test
 	void limitsTypeTo100Characters() {
-		String body = "{\"jobId\":1,\"date\":\"2027-01-10\",\"type\":\"" + "a".repeat(101) + "\"}";
+		String body = "{\"jobId\":1,\"interviewAt\":\"2027-01-10T14:00\",\"type\":\"" + "a".repeat(101) + "\"}";
 
 		assertInvalid(post(body), "type");
 		assertInvalid(put(body), "type");
 	}
 
-	@Test
-	void rejectsMalformedDate() {
-		assertThat(post("{\"jobId\":1,\"date\":\"10/01/2027\"}")).hasStatus(HttpStatus.BAD_REQUEST);
+	@ParameterizedTest
+	@ValueSource(strings = { "10/01/2027", "2027-01-10" })
+	void rejectsMalformedDateAndDateWithoutTime(String value) {
+		assertInvalid(post("{\"jobId\":1,\"interviewAt\":\"" + value + "\"}"), "interviewAt");
 	}
 
 	@Test

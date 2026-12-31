@@ -14,7 +14,7 @@ function SelectTrigger({ className, children, ...props }: React.ComponentProps<t
       data-slot="select-trigger"
       className={cn(
         CONTROL,
-        'flex h-11 cursor-pointer items-center justify-between gap-2 text-left [&>span]:truncate',
+        'flex h-9 cursor-pointer items-center justify-between gap-2 text-left [&>span]:truncate',
         className,
       )}
       {...props}

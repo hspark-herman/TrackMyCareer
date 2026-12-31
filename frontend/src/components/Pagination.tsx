@@ -10,11 +10,13 @@ import type { PageResponse } from '@/lib/api'
 interface PaginationProps {
   /** The page as the API returned it, whose number starts at 0. */
   page: Omit<PageResponse<unknown>, 'content'>
+  /** Tells the page buttons apart when a screen has several lists. */
+  label?: string
   /** Receives a page number that starts at 1. */
   onPageChange: (page: number) => void
 }
 
-export function Pagination({ page: { page, size, totalElements, totalPages }, onPageChange }: PaginationProps) {
+export function Pagination({ page: { page, size, totalElements, totalPages }, label = '페이지', onPageChange }: PaginationProps) {
   const current = page + 1
   const first = page * size + 1
   const last = Math.min(current * size, totalElements)
@@ -25,7 +27,7 @@ export function Pagination({ page: { page, size, totalElements, totalPages }, on
         {totalElements}건 중 {first}–{last}
       </span>
       {totalPages > 1 && (
-        <PaginationNav aria-label="페이지">
+        <PaginationNav aria-label={label}>
           <PaginationContent>
             {current > 1 && (
               <PaginationItem>

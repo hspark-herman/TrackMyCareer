@@ -22,7 +22,12 @@ export interface Job {
   workType: WorkType | null
   salaryRange: string | null
   expired: boolean
+  archivedAt: string | null
+  createdAt: string
 }
+
+/** The body for changing only the status. Both values are saved as given. */
+export type JobStatus = Pick<Job, 'appliedStatus' | 'appliedDate'>
 
 export interface JobSummary {
   id: number
@@ -36,6 +41,8 @@ export interface JobSummary {
   location: string | null
   workType: WorkType | null
   source: string | null
+  salaryRange: string | null
+  archivedAt: string | null
 }
 
 /** The body for creating or updating a job. Empty fields are null. */
@@ -65,4 +72,6 @@ export interface DuplicateJob {
 export interface JobStatusCounts {
   total: number
   counts: Record<ApplicationStatus, number>
+  /** Not part of the total or the other counts. */
+  archived: number
 }

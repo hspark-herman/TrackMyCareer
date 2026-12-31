@@ -6,7 +6,7 @@ import type { Interview } from '@/features/interviews/types'
 import { APPLICATION_STATUSES, type Job, type JobRequest, type JobSummary } from '@/features/jobs/types'
 import type { Note } from '@/features/notes/types'
 
-import { day } from './time'
+import { day, timestamp } from './time'
 
 interface RecordedRequest {
   method: string
@@ -40,8 +40,8 @@ export function requestsTo(method: string, path: string): RecordedRequest[] {
   return requests.filter((request) => request.method === method && request.path === path)
 }
 
-export function addCompany(companyName: string, about: string | null = null): Company {
-  const company = { id: nextId++, companyName, about }
+export function addCompany(companyName: string, about: string | null = null, industry: string | null = null): Company {
+  const company = { id: nextId++, companyName, industry, about }
   db.companies.push(company)
   return company
 }
@@ -63,14 +63,21 @@ export function addJob(values: Partial<Job> = {}): Job {
     workType: null,
     salaryRange: null,
     expired: false,
+    archivedAt: null,
+    createdAt: timestamp(-7),
     ...values,
   }
   db.jobs.push(job)
   return job
 }
 
-export function addInterview(job: Job, date: string, type: string | null = null): Interview {
-  const interview = { id: nextId++, jobId: job.id, date, type }
+export function addInterview(
+  job: Job,
+  interviewAt: string,
+  type: string | null = null,
+  summary: string | null = null,
+): Interview {
+  const interview = { id: nextId++, jobId: job.id, interviewAt, type, summary }
   db.interviews.push(interview)
   return interview
 }
@@ -93,9 +100,14 @@ function toSummary(job: Job): JobSummary {
   return { ...job, companyId: job.company.id, companyName: job.company.companyName }
 }
 
-function matching(search: string | null): Job[] {
+/** Archived jobs are only in the archived list. */
+function matching(search: string | null, archived = false): Job[] {
   const text = search?.toLowerCase() ?? ''
-  return db.jobs.filter((job) => `${job.jobTitle} ${job.company.companyName}`.toLowerCase().includes(text))
+  return db.jobs.filter(
+    (job) =>
+      (job.archivedAt !== null) === archived &&
+      `${job.jobTitle} ${job.company.companyName}`.toLowerCase().includes(text),
+  )
 }
 
 function byDeadline(direction: 1 | -1) {
@@ -123,8 +135,9 @@ export const server = setupServer(
   }),
 
   http.get('/api/dashboard', () => {
-    const count = (status: string) => db.jobs.filter((job) => job.appliedStatus === status).length
-    const upcoming = db.jobs
+    const active = matching(null)
+    const count = (status: string) => active.filter((job) => job.appliedStatus === status).length
+    const upcoming = active
       .filter(({ appliedStatus, deadline }) => appliedStatus === 'SAVED' && deadline && deadline >= day(0) && deadline <= day(7))
       .sort(byDeadline(1))
     return HttpResponse.json({
@@ -135,22 +148,29 @@ export const server = setupServer(
       rejected: count('REJECTED'),
       deadlinesComingSoon: upcoming.length,
       upcomingDeadlines: upcoming.map(toSummary),
+      upcomingInterviews: db.interviews.flatMap(({ id, jobId, interviewAt, type }) => {
+        const job = active.find((other) => other.id === jobId)
+        if (!job || new Date(interviewAt) < new Date()) return []
+        const { jobTitle, company, jobDescription } = job
+        return { id, interviewAt, type, jobId, jobTitle, companyName: company.companyName, jobDescriptionStart: jobDescription }
+      }).sort((a, b) => a.interviewAt.localeCompare(b.interviewAt)),
     })
   }),
 
   http.get('/api/companies', () => HttpResponse.json(db.companies)),
   http.post('/api/companies', async ({ request }) => {
-    const { companyName, about } = (await request.json()) as Omit<Company, 'id'>
-    return HttpResponse.json(addCompany(companyName.trim(), about), { status: 201 })
+    const { companyName, industry, about } = (await request.json()) as Omit<Company, 'id'>
+    return HttpResponse.json(addCompany(companyName.trim(), about, industry), { status: 201 })
   }),
 
   http.get('/api/jobs/status-counts', ({ request }) => {
-    const jobs = matching(new URL(request.url).searchParams.get('search'))
+    const search = new URL(request.url).searchParams.get('search')
+    const jobs = matching(search)
     const counts = APPLICATION_STATUSES.map((status) => [
       status,
       jobs.filter((job) => job.appliedStatus === status).length,
     ])
-    return HttpResponse.json({ total: jobs.length, counts: Object.fromEntries(counts) })
+    return HttpResponse.json({ total: jobs.length, counts: Object.fromEntries(counts), archived: matching(search, true).length })
   }),
   http.get('/api/jobs/duplicates', ({ request }) => {
     const url = new URL(request.url).searchParams.get('url')
@@ -161,9 +181,13 @@ export const server = setupServer(
     const page = Number(query.get('page'))
     const size = Number(query.get('size'))
     const status = query.get('status')
-    const jobs = matching(query.get('search'))
+    const jobs = matching(query.get('search'), query.get('archived') === 'true')
       .filter((job) => !status || job.appliedStatus === status)
-      .sort(byDeadline(query.get('sort') === 'deadline,desc' ? -1 : 1))
+      .sort(
+        query.get('sort') === 'archivedAt,desc'
+          ? (a, b) => b.archivedAt!.localeCompare(a.archivedAt!)
+          : byDeadline(query.get('sort') === 'deadline,desc' ? -1 : 1),
+      )
     return HttpResponse.json({
       content: jobs.slice(page * size, (page + 1) * size).map(toSummary),
       page,
@@ -184,6 +208,18 @@ export const server = setupServer(
     if (!job) return notFound()
     return HttpResponse.json(Object.assign(job, fromRequest((await request.json()) as JobRequest)))
   }),
+  http.put('/api/jobs/:id/status', async ({ params, request }) => {
+    const job = db.jobs.find(({ id }) => id === Number(params.id))
+    return job ? HttpResponse.json(Object.assign(job, await request.json())) : notFound()
+  }),
+  http.put('/api/jobs/:id/archive', ({ params }) => {
+    const job = db.jobs.find(({ id }) => id === Number(params.id))
+    return job ? HttpResponse.json(Object.assign(job, { archivedAt: timestamp(0) })) : notFound()
+  }),
+  http.delete('/api/jobs/:id/archive', ({ params }) => {
+    const job = db.jobs.find(({ id }) => id === Number(params.id))
+    return job ? HttpResponse.json(Object.assign(job, { archivedAt: null })) : notFound()
+  }),
   http.delete('/api/jobs/:id', ({ params }) => {
     db.jobs = db.jobs.filter(({ id }) => id !== Number(params.id))
     return noContent()
@@ -192,7 +228,7 @@ export const server = setupServer(
   http.get('/api/interviews', ({ request }) => {
     const jobId = Number(new URL(request.url).searchParams.get('jobId'))
     const interviews = db.interviews.filter((interview) => interview.jobId === jobId)
-    return HttpResponse.json(interviews.sort((a, b) => a.date.localeCompare(b.date)))
+    return HttpResponse.json(interviews.sort((a, b) => a.interviewAt.localeCompare(b.interviewAt)))
   }),
   http.post('/api/interviews', async ({ request }) => {
     const interview = { id: nextId++, ...((await request.json()) as Omit<Interview, 'id'>) }

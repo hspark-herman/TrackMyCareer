@@ -44,14 +44,14 @@ class CompanyServiceTests {
 				.willReturn(List.of(company(2L, "Acme", null), company(1L, "Globex", "Energy")));
 
 		assertThat(companyService.findAll()).containsExactly(
-				new CompanyResponse(2L, "Acme", null), new CompanyResponse(1L, "Globex", "Energy"));
+				new CompanyResponse(2L, "Acme", null, null), new CompanyResponse(1L, "Globex", null, "Energy"));
 	}
 
 	@Test
 	void findByIdReturnsCompany() {
 		given(companyRepository.findById(1L)).willReturn(Optional.of(company(1L, "Acme", "Tools")));
 
-		assertThat(companyService.findById(1L)).isEqualTo(new CompanyResponse(1L, "Acme", "Tools"));
+		assertThat(companyService.findById(1L)).isEqualTo(new CompanyResponse(1L, "Acme", null, "Tools"));
 	}
 
 	@Test
@@ -70,9 +70,9 @@ class CompanyServiceTests {
 			return saved;
 		});
 
-		CompanyResponse response = companyService.create(new CompanyRequest("  Acme ", "Tools"));
+		CompanyResponse response = companyService.create(new CompanyRequest("  Acme ", " Software ", "Tools"));
 
-		assertThat(response).isEqualTo(new CompanyResponse(1L, "Acme", "Tools"));
+		assertThat(response).isEqualTo(new CompanyResponse(1L, "Acme", "Software", "Tools"));
 	}
 
 	@Test
@@ -80,7 +80,7 @@ class CompanyServiceTests {
 		given(companyRepository.existsByCompanyNameIgnoreCase("acme")).willReturn(true);
 
 		assertThatExceptionOfType(ConflictException.class)
-				.isThrownBy(() -> companyService.create(new CompanyRequest("acme", null)));
+				.isThrownBy(() -> companyService.create(new CompanyRequest("acme", null, null)));
 		verify(companyRepository, never()).saveAndFlush(any());
 	}
 
@@ -90,7 +90,7 @@ class CompanyServiceTests {
 				.willThrow(new DataIntegrityViolationException("uq_company_company_name"));
 
 		assertThatExceptionOfType(ConflictException.class)
-				.isThrownBy(() -> companyService.create(new CompanyRequest("Acme", null)));
+				.isThrownBy(() -> companyService.create(new CompanyRequest("Acme", null, null)));
 	}
 
 	@Test
@@ -100,8 +100,8 @@ class CompanyServiceTests {
 		given(companyRepository.existsByCompanyNameIgnoreCaseAndIdNot("Acme", 1L)).willReturn(false);
 		given(companyRepository.saveAndFlush(company)).willReturn(company);
 
-		assertThat(companyService.update(1L, new CompanyRequest("Acme", null)))
-				.isEqualTo(new CompanyResponse(1L, "Acme", null));
+		assertThat(companyService.update(1L, new CompanyRequest("Acme", null, null)))
+				.isEqualTo(new CompanyResponse(1L, "Acme", null, null));
 	}
 
 	@Test
@@ -111,7 +111,7 @@ class CompanyServiceTests {
 		given(companyRepository.existsByCompanyNameIgnoreCaseAndIdNot("Globex", 1L)).willReturn(true);
 
 		assertThatExceptionOfType(ConflictException.class)
-				.isThrownBy(() -> companyService.update(1L, new CompanyRequest("Globex", null)));
+				.isThrownBy(() -> companyService.update(1L, new CompanyRequest("Globex", null, null)));
 		assertThat(company.getCompanyName()).isEqualTo("Acme");
 	}
 
@@ -120,7 +120,7 @@ class CompanyServiceTests {
 		given(companyRepository.findById(1L)).willReturn(Optional.empty());
 
 		assertThatExceptionOfType(ResourceNotFoundException.class)
-				.isThrownBy(() -> companyService.update(1L, new CompanyRequest("Acme", null)));
+				.isThrownBy(() -> companyService.update(1L, new CompanyRequest("Acme", null, null)));
 	}
 
 	@Test

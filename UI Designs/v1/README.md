@@ -1,0 +1,65 @@
+# Track My Career v1 mockups
+
+Exported on 31 December 2026. They replace the older files one folder up. `CLAUDE.md` groups them by screen.
+
+To view them, start a local web server in `UI Designs/` (for example `python -m http.server`) and open a file in `v1/` through it. The links between screens work.
+
+- `DashboardMockup.dc.html` — 대시보드
+- `AllJobs.dc.html` — 모든 공고
+- `JobDetail.dc.html` — 공고 상세 · 면접 진행
+- `AddJob.dc.html` — 신규 공고
+- `EditJob.dc.html` — 공고 수정
+- `JobRejected.dc.html` — 공고 상세 · 불합격
+- `JobWithdrawn.dc.html` — 공고 상세 · 지원 취소
+- `JobOffer.dc.html` — 공고 상세 · 오퍼
+- `JobSaved.dc.html` — 공고 상세 · 저장
+- `JobApplied.dc.html` — 공고 상세 · 지원 완료
+- `AddCompany.dc.html` — 새 회사 추가
+- `AddCompanyDuplicate.dc.html` — 새 회사 추가 · 이름 중복
+- `AddNote.dc.html` — 메모 추가
+- `DeleteJob.dc.html` — 공고 삭제 확인
+- `EmptyDashboard.dc.html` — 대시보드 · 공고 없음
+- `EmptyJobs.dc.html` — 모든 공고 · 공고 없음
+- `DeleteInterview.dc.html` — 면접 삭제 확인
+- `EditNote.dc.html` — 메모 수정
+- `DeleteNote.dc.html` — 메모 삭제 확인
+- `Companies.dc.html` — 회사들 · 카드
+- `AddCompanyFromList.dc.html` — 회사들 · 새 회사 추가
+- `Interviews.dc.html` — 면접 · 목록
+- `Notes.dc.html` — 메모
+- `AutofillLoading.dc.html` — 신규 공고 · 불러오는 중
+- `AutofillSuccess.dc.html` — 신규 공고 · 불러오기 성공
+- `AutofillFailed.dc.html` — 신규 공고 · 불러오기 실패
+- `EditCompany.dc.html` — 회사 수정
+- `DeleteCompany.dc.html` — 회사 삭제 확인
+- `DeleteCompanyBlocked.dc.html` — 회사 삭제 불가 · 공고 있음
+- `CompanyDetail.dc.html` — 회사 상세
+- `CompanyDetailEmpty.dc.html` — 회사 상세 · 공고 없음
+- `JobDetailDescription.dc.html` — 공고 상세 · 공고 내용
+- `JobDetailCover.dc.html` — 공고 상세 · 자기소개서
+- `JobDetailInterviews.dc.html` — 공고 상세 · 면접
+- `JobDetailNotes.dc.html` — 공고 상세 · 메모
+- `AllJobsArchived.dc.html` — 모든 공고 · 보관됨
+- `JobArchived.dc.html` — 공고 상세 · 보관됨
+- `CompaniesTable.dc.html` — 회사들 · 표
+- `AllJobsDrafts.dc.html` — 모든 공고 · 임시 저장
+- `InterviewsCalendar.dc.html` — 면접 · 캘린더
+- `ScheduleInterview.dc.html` — 면접 일정 추가
+- `AddInterview.dc.html` — 면접 추가 · 공고 상세에서
+- `EditInterview.dc.html` — 면접 수정
+- `InterviewsPast.dc.html` — 면접 · 지난 면접
+- `EditInterviewPast.dc.html` — 면접 수정 · 지난 면접의 결과
+- `InterviewDraft.dc.html` — 면접 일정 추가 · 임시 저장한 면접
+- `Settings.dc.html` — 설정
+- `SettingsDelete.dc.html` — 설정 · 모든 데이터 삭제
+- `DashboardLoading.dc.html` — 불러오는 중 · 대시보드
+- `AllJobsLoading.dc.html` — 불러오는 중 · 모든 공고
+- `ServerError.dc.html` — 불러오기 실패 · 서버 연결 안 됨
+- `DashboardQuiet.dc.html` — 비어 있음 · 임박한 마감과 면접
+- `AllJobsNoResults.dc.html` — 결과 없음 · 검색과 조건
+- `JobNotFound.dc.html` — 찾을 수 없음 · 공고
+- `PageNotFound.dc.html` — 찾을 수 없음 · 페이지
+- `AddJobErrors.dc.html` — 입력 오류 · 신규 공고
+- `AddJobSaveFailed.dc.html` — 저장 실패 · 신규 공고
+- `EditJobLeave.dc.html` — 나가기 확인 · 공고 수정
+- `ActionFailed.dc.html` — 작업 실패 알림 · 보관 해제

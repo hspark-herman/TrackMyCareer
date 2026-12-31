@@ -10,6 +10,8 @@ export type DeadlineSort = 'deadline,asc' | 'deadline,desc'
 export interface JobListParams {
   search: string
   status: ApplicationStatus | null
+  /** Lists only archived jobs, whatever their status. */
+  archived: boolean
   sort: DeadlineSort
   /** Starts at 1, unlike the API. */
   page: number
@@ -27,7 +29,8 @@ export function useJobListParams() {
         const next = { ...parse(current), page: 1, ...changes }
         const result = new URLSearchParams()
         if (next.search) result.set('search', next.search)
-        if (next.status) result.set('status', next.status)
+        if (next.archived) result.set('archived', 'true')
+        else if (next.status) result.set('status', next.status)
         if (next.sort !== 'deadline,asc') result.set('sort', next.sort)
         if (next.page > 1) result.set('page', String(next.page))
         return result
@@ -44,15 +47,17 @@ function parse(searchParams: URLSearchParams): JobListParams {
   return {
     search: searchParams.get('search')?.trim() ?? '',
     status: APPLICATION_STATUSES.find((status) => status === searchParams.get('status')) ?? null,
+    archived: searchParams.get('archived') === 'true',
     sort: searchParams.get('sort') === 'deadline,desc' ? 'deadline,desc' : 'deadline,asc',
     page: /^[1-9]\d{0,5}$/.test(page) ? Number(page) : 1,
   }
 }
 
-export function toJobsPath({ search, status, sort, page }: JobListParams): string {
-  const query = new URLSearchParams({ sort, page: String(page - 1), size: String(PAGE_SIZE) })
+export function toJobsPath({ search, status, archived, sort, page }: JobListParams): string {
+  const query = new URLSearchParams({ sort: archived ? 'archivedAt,desc' : sort, page: String(page - 1), size: String(PAGE_SIZE) })
   if (search) query.set('search', search)
-  if (status) query.set('status', status)
+  if (archived) query.set('archived', 'true')
+  else if (status) query.set('status', status)
   return `/api/jobs?${query}`
 }
 

@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableRowHead } from '@/components/ui/table'
-import { daysUntil, formatDate } from '@/lib/date'
+import { daysUntil, formatDate, formatTimestamp } from '@/lib/date'
 import { cn } from '@/lib/utils'
 
 import { StatusLabel } from './StatusLabel'
@@ -12,11 +12,13 @@ import type { DeadlineSort } from './useJobListParams'
 
 interface JobTableProps {
   jobs: JobSummary[]
+  /** Shows when each job was archived instead of its deadline. The API sorts these, latest first. */
+  archived: boolean
   sort: DeadlineSort
   onSortChange: (sort: DeadlineSort) => void
 }
 
-export function JobTable({ jobs, sort, onSortChange }: JobTableProps) {
+export function JobTable({ jobs, archived, sort, onSortChange }: JobTableProps) {
   const ascending = sort === 'deadline,asc'
   const { search } = useLocation()
 
@@ -28,16 +30,20 @@ export function JobTable({ jobs, sort, onSortChange }: JobTableProps) {
           <TableHead className="w-[20%]">회사</TableHead>
           <TableHead className="w-[18%]">상태</TableHead>
           <TableHead className="w-[14%]">지원일</TableHead>
-          <TableHead aria-sort={ascending ? 'ascending' : 'descending'} className="w-[20%]">
-            <Button
-              variant="link"
-              size="link"
-              onClick={() => onSortChange(ascending ? 'deadline,desc' : 'deadline,asc')}
-              className="whitespace-pre text-muted-foreground hover:text-foreground hover:no-underline focus-visible:ring-inset focus-visible:ring-offset-0"
-            >
-              마감일 <span aria-hidden="true">{ascending ? '↑' : '↓'}</span>
-            </Button>
-          </TableHead>
+          {archived ? (
+            <TableHead className="w-[20%]">보관일</TableHead>
+          ) : (
+            <TableHead aria-sort={ascending ? 'ascending' : 'descending'} className="w-[20%]">
+              <Button
+                variant="link"
+                size="link"
+                onClick={() => onSortChange(ascending ? 'deadline,desc' : 'deadline,asc')}
+                className="whitespace-pre text-muted-foreground hover:text-foreground hover:no-underline focus-visible:ring-inset focus-visible:ring-offset-0"
+              >
+                마감일 <span aria-hidden="true">{ascending ? '↑' : '↓'}</span>
+              </Button>
+            </TableHead>
+          )}
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -54,7 +60,7 @@ export function JobTable({ jobs, sort, onSortChange }: JobTableProps) {
             </TableCell>
             <TableCell className="text-muted-foreground">{job.appliedDate && formatDate(job.appliedDate)}</TableCell>
             <TableCell>
-              <Deadline job={job} />
+              {archived ? job.archivedAt && formatTimestamp(job.archivedAt) : <Deadline job={job} />}
             </TableCell>
           </TableRow>
         ))}

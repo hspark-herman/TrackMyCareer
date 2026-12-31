@@ -1,6 +1,18 @@
 import { describe, expect, it } from 'vitest'
 
-import { daysUntil, formatDate, formatDateWithWeekday, formatFullDate, parseDate, toApiDate } from './date'
+import {
+  daysUntil,
+  formatDate,
+  formatDateTime,
+  formatDateWithWeekday,
+  formatDaysAgo,
+  formatFullDate,
+  formatRelativeDay,
+  formatTimeLeft,
+  formatTimestampWithTime,
+  parseDate,
+  toApiDate,
+} from './date'
 
 describe('date', () => {
   it('formats API dates without shifting the day', () => {
@@ -22,5 +34,31 @@ describe('date', () => {
   ])('counts the days until %s, whatever the time of day', (date, expected) => {
     expect(daysUntil(date, new Date(2026, 11, 30, 0, 0))).toBe(expected)
     expect(daysUntil(date, new Date(2026, 11, 30, 23, 59))).toBe(expected)
+  })
+
+  it('formats an API date and time as local time', () => {
+    expect(formatDateTime('2027-01-02T09:05:00')).toBe('1월 2일 (토) 09:05')
+  })
+
+  it('says when something in the past was', () => {
+    const now = new Date(2026, 11, 30, 10)
+    expect(['2026-12-30', '2026-12-29', '2026-12-22'].map((date) => formatDaysAgo(date, now))).toEqual([
+      '오늘',
+      '어제',
+      '8일 전',
+    ])
+    expect(formatTimestampWithTime(new Date(2026, 11, 28, 21, 5).toISOString())).toBe('12월 28일 (월) 21:05')
+  })
+
+  it.each([
+    ['2026-12-30T10:00:30', '오늘', '곧 시작'],
+    ['2026-12-30T10:45:00', '오늘', '45분 남음'],
+    ['2026-12-31T00:00:00', '내일', '14시간 남음'],
+    ['2027-01-01T11:05:00', '모레', '2일 1시간 5분 남음'],
+    ['2027-01-02T10:00:00', '1월 2일', '3일 남음'],
+  ])('says when %s is and how long is left', (value, day, timeLeft) => {
+    const now = new Date(2026, 11, 30, 10)
+    expect(formatRelativeDay(value, now)).toBe(day)
+    expect(formatTimeLeft(value, now)).toBe(timeLeft)
   })
 })

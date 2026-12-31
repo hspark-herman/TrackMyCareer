@@ -1,5 +1,5 @@
 import { RecordSection } from '@/components/RecordSection'
-import { formatTimestamp } from '@/lib/date'
+import { formatDaysAgo, formatTimestamp, formatTimestampWithTime, toApiDate } from '@/lib/date'
 
 import { NoteForm } from './NoteForm'
 import type { Note } from './types'
@@ -21,8 +21,14 @@ export function NoteSection({ jobId, jobName, notes }: NoteSectionProps) {
       describe={(note) => {
         const date = formatTimestamp(note.createdAt)
         return {
-          date,
-          body: note.note,
+          content: (
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
+              <span className="text-[13px] text-muted-foreground tabular-nums">
+                {formatTimestampWithTime(note.createdAt)} - {formatDaysAgo(toApiDate(new Date(note.createdAt)))}
+              </span>
+              <p className="wrap-anywhere whitespace-pre-wrap">{note.note}</p>
+            </div>
+          ),
           menuLabel: `${date} 메모 메뉴`,
           deleteDescription: (
             <>

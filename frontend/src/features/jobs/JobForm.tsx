@@ -105,7 +105,7 @@ export function JobForm({ title, initialValues, jobId, cancelTo, onSave }: JobFo
   return (
     <form ref={form} noValidate onSubmit={handleSubmit} className="flex flex-col gap-8">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold tracking-[-0.02em]">{title}</h1>
+        <h1 className="text-2xl leading-9 font-semibold tracking-[-0.02em]">{title}</h1>
         <div className="flex gap-2">
           <Button asChild variant="outline" className="px-4">
             <Link to={cancelTo}>취소</Link>

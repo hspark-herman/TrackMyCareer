@@ -1,32 +1,65 @@
-import { cn } from '@/lib/utils'
+import { Icon } from '@/components/Icon'
 
 import type { Dashboard } from './types'
 
+const CIRCLE = 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18'
+
 export function SummaryCards({ dashboard }: { dashboard: Dashboard }) {
   return (
-    <section aria-label="지원 요약" className="flex flex-wrap gap-x-6 gap-y-7">
-      <SummaryCard label="총 지원" value={dashboard.totalApplied} />
-      <SummaryCard label="면접 진행" value={dashboard.interviews} />
-      <SummaryCard label="오퍼" value={dashboard.offers} />
-      <SummaryCard label="불합격" value={dashboard.rejected} />
-      <SummaryCard label="마감 임박" value={dashboard.deadlinesComingSoon} highlight />
+    <section
+      aria-label="지원 요약"
+      className="grid grid-cols-[repeat(auto-fit,minmax(min(160px,100%),1fr))] gap-4"
+    >
+      <SummaryCard
+        label="총 지원"
+        value={dashboard.totalApplied}
+        description="지원일이 있는 공고"
+        icon="M21 3L10 14M21 3l-7 18-4-7-7-4z"
+      />
+      <SummaryCard
+        label="면접 진행"
+        value={dashboard.interviews}
+        description="현재 상태 기준"
+        icon="M20 4H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h3v4l5-4h8a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1"
+      />
+      <SummaryCard
+        label="오퍼"
+        value={dashboard.offers}
+        description="현재 상태 기준"
+        icon={`${CIRCLE}M8 12l3 3 5-6`}
+      />
+      <SummaryCard
+        label="불합격"
+        value={dashboard.rejected}
+        description="현재 상태 기준"
+        icon={`${CIRCLE}M9 9l6 6M15 9l-6 6`}
+      />
+      <SummaryCard
+        label="마감 임박"
+        value={dashboard.deadlinesComingSoon}
+        description="7일 안에 마감"
+        icon={`${CIRCLE}M12 7v5l3 2`}
+      />
     </section>
   )
 }
 
-function SummaryCard({ label, value, highlight = false }: { label: string; value: number; highlight?: boolean }) {
+interface SummaryCardProps {
+  label: string
+  value: number
+  description: string
+  icon: string
+}
+
+function SummaryCard({ label, value, description, icon }: SummaryCardProps) {
   return (
-    <div className="flex flex-[1_1_130px] flex-col gap-2">
-      <h2 className="text-muted-foreground">{label}</h2>
-      <span
-        className={cn(
-          'text-[56px] leading-none font-medium tracking-[-0.045em]',
-          highlight && 'text-brand',
-          value === 0 && 'text-zero',
-        )}
-      >
-        {value}
-      </span>
+    <div className="flex flex-col gap-1.5 rounded-xl border bg-card p-5 shadow-xs">
+      <div className="flex items-center justify-between">
+        <h2 className="font-medium">{label}</h2>
+        <Icon path={icon} className="text-muted-foreground" />
+      </div>
+      <span className="text-3xl leading-tight font-semibold tracking-[-0.025em] tabular-nums">{value}</span>
+      <span className="text-[13px] text-muted-foreground">{description}</span>
     </div>
   )
 }

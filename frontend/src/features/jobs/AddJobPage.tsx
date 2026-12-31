@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 
 import { apiPost } from '@/lib/api'
 
@@ -8,11 +8,13 @@ import type { Job } from './types'
 
 export function AddJobPage() {
   const navigate = useNavigate()
+  // The dashboard passes on a pasted URL.
+  const [searchParams] = useSearchParams()
 
   return (
     <JobForm
-      title="공고 추가"
-      initialValues={EMPTY_JOB}
+      title="신규 공고"
+      initialValues={{ ...EMPTY_JOB, jobUrl: searchParams.get('url') ?? '' }}
       cancelTo="/jobs"
       onSave={async (request) => {
         const job = await apiPost<Job>('/api/jobs', request)

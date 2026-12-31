@@ -1,5 +1,6 @@
 package com.trackmycareer.server.interview.service;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 import com.trackmycareer.server.common.ResourceNotFoundException;
@@ -7,6 +8,7 @@ import com.trackmycareer.server.interview.domain.Interview;
 import com.trackmycareer.server.interview.dto.InterviewCreateRequest;
 import com.trackmycareer.server.interview.dto.InterviewResponse;
 import com.trackmycareer.server.interview.dto.InterviewUpdateRequest;
+import com.trackmycareer.server.interview.dto.UpcomingInterviewResponse;
 import com.trackmycareer.server.interview.repository.InterviewRepository;
 import com.trackmycareer.server.job.domain.Job;
 import com.trackmycareer.server.job.repository.JobRepository;
@@ -19,6 +21,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class InterviewService {
 
+	private static final int DESCRIPTION_LENGTH = 200;
+
 	private final InterviewRepository interviewRepository;
 
 	private final JobRepository jobRepository;
@@ -27,7 +31,18 @@ public class InterviewService {
 		if (!jobRepository.existsById(jobId)) {
 			throw jobNotFound(jobId);
 		}
-		return interviewRepository.findAllByJobIdOrderByDateAscIdAsc(jobId).stream().map(this::toResponse).toList();
+		return interviewRepository.findAllByJobIdOrderByInterviewAtAscIdAsc(jobId).stream().map(this::toResponse)
+				.toList();
+	}
+
+	/**
+	 * Finds the interviews whose date and time have not passed, nearest first.
+	 */
+	public List<UpcomingInterviewResponse> findUpcoming() {
+		return interviewRepository
+				.findAllByInterviewAtGreaterThanEqualAndJobArchivedAtIsNullOrderByInterviewAtAscIdAsc(
+						LocalDateTime.now())
+				.stream().map(this::toUpcoming).toList();
 	}
 
 	public InterviewResponse findById(Long id) {
@@ -37,16 +52,18 @@ public class InterviewService {
 	@Transactional
 	public InterviewResponse create(InterviewCreateRequest request) {
 		Job job = jobRepository.findById(request.jobId()).orElseThrow(() -> jobNotFound(request.jobId()));
-		Interview interview = new Interview(job, request.date());
+		Interview interview = new Interview(job, request.interviewAt());
 		interview.setType(request.type());
+		interview.setSummary(request.summary());
 		return toResponse(interviewRepository.saveAndFlush(interview));
 	}
 
 	@Transactional
 	public InterviewResponse update(Long id, InterviewUpdateRequest request) {
 		Interview interview = getInterview(id);
-		interview.setDate(request.date());
+		interview.setInterviewAt(request.interviewAt());
 		interview.setType(request.type());
+		interview.setSummary(request.summary());
 		return toResponse(interviewRepository.saveAndFlush(interview));
 	}
 
@@ -65,6 +82,21 @@ public class InterviewService {
 	}
 
 	private InterviewResponse toResponse(Interview interview) {
-		return new InterviewResponse(interview.getId(), interview.getJob().getId(), interview.getDate(), interview.getType());
+		return new InterviewResponse(interview.getId(), interview.getJob().getId(), interview.getInterviewAt(),
+				interview.getType(), interview.getSummary());
+	}
+
+	private UpcomingInterviewResponse toUpcoming(Interview interview) {
+		Job job = interview.getJob();
+		return new UpcomingInterviewResponse(interview.getId(), interview.getInterviewAt(), interview.getType(),
+				job.getId(), job.getJobTitle(), job.getCompany().getCompanyName(), startOf(job.getJobDescription()));
+	}
+
+	private static String startOf(String text) {
+		if (text == null || text.isBlank()) {
+			return null;
+		}
+		String line = text.strip().replaceAll("\\s+", " ");
+		return (line.length() <= DESCRIPTION_LENGTH) ? line : line.substring(0, DESCRIPTION_LENGTH);
 	}
 }

@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>Track My Career 메모</title>
+<script src="../_runtime/react.js"></script>
+<script src="../_runtime/react-dom.js"></script>
+<script src="../_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&amp;family=Noto+Sans+KR:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#0a0a0a;text-decoration:none}a:hover{text-decoration:underline}
+.jl:hover{background:#fafafa}
+.tb{height:30px;padding:0 12px;border:0;border-radius:6px;background:transparent;color:#5c5c5c;font:inherit;font-weight:500;cursor:pointer}
+.tb[aria-pressed=true]{background:#fff;color:#0a0a0a;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+input::placeholder,textarea::placeholder{color:#6b6b6b}
+a.tn:hover,button.tn:hover{background:#f5f5f5;text-decoration:none}
+</style>
+</helmet>
+<div style="min-height: 100vh; display: flex; flex-direction: column; background: #ffffff; color: #0a0a0a; font-family: Geist, 'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif; font-size: 14px; line-height: 1.5; word-break: keep-all">
+
+<header style="border-bottom: 1px solid #e5e5e5; background: #ffffff">
+<div style="box-sizing: border-box; width: 100%; max-width: 1328px; margin: 0 auto; min-height: 60px; padding: 12px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px">
+<a href="DashboardMockup.dc.html" aria-label="Track My Career 홈" style="flex: none; display: flex"><span style="flex: none; width: 32px; height: 32px; border-radius: 8px; background: #171717; color: #fafafa; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="1" y="9" width="3.500" height="6" rx="1"></rect><rect x="6.250" y="5" width="3.500" height="10" rx="1"></rect><rect x="11.500" y="1" width="3.500" height="14" rx="1"></rect></svg></span></a>
+<nav aria-label="주 메뉴" style="flex: 0 1 auto; min-width: 0; display: flex; gap: 4px; overflow-x: auto">
+<a href="DashboardMockup.dc.html" class="tn" style="flex: none; display: inline-flex; align-items: center; height: 36px; padding: 0 12px; border-radius: 8px; font-weight: 500; color: #5c5c5c">대시보드</a>
+<a href="AllJobs.dc.html" class="tn" style="flex: none; display: inline-flex; align-items: center; height: 36px; padding: 0 12px; border-radius: 8px; font-weight: 500; color: #5c5c5c">모든 공고</a>
+<a href="Companies.dc.html" class="tn" style="flex: none; display: inline-flex; align-items: center; height: 36px; padding: 0 12px; border-radius: 8px; font-weight: 500; color: #5c5c5c">회사들</a>
+<a href="Interviews.dc.html" class="tn" style="flex: none; display: inline-flex; align-items: center; height: 36px; padding: 0 12px; border-radius: 8px; font-weight: 500; color: #5c5c5c">면접</a>
+<a href="Notes.dc.html" aria-current="page" class="tn" style="flex: none; display: inline-flex; align-items: center; height: 36px; padding: 0 12px; border-radius: 8px; font-weight: 500; background: #f5f5f5; color: #0a0a0a">메모</a>
+</nav>
+<div style="flex: 1 1 320px; min-width: 0; display: flex; align-items: center; justify-content: flex-end; gap: 8px">
+<label style="flex: 0 1 280px; min-width: 0; position: relative; display: block"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%)">검색</span><span aria-hidden="true" style="position: absolute; left: 12px; top: 10px; display: flex; color: #666666"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14M16 16l5 5"></path></svg></span><input type="search" placeholder="공고, 회사, 메모 검색" style="box-sizing: border-box; width: 100%; height: 36px; padding: 0 12px 0 36px; border: 1px solid #d4d4d4; border-radius: 8px; background: #ffffff; color: #0a0a0a; font: inherit; box-shadow: 0 1px 2px rgba(0,0,0,.05)"></label>
+<a href="Settings.dc.html" class="tn" aria-label="설정" style="flex: none; width: 36px; height: 36px; border: 0; border-radius: 8px; background: transparent; color: #0a0a0a; display: inline-flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.220 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.730l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.730.73l-.22.38a2 2 0 0 0 .73 2.730l.15.1a2 2 0 0 1 1 1.720v.51a2 2 0 0 1-1 1.740l-.15.09a2 2 0 0 0-.73 2.730l.22.38a2 2 0 0 0 2.730.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.730V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.730l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.730-.73l.22-.39a2 2 0 0 0-.73-2.730l-.15-.08a2 2 0 0 1-1-1.740v-.5a2 2 0 0 1 1-1.740l.15-.09a2 2 0 0 0 .73-2.730l-.22-.38a2 2 0 0 0-2.730-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.730V4a2 2 0 0 0-2-2z"></path><circle cx="12" cy="12" r="3"></circle></svg></a>
+<a href="AddJob.dc.html" style="box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px; padding: 0 16px; border-radius: 8px; font: inherit; font-weight: 500; white-space: nowrap; border: 1px solid #171717; background: #171717; color: #fafafa; flex: none"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>신규 공고</a>
+</div>
+</div>
+</header>
+<main style="box-sizing: border-box; width: 100%; max-width: 1328px; margin: 0 auto; min-width: 0; padding: 24px 24px 40px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; min-height: 36px"><h1 style="margin: 0; font-size: 24px; line-height: 36px; font-weight: 600; letter-spacing: -0.02em">메모</h1><div style="display: flex; flex-wrap: wrap; gap: 8px"><label style="position: relative; display: block"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%)">정렬 기준</span><span aria-hidden="true" style="position: absolute; left: 12px; top: 10px; display: flex; color: #666666; pointer-events: none"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 20V4M3 8l4-4 4 4M17 4v16M13 16l4 4 4-4"></path></svg></span><select style="box-sizing: border-box; height: 36px; padding: 0 36px; border: 1px solid #e5e5e5; border-radius: 8px; background: #ffffff; color: #0a0a0a; font: inherit; font-weight: 500; box-shadow: 0 1px 2px rgba(0,0,0,.05); appearance: none"><option>최신순</option><option>오래된순</option><option>회사명순</option></select><span aria-hidden="true" style="position: absolute; right: 12px; top: 10px; display: flex; color: #666666; pointer-events: none"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></span></label></div></div>
+<section style="box-sizing: border-box; border: 1px solid #e5e5e5; border-radius: 14px; background: #ffffff; box-shadow: 0 1px 2px rgba(0,0,0,.05); min-width: 0; overflow: hidden"><ul style="margin: 0; padding: 0; list-style: none">
+<li class="jl" style="display: flex; align-items: center; gap: 16px; padding: 14px 24px; border-top: 0">
+<span aria-hidden="true" style="flex: none; width: 40px; height: 40px; border-radius: 10px; background: #d0fae5; color: #006045; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 500">백</span>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px"><a href="JobOffer.dc.html" style="display: flex; min-width: 0; font-weight: 500; line-height: 20px"><span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">처우 조건 회신 전에 재택 일수와 수습 기간 확인하기.</span></a><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 13px; line-height: 20px; color: #666666"><span>백엔드 개발자 · 가온헬스</span></div></div>
+<div style="flex: none; display: flex; flex-direction: column; gap: 4px; text-align: right; font-variant-numeric: tabular-nums"><span style="font-weight: 500; line-height: 20px">어제</span><span style="font-size: 13px; line-height: 20px; color: #666666">12월 29일 (화)</span></div>
+</li>
+<li class="jl" style="display: flex; align-items: center; gap: 16px; padding: 14px 24px; border-top: 1px solid #e5e5e5">
+<span aria-hidden="true" style="flex: none; width: 40px; height: 40px; border-radius: 10px; background: #ffe4e6; color: #a50036; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 500">백</span>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px"><a href="JobDetailNotes.dc.html" style="display: flex; min-width: 0; font-weight: 500; line-height: 20px"><span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">기술 면접은 라이브 코딩 40분, 질의응답 20분. 트랜잭션 격리 수준 복습하기.</span></a><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 13px; line-height: 20px; color: #666666"><span>백엔드 개발자 · 도담페이</span></div></div>
+<div style="flex: none; display: flex; flex-direction: column; gap: 4px; text-align: right; font-variant-numeric: tabular-nums"><span style="font-weight: 500; line-height: 20px">2일 전</span><span style="font-size: 13px; line-height: 20px; color: #666666">12월 28일 (월)</span></div>
+</li>
+<li class="jl" style="display: flex; align-items: center; gap: 16px; padding: 14px 24px; border-top: 1px solid #e5e5e5">
+<span aria-hidden="true" style="flex: none; width: 40px; height: 40px; border-radius: 10px; background: #dbeafe; color: #193cb8; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 500">플</span>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px"><a href="#" style="display: flex; min-width: 0; font-weight: 500; line-height: 20px"><span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">2차 면접 전에 메시지 큐와 장애 복구 사례 정리하기.</span></a><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 13px; line-height: 20px; color: #666666"><span>플랫폼 개발자 · 미르로보틱스</span></div></div>
+<div style="flex: none; display: flex; flex-direction: column; gap: 4px; text-align: right; font-variant-numeric: tabular-nums"><span style="font-weight: 500; line-height: 20px">3일 전</span><span style="font-size: 13px; line-height: 20px; color: #666666">12월 27일 (일)</span></div>
+</li>
+<li class="jl" style="display: flex; align-items: center; gap: 16px; padding: 14px 24px; border-top: 1px solid #e5e5e5">
+<span aria-hidden="true" style="flex: none; width: 40px; height: 40px; border-radius: 10px; background: #ede9fe; color: #5b21b6; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 500">백</span>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px"><a href="#" style="display: flex; min-width: 0; font-weight: 500; line-height: 20px"><span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">코딩 테스트는 90분에 3문제. 최종 면접에서 풀이를 설명해야 함.</span></a><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 13px; line-height: 20px; color: #666666"><span>백엔드 개발자 · 하늘결소프트</span></div></div>
+<div style="flex: none; display: flex; flex-direction: column; gap: 4px; text-align: right; font-variant-numeric: tabular-nums"><span style="font-weight: 500; line-height: 20px">6일 전</span><span style="font-size: 13px; line-height: 20px; color: #666666">12월 24일 (목)</span></div>
+</li>
+<li class="jl" style="display: flex; align-items: center; gap: 16px; padding: 14px 24px; border-top: 1px solid #e5e5e5">
+<span aria-hidden="true" style="flex: none; width: 40px; height: 40px; border-radius: 10px; background: #ffe4e6; color: #a50036; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 500">백</span>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px"><a href="JobDetailNotes.dc.html" style="display: flex; min-width: 0; font-weight: 500; line-height: 20px"><span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">팀은 6명. 정산 시스템을 새로 만드는 중이라고 함.</span></a><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 13px; line-height: 20px; color: #666666"><span>백엔드 개발자 · 도담페이</span></div></div>
+<div style="flex: none; display: flex; flex-direction: column; gap: 4px; text-align: right; font-variant-numeric: tabular-nums"><span style="font-weight: 500; line-height: 20px">8일 전</span><span style="font-size: 13px; line-height: 20px; color: #666666">12월 22일 (화)</span></div>
+</li>
+<li class="jl" style="display: flex; align-items: center; gap: 16px; padding: 14px 24px; border-top: 1px solid #e5e5e5">
+<span aria-hidden="true" style="flex: none; width: 40px; height: 40px; border-radius: 10px; background: #d0fae5; color: #006045; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 500">서</span>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px"><a href="#" style="display: flex; min-width: 0; font-weight: 500; line-height: 20px"><span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">채용 담당자가 이메일로 면접 일정을 보내 주기로 함.</span></a><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 13px; line-height: 20px; color: #666666"><span>서버 개발자 · 새롬모빌리티</span></div></div>
+<div style="flex: none; display: flex; flex-direction: column; gap: 4px; text-align: right; font-variant-numeric: tabular-nums"><span style="font-weight: 500; line-height: 20px">11일 전</span><span style="font-size: 13px; line-height: 20px; color: #666666">12월 19일 (토)</span></div>
+</li>
+<li class="jl" style="display: flex; align-items: center; gap: 16px; padding: 14px 24px; border-top: 1px solid #e5e5e5">
+<span aria-hidden="true" style="flex: none; width: 40px; height: 40px; border-radius: 10px; background: #ffedd4; color: #9f2d00; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 500">서</span>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px"><a href="JobApplied.dc.html" style="display: flex; min-width: 0; font-weight: 500; line-height: 20px"><span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">지인 추천으로 지원. 지원서에 추천인 이름을 적음.</span></a><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 13px; line-height: 20px; color: #666666"><span>서버 개발자 · 이음커넥트</span></div></div>
+<div style="flex: none; display: flex; flex-direction: column; gap: 4px; text-align: right; font-variant-numeric: tabular-nums"><span style="font-weight: 500; line-height: 20px">16일 전</span><span style="font-size: 13px; line-height: 20px; color: #666666">12월 14일 (월)</span></div>
+</li>
+<li class="jl" style="display: flex; align-items: center; gap: 16px; padding: 14px 24px; border-top: 1px solid #e5e5e5">
+<span aria-hidden="true" style="flex: none; width: 40px; height: 40px; border-radius: 10px; background: #ffe4e6; color: #a50036; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 500">백</span>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px"><a href="JobDetailNotes.dc.html" style="display: flex; min-width: 0; font-weight: 500; line-height: 20px"><span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">결제 도메인 경험을 강조해서 지원.</span></a><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 13px; line-height: 20px; color: #666666"><span>백엔드 개발자 · 도담페이</span></div></div>
+<div style="flex: none; display: flex; flex-direction: column; gap: 4px; text-align: right; font-variant-numeric: tabular-nums"><span style="font-weight: 500; line-height: 20px">20일 전</span><span style="font-size: 13px; line-height: 20px; color: #666666">12월 10일 (목)</span></div>
+</li>
+</ul>
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 12px 24px; border-top: 1px solid #e5e5e5"><span style="color: #666666; font-variant-numeric: tabular-nums">8건 중 1–8</span><nav aria-label="페이지" style="display: flex; gap: 4px"><button type="button" disabled="" aria-label="이전 페이지" style="width: 36px; height: 36px; border-radius: 8px; font: inherit; font-weight: 500; display: inline-flex; align-items: center; justify-content: center; border: 1px solid transparent; background: transparent; color: #a3a3a3"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button><button type="button" aria-label="1페이지" aria-current="page" style="width: 36px; height: 36px; border-radius: 8px; font: inherit; font-weight: 500; display: inline-flex; align-items: center; justify-content: center; border: 1px solid #e5e5e5; background: #ffffff; color: #0a0a0a; box-shadow: 0 1px 2px rgba(0,0,0,.05)">1</button><button type="button" disabled="" aria-label="다음 페이지" style="width: 36px; height: 36px; border-radius: 8px; font: inherit; font-weight: 500; display: inline-flex; align-items: center; justify-content: center; border: 1px solid transparent; background: transparent; color: #a3a3a3"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></button></nav></div></section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1360,"height":860}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

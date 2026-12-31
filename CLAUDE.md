@@ -4,7 +4,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Current state
 
-Both applications are scaffolded. On the server, the `company`, `job`, `interview`, and `note` CRUD APIs, the job list (search, status filter, sort, pagination), and the dashboard are implemented; use them as the pattern for new features. On the frontend, every v1 screen is implemented: the dashboard, all jobs, job detail (with interviews and notes), and adding and editing a job. `project-scope.md` is the source of truth for features, rules, data model, and what is out of scope for v1. Read it before designing or implementing anything.
+Both applications are scaffolded. On the server, the `company`, `job`, `interview`, and `note` CRUD APIs, the job list (search, status filter, sort, pagination), and the dashboard are implemented; use them as the pattern for new features. On the frontend, the top bar, the dashboard, and job detail (tabs, status pipeline, archiving) follow the current mockups. All jobs and the job form work, but still have the layout of the older mockups. `project-scope.md` is the source of truth for features, rules, data model, and what is out of scope for v1. Read it before designing or implementing anything.
+
+The mockups are ahead of the code. "Build order" in `project-scope.md` lists what is still to build and in which order, and its "Data" section marks the fields that are not in the database yet with (new). Until a step is built, the code follows the older rules: interviews are added in a dialog and have a free-text `type` and a `summary`, a deadline is a date, and salary is free text. Add a page to the top bar (`AppLayout`) together with the page itself, and link the dashboard's 예정된 면접 card to the Interviews page when that exists.
+
+When a step is finished, update "Build order", remove its (new) marks, and correct this file.
 
 ## Commands
 
@@ -40,9 +44,9 @@ Frontend tests use Vitest, Testing Library, and jsdom, and need neither the back
 - `frontend/src/features/` holds feature code, `components/ui/` is for shadcn/ui components, and `lib/` is for shared helpers. `@/` maps to `src/`.
 - The Vite dev server proxies `/api` to port 8080, so backend endpoints should start with `/api`.
 - The frontend uses Node 26 (LTS). When upgrading Node, run the tests before changing anything else: `vitest` and `jsdom` have to support the new version (Vitest 3 with jsdom 26 fails on Node 26 because `fetch` rejects jsdom's `AbortSignal`).
-- shadcn/ui is set up by hand (`components.json`, theme tokens in `src/index.css`). Add components to `components/ui/` manually and restyle them to the mockups. Build screens from these components instead of native controls. Use `components/OptionSelect` for dropdowns, which wraps `ui/select` and allows an empty choice, and `components/DatePicker` for dates, which the mockups still show as native inputs.
-- Routes are defined in `src/App.tsx` with React Router and share `components/layout/AppLayout`. Load data with the `useApiGet` hook in `lib/`, built on `lib/api.ts`, which turns `ProblemDetail` errors into an `ApiError` with a message that can be shown to the user. Forms leave validation to the server and show its `errors` (`ApiError.errors`, keyed by field) under each `Field`; do not repeat those rules in the client. `JobForm` serves both the add and the edit page. Interviews and notes share `components/RecordSection`, small dialog forms use `lib/useSave`, and every delete goes through `components/DeleteDialog`. Parse API dates with `lib/date.ts`, since `new Date("yyyy-MM-dd")` reads them as UTC.
-- `UI Designs/` holds the UI mockups. See "UI design" below before building any screen.
+- shadcn/ui is set up by hand (`components.json`, theme tokens in `src/index.css`). Add components to `components/ui/` manually and restyle them to the mockups. Build screens from these components instead of native controls. `components/Icon` draws line icons, and `components/JobAvatar` is the only avatar for jobs: it picks the color by job `id` (companies use it with theirs). `components/Card` is the titled box of the detail page. Use `components/OptionSelect` for dropdowns, which wraps `ui/select` and allows an empty choice, and `components/DatePicker` for dates, which the mockups still show as native inputs.
+- Routes are defined in `src/App.tsx` with React Router and share `components/layout/AppLayout`. Load data with the `useApiGet` hook in `lib/`, built on `lib/api.ts`, which turns `ProblemDetail` errors into an `ApiError` with a message that can be shown to the user. Forms leave validation to the server and show its `errors` (`ApiError.errors`, keyed by field) under each `Field`; do not repeat those rules in the client. `JobForm` serves both the add and the edit page. Interviews and notes share `components/RecordSection`, small dialog forms use `lib/useSave`, buttons that stay on the page use `lib/useAction`, and every delete goes through `components/DeleteDialog`. Parse API dates with `lib/date.ts`, since `new Date("yyyy-MM-dd")` reads them as UTC. `interviewAt` is local time without a time zone. The search box in the top bar (`HeaderSearch`) filters the job list while typing, and opens the list on Enter from any other page.
+- `UI Designs/v1/` holds the current UI mockups. See "UI design" below before building any screen.
 
 ## Architecture
 
@@ -70,7 +74,7 @@ Conventions:
 - Controllers never accept or return entities, including inside a `List`, `Page`, or `ResponseEntity`. Use a request DTO for input and a response DTO for output; services take and return DTOs, so entities never reach a controller.
 - Use constructor injection only, with Lombok `@RequiredArgsConstructor` and `private final` fields. Field injection (`@Autowired` or `@Value` on a field) is not allowed in application code.
 - Services are `@Transactional(readOnly = true)` at class level, so every method that writes needs its own `@Transactional`.
-- Controllers map to plural paths: `/api/jobs`, `/api/companies`, `/api/interviews`, `/api/notes`. The dashboard is a single resource at `/api/dashboard`.
+- Controllers map to plural paths: `/api/jobs`, `/api/companies`, `/api/interviews`, `/api/notes`, and later `/api/drafts`. The dashboard and the settings are single resources at `/api/dashboard` and `/api/settings`.
 - For errors, throw `ResourceNotFoundException` (404) or `ConflictException` (409) from the service. `common/GlobalExceptionHandler` turns them, and validation failures (400), into `ProblemDetail` responses. Every message a client can see is a Korean sentence that explains the reason: give each DTO constraint its own `message`, and never expose class names or exception messages from libraries.
 - Return paged lists as `common/PageResponse`, not Spring's `Page`.
 - Write tests with JUnit Jupiter and AssertJ. Test services with Mockito unit tests (no Spring context) and controllers with `@WebMvcTest`. Test non-trivial repository queries with `@DataJpaTest` against PostgreSQL (`@AutoConfigureTestDatabase(replace = NONE)`); tables may already hold real data, so never assume they are empty.
@@ -78,29 +82,36 @@ Conventions:
 
 ### UI design
 
-The mockups in `UI Designs/` are the source of truth for how the frontend looks and for its Korean text. `project-scope.md` still decides behavior and what is in v1. Before building a screen, read its `.dc.html` file and match its layout, spacing, colors, and wording.
-
-Use only the v1 files:
+The mockups in `UI Designs/v1/` are the source of truth for how the frontend looks and for its Korean text. `project-scope.md` still decides behavior and what is in v1. Before building a screen, read its `.dc.html` file and match its layout, spacing, colors, and wording. They are also at https://claude.ai/artifact/E1DfjWYzK1neBrXEA6hhHR, on the page "Track My Career v1".
 
 | Screen | Files |
 | --- | --- |
 | Dashboard | `DashboardMockup`, `EmptyDashboard` |
-| All jobs | `AllJobs`, `EmptyJobs` |
-| Job detail | `JobDetail` |
-| Job form | `AddJob` (no edit mockup exists; editing reuses this form) |
-| Dialogs over the job form | `AddCompany`, `AddCompanyDuplicate` |
-| Dialogs over job detail | `AddInterview`, `EditInterview`, `DeleteInterview`, `AddNote`, `EditNote`, `DeleteNote`, `DeleteJob` |
+| All jobs | `AllJobs`, `AllJobsArchived`, `AllJobsDrafts`, `EmptyJobs` |
+| Job detail, by status | `JobSaved`, `JobApplied`, `JobDetail` (interviewing), `JobOffer`, `JobRejected`, `JobWithdrawn`, `JobArchived` |
+| Job detail, other tabs | `JobDetailDescription`, `JobDetailCover`, `JobDetailInterviews`, `JobDetailNotes` |
+| Job form | `AddJob`, `EditJob`, `AutofillLoading`, `AutofillSuccess`, `AutofillFailed` |
+| Dialogs over the job form | `AddCompany`, `AddCompanyDuplicate`, `EditJobLeave` |
+| Dialogs over job detail | `DeleteInterview`, `AddNote`, `EditNote`, `DeleteNote`, `DeleteJob` |
+| Companies | `Companies` (cards), `CompaniesTable`, `CompanyDetail`, `CompanyDetailEmpty`, `AddCompanyFromList`, `EditCompany`, `DeleteCompany`, `DeleteCompanyBlocked` |
+| Interviews | `Interviews` (list and drafts), `InterviewsPast`, `InterviewsCalendar` |
+| Interview form | `ScheduleInterview` (from Interviews), `AddInterview` (from a job, with an overlap), `EditInterview`, `EditInterviewPast` (with a result), `InterviewDraft` |
+| Notes | `Notes` |
+| Settings | `Settings`, `SettingsDelete` |
+| Loading | `DashboardLoading`, `AllJobsLoading` |
+| Errors | `ServerError`, `JobNotFound`, `PageNotFound`, `AddJobErrors`, `AddJobSaveFailed`, `ActionFailed` |
+| No content | `DashboardQuiet`, `AllJobsNoResults` |
 
-Ignore `Main`, `Web*`, and `Mobile*`. They are an older design (TrackMyJob) with a board, calendar, and alerts that are not in v1.
+Ignore the files directly in `UI Designs/`. They are older designs.
 
 Turning mockups into code:
 
-- The files are static references with inline styles and sample data. Rebuild them with React, Tailwind, and shadcn/ui; do not copy their markup, import `_runtime/`, or edit them.
+- The files are static references with inline styles and sample data. Rebuild them with React, Tailwind, and shadcn/ui; do not copy their markup, import `_runtime/`, or edit them. Many of them switch between states with a script, so read every `<sc-if>` branch and the script. A file under 1 KB only opens another mockup in a given state, named in its `<dc-import>`. The scripts show the intended behavior with sample data; they are not code to port. Their "today" is 30 December 2026.
 - Use the theme tokens in `frontend/src/index.css` instead of repeating hex codes. The blue accent is `brand`; `accent` is shadcn/ui's gray hover background. The shared values are:
   - Font: Geist, then Noto Sans KR; 14px base; `word-break: keep-all`
-  - Text `#0a0a0a`, secondary text `#5f5f5f`, dividers `#ebebeb`, input borders `#d0d0d0`, button borders `#d9d9d9`
+  - Text `#0a0a0a`, secondary text `#666666`, dividers, cards, and button borders `#e5e5e5`, input borders `#d4d4d4`
   - Accent `#155dfc`, destructive and error `#c10007`, warning `#8a3b00`
-  - Primary buttons are black pills, not blue. Inputs are 44px high with a 10px radius. Dialogs are at most 460px wide with an 18px radius.
+  - Primary buttons are near-black (`#171717`), not blue. Buttons and inputs are 36px high (small buttons 32px) with an 8px radius. Cards have a 14px radius and a small shadow. Dialogs are at most 460px wide. Forms with a save bar keep it at the bottom of the window (`position: sticky`).
 - Keep the accessibility markup shown in the mockups (`aria-current`, `aria-pressed`, `aria-sort`, `role="alertdialog"` for deletes, labels on icon buttons).
 
 Labels for API enum values:
@@ -112,22 +123,38 @@ Labels for API enum values:
 | `INTERVIEWING` | 면접 진행 | `#155dfc` |
 | `OFFER` | 오퍼 | `#0a0a0a` |
 | `REJECTED` | 불합격 | `#c4c4c4` |
-| `WITHDRAWN` | 지원 취소 | hollow, `#c4c4c4` border (not in the mockups) |
+| `WITHDRAWN` | 지원 취소 | hollow, `#c4c4c4` border |
 
-`WorkType`: `REMOTE` 원격, `HYBRID` 하이브리드, `ON_SITE` 사무실 출근. An expired job shows a gray 만료 badge; a deadline today shows 오늘 in the accent color, and later ones show D-n.
+Two places use other colors: the status buttons in the job form show 오퍼 in `#007a55` and 불합격 in `#e5484d`, and the bars on the company pages use 오퍼 `#007a55`, 면접 `#155dfc`, 지원 `#8ab4ff`, 불합격 `#e5484d`, and `#d4d4d4` for the rest.
+
+Interview types: 채용 담당자 통화, 기술, 시스템 설계, 포트폴리오, 실무 책임자, 현장·최종. Interview results: 통과 (green), 탈락 (red), 결과 대기 (amber; 대기 in the form).
+
+`WorkType`: `REMOTE` 원격, `HYBRID` 하이브리드, `ON_SITE` 사무실 출근. An expired job shows a gray 만료 badge; a deadline today shows 오늘 in red, and later ones show D-n.
 
 The all jobs mockup sorts by deadline ascending, but the API defaults to `createdAt,desc`, so send `sort=deadline,asc`. API page numbers start at 0, while the page number in the browser URL starts at 1.
 
-Status filter tab counts come from `GET /api/jobs/status-counts`. Pass it the same `search` as the list, so the tabs match the results. Show the empty dashboard only when `totalJobs` is 0; the other counts can all be 0 while jobs exist.
+Status filter tab counts come from `GET /api/jobs/status-counts`. Pass it the same `search` as the list, so the tabs match the results. Archived jobs are only in its `archived` number. Show the empty dashboard only when `totalJobs` is 0; the other counts can all be 0 while jobs exist.
 
 If a mockup needs data the API does not return, extend the API; do not hardcode values or silently drop the element.
 
-There are no v1 mockups for loading, request errors, a search with no results, a dashboard with jobs but no upcoming deadlines, or mobile. Follow the existing style for these.
+The loading, error, and no-content mockups show one page each. Build them as shared components and reuse them on every page with other wording. There are no mockups for mobile or dark mode.
 
 ## Domain rules that are easy to get wrong
 
 - "Total applied" counts every job with an `applied_date`, whatever its status. The Interviews, Offers, and Rejected cards count by current status only.
 - "Deadlines coming soon" includes only `Saved` jobs with a deadline from today through the next 7 days. The dashboard card and list must use the same criteria.
 - "Expired" is not a status. It is derived from a `Saved` job whose deadline has passed.
+- Once a deadline has a time, a deadline earlier today is expired: it shows 만료, not 오늘, and is not "coming soon".
+- Drafts are not jobs or interviews. Keep them in their own table, so that no count, list, or search has to exclude them.
+- A past interview without a result is "waiting". Do not store that value: leave `result` empty.
+- An overlap between interviews is a warning, like a duplicate URL, and must not block saving.
+- Marking an interview as failed does not change the job's status unless I check the box for it.
+- The AI key must never appear in a response, a log, or a backup. `GET /api/settings` says only whether a key is set.
 - A duplicate `job_url` triggers a warning but must not block saving, so do not put a unique constraint on it. `company_name` is unique.
+- When a job becomes `APPLIED` without an `applied_date`, the server fills in today. If the date is removed later, it stays empty.
+- To change only the status, use `PUT /api/jobs/{id}/status`. Unlike `PUT /api/jobs/{id}`, it saves the status and `appliedDate` exactly as given, so that the detail page can undo a change by sending the earlier values. The page itself fills in today when a job becomes `APPLIED` without a date.
+- "Archived" is not a status. It is `archived_at`, and archiving changes nothing else about the job. Archived jobs are left out of the job list and its status counts, the dashboard lists and cards, and the interview and note lists. "Total applied", `totalJobs`, the number of jobs per company, the check before deleting a company, and the duplicate URL warning still include them.
+- An interview is "upcoming" until its date and time have passed, not until the end of the day. `interview_at` is local time without a time zone. Interviews from before V2 were set to 09:00.
+- `Rejected` and `Withdrawn` are endings, not pipeline steps. There is no status history, so show dates only for `Saved` (`created_at`), `Applied` (`applied_date`), and `Interviewing` (first interview).
+- Restoring an ended job sets `Interviewing` if it has interviews, `Applied` if it only has an `applied_date`, and `Saved` otherwise.
 - Job search covers company name and notes as well as job title, so it spans three tables. Notes are one-to-many, so make sure a job with several matching notes appears only once and does not skew pagination.

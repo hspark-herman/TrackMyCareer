@@ -62,6 +62,8 @@ public class Job {
 
 	private String salaryRange;
 
+	private Instant archivedAt;
+
 	@CreationTimestamp
 	@Column(nullable = false, updatable = false)
 	private Instant createdAt;
@@ -185,6 +187,23 @@ public class Job {
 
 	public void setSalaryRange(String salaryRange) {
 		this.salaryRange = salaryRange;
+	}
+
+	public Instant getArchivedAt() {
+		return archivedAt;
+	}
+
+	/**
+	 * Hides the job from the main views. Archiving again keeps the first time.
+	 */
+	public void archive() {
+		if (archivedAt == null) {
+			archivedAt = Instant.now();
+		}
+	}
+
+	public void unarchive() {
+		archivedAt = null;
 	}
 
 	public Instant getCreatedAt() {

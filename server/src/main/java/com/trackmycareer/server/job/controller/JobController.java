@@ -9,6 +9,7 @@ import com.trackmycareer.server.job.dto.JobRequest;
 import com.trackmycareer.server.job.dto.JobResponse;
 import com.trackmycareer.server.job.dto.JobSearchRequest;
 import com.trackmycareer.server.job.dto.JobStatusCountsResponse;
+import com.trackmycareer.server.job.dto.JobStatusRequest;
 import com.trackmycareer.server.job.dto.JobSummaryResponse;
 import com.trackmycareer.server.job.service.JobService;
 import jakarta.validation.Valid;
@@ -68,6 +69,21 @@ public class JobController {
 	public JobResponse update(@PathVariable Long id,
 			@Validated(JobRequest.Update.class) @RequestBody JobRequest request) {
 		return jobService.update(id, request);
+	}
+
+	@PutMapping("/{id}/status")
+	public JobResponse updateStatus(@PathVariable Long id, @Valid @RequestBody JobStatusRequest request) {
+		return jobService.updateStatus(id, request);
+	}
+
+	@PutMapping("/{id}/archive")
+	public JobResponse archive(@PathVariable Long id) {
+		return jobService.archive(id);
+	}
+
+	@DeleteMapping("/{id}/archive")
+	public JobResponse unarchive(@PathVariable Long id) {
+		return jobService.unarchive(id);
 	}
 
 	@DeleteMapping("/{id}")

@@ -66,6 +66,7 @@ public class CompanyService {
 
 	private CompanyResponse save(Company company, CompanyRequest request) {
 		company.setCompanyName(request.companyName());
+		company.setIndustry(request.industry());
 		company.setAbout(request.about());
 		try {
 			return toResponse(companyRepository.saveAndFlush(company));
@@ -82,7 +83,8 @@ public class CompanyService {
 	}
 
 	private CompanyResponse toResponse(Company company) {
-		return new CompanyResponse(company.getId(), company.getCompanyName(), company.getAbout());
+		return new CompanyResponse(company.getId(), company.getCompanyName(), company.getIndustry(),
+				company.getAbout());
 	}
 
 	private static ConflictException duplicateName(CompanyRequest request) {

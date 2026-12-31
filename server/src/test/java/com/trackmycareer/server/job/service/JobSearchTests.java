@@ -1,5 +1,6 @@
 package com.trackmycareer.server.job.service;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -19,6 +20,7 @@ import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
 import org.springframework.context.annotation.Import;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -156,9 +158,28 @@ class JobSearchTests {
 		assertThat(ids(search(null, null, null, 0, 10))).startsWith(job.getId());
 	}
 
+	@Test
+	void separatesArchivedJobsFromTheRest() {
+		Job active = job("zqxwv", null);
+		Job archivedFirst = job("zqxwv", null);
+		Job archivedLast = job("zqxwv", null);
+		archivedLast.setAppliedStatus(ApplicationStatus.REJECTED);
+		ReflectionTestUtils.setField(archivedFirst, "archivedAt", Instant.parse("2026-12-01T00:00:00Z"));
+		ReflectionTestUtils.setField(archivedLast, "archivedAt", Instant.parse("2026-12-20T00:00:00Z"));
+
+		assertThat(ids(search("zqxwv", null, null, 0, 10))).containsExactly(active.getId());
+		assertThat(ids(jobService.search(new JobSearchRequest("zqxwv", null, "archivedAt,desc", 0, 10, true))))
+				.containsExactly(archivedLast.getId(), archivedFirst.getId());
+
+		JobStatusCountsResponse counts = jobService.countByStatus("zqxwv");
+		assertThat(counts.total()).isEqualTo(1);
+		assertThat(counts.archived()).isEqualTo(2);
+		assertThat(counts.counts()).containsEntry(ApplicationStatus.REJECTED, 0L);
+	}
+
 	private PageResponse<JobSummaryResponse> search(String search, ApplicationStatus status, String sort, int page,
 			int size) {
-		return jobService.search(new JobSearchRequest(search, status, sort, page, size));
+		return jobService.search(new JobSearchRequest(search, status, sort, page, size, null));
 	}
 
 	private static List<Long> ids(PageResponse<JobSummaryResponse> page) {

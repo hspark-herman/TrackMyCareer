@@ -6,7 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 const NONE = '__none__'
 
 interface OptionSelectProps
-  extends Pick<ComponentProps<typeof SelectTrigger>, 'id' | 'aria-required' | 'aria-invalid' | 'aria-describedby'> {
+  extends Pick<ComponentProps<typeof SelectTrigger>, 'id' | 'className' | 'aria-label' | 'aria-required' | 'aria-invalid' | 'aria-describedby'> {
   /** Empty when nothing is selected. */
   value: string
   onValueChange: (value: string) => void

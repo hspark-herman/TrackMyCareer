@@ -1,5 +1,6 @@
 package com.trackmycareer.server.job.dto;
 
+import java.time.Instant;
 import java.time.LocalDate;
 
 import com.trackmycareer.server.job.domain.ApplicationStatus;
@@ -16,5 +17,7 @@ public record JobSummaryResponse(
 		boolean expired,
 		String location,
 		WorkType workType,
-		String source) {
+		String source,
+		String salaryRange,
+		Instant archivedAt) {
 }

@@ -22,7 +22,7 @@ function PaginationButton({ isActive = false, ...props }: React.ComponentProps<t
     <Button
       data-slot="pagination-button"
       type="button"
-      variant={isActive ? 'default' : 'ghost'}
+      variant={isActive ? 'outline' : 'ghost'}
       size="icon"
       aria-current={isActive ? 'page' : undefined}
       {...props}

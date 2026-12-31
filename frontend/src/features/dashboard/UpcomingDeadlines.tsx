@@ -1,60 +1,101 @@
+import { useState } from 'react'
 import { Link } from 'react-router'
 
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableRowHead } from '@/components/ui/table'
-import { WORK_TYPE_LABELS } from '@/features/jobs/labels'
+import { Icon } from '@/components/Icon'
+import { JobAvatar } from '@/components/JobAvatar'
+import { OptionSelect } from '@/components/OptionSelect'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { STATUS_LABELS } from '@/features/jobs/labels'
 import type { JobSummary } from '@/features/jobs/types'
 import { daysUntil, formatDateWithWeekday } from '@/lib/date'
-import { cn } from '@/lib/utils'
+
+import { ListCard, ListRow } from './ListCard'
+
+type Sort = 'nearest' | 'latest' | 'title' | 'company'
+
+const SORT_OPTIONS: { value: Sort; label: string }[] = [
+  { value: 'nearest', label: '마감일 빠른순' },
+  { value: 'latest', label: '마감일 늦은순' },
+  { value: 'title', label: '공고 제목순' },
+  { value: 'company', label: '회사명순' },
+]
+
+/** The API returns the nearest deadline first, and jobs that compare as equal keep that order. */
+function sortJobs(jobs: JobSummary[], sort: Sort): JobSummary[] {
+  switch (sort) {
+    case 'nearest':
+      return jobs
+    case 'latest':
+      return [...jobs].reverse()
+    case 'title':
+      return [...jobs].sort((a, b) => a.jobTitle.localeCompare(b.jobTitle, 'ko'))
+    case 'company':
+      return [...jobs].sort((a, b) => a.companyName.localeCompare(b.companyName, 'ko'))
+  }
+}
 
 export function UpcomingDeadlines({ jobs }: { jobs: JobSummary[] }) {
+  const [sort, setSort] = useState<Sort>('nearest')
+
   return (
-    <section className="flex min-w-0 flex-col gap-6">
-      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
-        <h2 className="text-base font-semibold tracking-[-0.01em]">마감 임박 공고</h2>
-        <span className="text-muted-foreground">저장해 둔 공고 중 7일 안에 마감</span>
-      </div>
-      {jobs.length === 0 ? (
-        <p className="border-t py-[17px] text-muted-foreground">7일 안에 마감되는 공고가 없습니다.</p>
-      ) : (
-        <Table className="min-w-[780px]">
-          <TableHeader>
-            <TableRow>
-              <TableHead className="w-[26%]">공고</TableHead>
-              <TableHead className="w-[18%]">회사</TableHead>
-              <TableHead className="w-[16%]">출처</TableHead>
-              <TableHead className="w-[15%]">근무 형태</TableHead>
-              <TableHead className="w-[15%]">마감일</TableHead>
-              <TableHead className="w-[10%] pr-0 text-right whitespace-nowrap">남은 기간</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {jobs.map((job) => (
-              <DeadlineRow key={job.id} job={job} />
-            ))}
-          </TableBody>
-        </Table>
-      )}
-    </section>
+    <ListCard
+      title="마감 임박 공고"
+      description={
+        jobs.length > 0 ? `저장해 둔 공고 중 7일 안에 마감되는 ${jobs.length}건` : '저장해 둔 공고 중 7일 안에 마감'
+      }
+      actions={
+        <>
+          {jobs.length > 1 && (
+            <div className="relative w-[156px]">
+              <Icon
+                path="M7 20V4M3 8l4-4 4 4M17 4v16M13 16l4 4 4-4"
+                className="pointer-events-none absolute top-2.5 left-3 text-muted-foreground"
+              />
+              <OptionSelect
+                aria-label="정렬 기준"
+                className="border-button-border pl-9 font-medium"
+                value={sort}
+                onValueChange={(value) => setSort(value as Sort)}
+                options={SORT_OPTIONS}
+                placeholder="정렬 기준"
+              />
+            </div>
+          )}
+          <Button asChild variant="outline">
+            <Link to="/jobs?status=SAVED">전체 보기</Link>
+          </Button>
+        </>
+      }
+      order={sort}
+      items={sortJobs(jobs, sort)}
+      emptyMessage="7일 안에 마감되는 공고가 없습니다."
+      renderItem={(job) => <DeadlineRow key={job.id} job={job} />}
+    />
   )
 }
 
 function DeadlineRow({ job }: { job: JobSummary }) {
-  const days = job.deadline ? daysUntil(job.deadline) : null
+  // Every job in this list has a deadline.
+  const deadline = job.deadline!
+  const days = daysUntil(deadline)
 
   return (
-    <TableRow>
-      <TableRowHead>
-        <Link to={`/jobs/${job.id}`} className="hover:underline">
+    <ListRow
+      avatar={<JobAvatar id={job.id} title={job.jobTitle} />}
+      title={
+        <Link to={`/jobs/${job.id}`} className="self-start font-medium wrap-anywhere hover:underline">
           {job.jobTitle}
         </Link>
-      </TableRowHead>
-      <TableCell className="text-muted-foreground">{job.companyName}</TableCell>
-      <TableCell className="text-muted-foreground">{job.source}</TableCell>
-      <TableCell className="text-muted-foreground">{job.workType && WORK_TYPE_LABELS[job.workType]}</TableCell>
-      <TableCell>{job.deadline && formatDateWithWeekday(job.deadline)}</TableCell>
-      <TableCell className={cn('pr-0 text-right font-medium whitespace-nowrap', days === 0 && 'text-brand')}>
-        {days !== null && (days === 0 ? '오늘' : `D-${days}`)}
-      </TableCell>
-    </TableRow>
+      }
+      details={
+        <>
+          <span className="wrap-anywhere">{job.companyName}</span>
+          <Badge>{STATUS_LABELS[job.appliedStatus]}</Badge>
+        </>
+      }
+      when={days === 0 ? <span className="text-destructive">오늘</span> : `D-${days}`}
+      date={formatDateWithWeekday(deadline)}
+    />
   )
 }
