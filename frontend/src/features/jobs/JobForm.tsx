@@ -1,10 +1,9 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
-import { Link, useBlocker, useNavigate } from 'react-router'
+import { useState, type ChangeEvent } from 'react'
+import { useNavigate } from 'react-router'
 
-import { Breadcrumb } from '@/components/Breadcrumb'
 import { DatePicker } from '@/components/DatePicker'
+import { EditForm, FormRow, FormSection } from '@/components/EditForm'
 import { Field, FieldError } from '@/components/Field'
-import { Icon, RETRY_ICON } from '@/components/Icon'
 import { JobAvatar } from '@/components/JobAvatar'
 import { MarkdownEditor } from '@/components/MarkdownEditor'
 import { OptionSelect } from '@/components/OptionSelect'
@@ -15,31 +14,17 @@ import { Textarea } from '@/components/ui/textarea'
 import { Toggle } from '@/components/ui/toggle'
 import { AddCompanyDialog } from '@/features/companies/AddCompanyDialog'
 import type { CompanySummary } from '@/features/companies/types'
-import { ApiError } from '@/lib/api'
 import { formatDateWithWeekday, formatDayDistance, formatDeadlineTime, toApiDate } from '@/lib/date'
+import { toOptions } from '@/lib/options'
+import { unsavedKey } from '@/lib/unsavedInput'
 import { useApiGet } from '@/lib/useApiGet'
-import { cn } from '@/lib/utils'
+import { useEditForm } from '@/lib/useEditForm'
 
 import { DuplicateUrlWarning } from './DuplicateUrlWarning'
-import { ErrorSummary, KeptStatus, SaveFailure, UnsavedNotice } from './JobFormNotices'
-import { formatAmount, toJobRequest, type JobFormValues } from './jobFormValues'
+import { EMPTY_JOB, formatAmount, toJobRequest, type JobFormValues } from './jobFormValues'
 import { CURRENCY_LABELS, FIELD_LABELS, SOURCES, STATUS_LABELS, WORK_TYPE_LABELS } from './labels'
-import { LeaveDialog } from './LeaveDialog'
 import { formatSalary } from './salary'
 import { APPLICATION_STATUSES, type ApplicationStatus, type Job, type JobRequest } from './types'
-import { forgetUnsavedJob, keepUnsavedJob, readUnsavedJob } from './unsavedJob'
-
-type FieldName = keyof JobFormValues
-type Texts = Partial<Record<FieldName, string>>
-
-const FIELD_NAMES = Object.keys(FIELD_LABELS) as FieldName[]
-
-/** The server checks these together, so a change to one can correct the others. */
-const SALARY_FIELDS: FieldName[] = ['salaryCurrency', 'salaryMin', 'salaryMax']
-
-/** A row that reaches the edges of the window, unlike the page around it. */
-const FULL_WIDTH_ROW =
-  'relative py-3 before:absolute before:inset-y-0 before:left-1/2 before:-z-10 before:w-screen before:-translate-x-1/2 before:border-t'
 
 const STATUS_DOTS: Record<ApplicationStatus, string> = {
   SAVED: 'bg-status-saved',
@@ -48,10 +33,6 @@ const STATUS_DOTS: Record<ApplicationStatus, string> = {
   OFFER: 'bg-success',
   REJECTED: 'bg-[#e5484d]',
   WITHDRAWN: 'bg-[#8c8c8c]',
-}
-
-function isDifferent(values: JobFormValues, others: JobFormValues): boolean {
-  return (Object.keys(values) as FieldName[]).some((name) => values[name] !== others[name])
 }
 
 interface JobFormProps {
@@ -64,49 +45,15 @@ interface JobFormProps {
 
 export function JobForm({ job, initialValues, onSave }: JobFormProps) {
   const navigate = useNavigate()
-  const [savedValues] = useState(initialValues)
-  const [values, setValues] = useState(initialValues)
-  const [errors, setErrors] = useState<Texts>({})
-  const [failure, setFailure] = useState<ApiError>()
-  const [isSaving, setIsSaving] = useState(false)
-  const form = useRef<HTMLFormElement>(null)
-
-  /** What an earlier visit could not save, until it is continued or thrown away. */
-  const [unsaved, setUnsaved] = useState(() => {
-    const found = readUnsavedJob(job?.id)
-    // The changes may have been taken back before leaving.
-    return found && isDifferent(found.values, initialValues) ? found : null
+  const form = useEditForm({
+    storageKey: unsavedKey('Job', job?.id),
+    emptyValues: EMPTY_JOB,
+    initialValues,
+    fieldLabels: FIELD_LABELS,
+    linkedFields: [['salaryCurrency', 'salaryMin', 'salaryMax']],
+    onSave: (values) => onSave(toJobRequest(values)),
   })
-  /** Set after saving failed. From then on, every change is kept in the browser. */
-  const [isKeeping, setIsKeeping] = useState(false)
-  const [keptAt, setKeptAt] = useState<string | null>(null)
-  // Before the browser paints, so that SaveFailure never says that nothing is kept when it is.
-  useLayoutEffect(() => {
-    if (isKeeping) setKeptAt(keepUnsavedJob(values, job?.id))
-  }, [isKeeping, values, job?.id])
-
-  /** Leaves the input of an earlier visit alone, unless it was continued here. */
-  function stopKeeping() {
-    if (isKeeping) forgetUnsavedJob(job?.id)
-  }
-
-  const isChanged = isDifferent(values, savedValues)
-  /** Set once the job is saved, when nothing can be lost anymore. */
-  const isDone = useRef(false)
-  const blocker = useBlocker(
-    ({ currentLocation, nextLocation }) =>
-      isChanged && !isDone.current && currentLocation.pathname !== nextLocation.pathname,
-  )
-
-  // Closing the tab or reloading does not go through the router. The browser asks with its own words.
-  useEffect(() => {
-    if (!isChanged) return
-    const warn = (event: BeforeUnloadEvent) => {
-      if (!isDone.current) event.preventDefault()
-    }
-    window.addEventListener('beforeunload', warn)
-    return () => window.removeEventListener('beforeunload', warn)
-  }, [isChanged])
+  const { values, errors, setValue } = form
 
   const companies = useApiGet<CompanySummary[]>('/api/companies')
   const [addedCompanies, setAddedCompanies] = useState<CompanySummary[]>([])
@@ -117,19 +64,7 @@ export function JobForm({ job, initialValues, onSave }: JobFormProps) {
   ]
   const company = allCompanies.find(({ id }) => String(id) === values.companyId)
 
-  const focusFirstError = () => {
-    const control = form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')
-    control?.focus()
-    return control !== null && control !== undefined
-  }
-
-  // Runs after a failed save, because `errors` also changes when an error is cleared by typing.
-  const [failedSaves, setFailedSaves] = useState(0)
-  useEffect(() => {
-    if (failedSaves > 0) focusFirstError()
-  }, [failedSaves])
-
-  const hints: Texts = {
+  const { field, control, pickerControl } = form.bind({
     companyId: company && describeOtherJobs(company, job),
     appliedDate: values.appliedDate
       ? describeDay(values.appliedDate)
@@ -141,40 +76,11 @@ export function JobForm({ job, initialValues, onSave }: JobFormProps) {
       : '시간을 모르면 23:59로 두세요.',
     salaryMin:
       errors.salaryCurrency || errors.salaryMax ? undefined : describeSalary(values, job?.salaryRange ?? null),
-  }
-
-  function setValue(name: FieldName, value: string) {
-    setValues((current) => ({ ...current, [name]: value }))
-    const corrected = SALARY_FIELDS.includes(name) ? SALARY_FIELDS : [name]
-    setErrors((current) => ({ ...current, ...Object.fromEntries(corrected.map((field) => [field, undefined])) }))
-  }
+  })
 
   function selectStatus(status: ApplicationStatus) {
     setValue('appliedStatus', status)
     if (status === 'APPLIED' && !values.appliedDate) setValue('appliedDate', toApiDate(new Date()))
-  }
-
-  /** The props of the Field around a control. */
-  function field(name: FieldName) {
-    return { id: name, error: errors[name], hint: hints[name] }
-  }
-
-  /** The props every control shares. */
-  function shared(name: FieldName) {
-    return {
-      id: name,
-      value: values[name],
-      'aria-invalid': errors[name] ? true : undefined,
-      'aria-describedby': errors[name] ? `${name}-error` : hints[name] ? `${name}-hint` : undefined,
-    }
-  }
-
-  function control(name: FieldName) {
-    return {
-      ...shared(name),
-      name,
-      onChange: (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setValue(name, event.target.value),
-    }
   }
 
   function amountControl(name: 'salaryMin' | 'salaryMax') {
@@ -186,99 +92,21 @@ export function JobForm({ job, initialValues, onSave }: JobFormProps) {
     }
   }
 
-  /** For the controls that are not native. */
-  function pickerControl(name: FieldName) {
-    return { ...shared(name), onValueChange: (value: string) => setValue(name, value) }
-  }
-
-  /** Returns the saved job, or nothing when saving failed and the form shows why. */
-  async function save(): Promise<Job | undefined> {
-    if (isSaving) return
-    setIsSaving(true)
-    setErrors({})
-    setFailure(undefined)
-    try {
-      const saved = await onSave(toJobRequest(values))
-      isDone.current = true
-      stopKeeping()
-      return saved
-    } catch (error) {
-      setIsSaving(false)
-      if (!(error instanceof ApiError)) throw error
-      setErrors(error.errors)
-      if (!FIELD_NAMES.some((name) => error.errors[name])) {
-        // The input was not the reason, so it is worth keeping.
-        setFailure(error)
-        setUnsaved(null)
-        setIsKeeping(true)
-      }
-      setFailedSaves((count) => count + 1)
-    }
-  }
-
-  async function handleSubmit(event: FormEvent) {
-    event.preventDefault()
-    const saved = await save()
-    // Replaces the form, so that going back does not open it again.
-    if (saved) await navigate(`/jobs/${saved.id}`, { replace: true })
-  }
-
-  async function saveAndLeave() {
-    if (await save()) blocker.proceed?.()
-    else blocker.reset?.()
-  }
-
-  const title = job ? '공고 수정' : '신규 공고'
-  const cancelTo = job ? `/jobs/${job.id}` : '/jobs'
-
   return (
-    <form
-      ref={form}
-      noValidate
-      onSubmit={handleSubmit}
-      // Keeps a control that gets the focus from ending up behind the save bar.
-      className="flex flex-col gap-4 [&_:is(input,textarea,button)]:scroll-mb-32"
+    <EditForm
+      form={form}
+      noun="공고"
+      name={[company?.companyName, values.jobTitle.trim()].filter(Boolean).join(' ')}
+      links={[{ to: '/jobs', label: '모든 공고' }, ...(job ? [{ to: `/jobs/${job.id}`, label: job.jobTitle }] : [])]}
+      title={job ? '공고 수정' : '신규 공고'}
+      isNew={!job}
+      submitLabel={job ? '변경 저장' : '공고 저장'}
+      cancelTo={job ? `/jobs/${job.id}` : '/jobs'}
+      // Replaces the form, so that going back does not open it again.
+      onSaved={(saved) => navigate(`/jobs/${saved.id}`, { replace: true })}
     >
-      <header className="flex flex-col gap-2">
-        <Breadcrumb
-          links={[
-            { to: '/jobs', label: '모든 공고' },
-            ...(job ? [{ to: `/jobs/${job.id}`, label: job.jobTitle }] : []),
-          ]}
-          current={title}
-        />
-        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-          <h1 className="text-2xl leading-9 font-semibold tracking-[-0.02em]">{title}</h1>
-          <p className="text-[13px] text-muted-foreground">
-            <span aria-hidden="true" className="text-destructive">
-              *
-            </span>{' '}
-            표시는 필수 항목입니다
-          </p>
-        </div>
-      </header>
-
-      {unsaved && (
-        <UnsavedNotice
-          unsaved={unsaved}
-          onContinue={() => {
-            setValues(unsaved.values)
-            setErrors({})
-            setIsKeeping(true)
-            setUnsaved(null)
-          }}
-          onDiscard={() => {
-            forgetUnsavedJob(job?.id)
-            setUnsaved(null)
-          }}
-        />
-      )}
-      <ErrorSummary
-        fields={FIELD_NAMES.filter((name) => errors[name]).map((name) => ({ id: name, label: FIELD_LABELS[name]! }))}
-      />
-
-      <Section title="직무" description="어떤 회사의 어떤 자리인가요?">
-        <Row>
+      <FormSection title="직무" description="어떤 회사의 어떤 자리인가요?">
+        <FormRow>
           <Field {...field('jobTitle')} label="공고 제목" required className="flex-[1_1_240px]">
             <Input {...control('jobTitle')} maxLength={255} placeholder="백엔드 개발자" aria-required="true" />
           </Field>
@@ -330,8 +158,8 @@ export function JobForm({ job, initialValues, onSave }: JobFormProps) {
               </Alert>
             )}
           </Field>
-        </Row>
-        <Row>
+        </FormRow>
+        <FormRow>
           <Field {...field('team')} label="담당 업무" optional className="flex-[1_1_240px]">
             <Input {...control('team')} maxLength={255} placeholder="결제·정산, 플랫폼 등" />
           </Field>
@@ -344,10 +172,10 @@ export function JobForm({ job, initialValues, onSave }: JobFormProps) {
           >
             <Input {...control('jobUrl')} type="url" placeholder="https://" />
           </Field>
-        </Row>
-      </Section>
+        </FormRow>
+      </FormSection>
 
-      <Section title="일정" description="지원 단계와 날짜">
+      <FormSection title="일정" description="지원 단계와 날짜">
         <div className="flex flex-col gap-2">
           <span id="appliedStatus-label" className="font-medium">
             상태
@@ -357,7 +185,8 @@ export function JobForm({ job, initialValues, onSave }: JobFormProps) {
             role="group"
             tabIndex={-1}
             aria-labelledby="appliedStatus-label"
-            className="flex flex-wrap gap-2">
+            className="flex flex-wrap gap-2"
+          >
             {APPLICATION_STATUSES.filter((status) => job || status !== 'WITHDRAWN').map((status) => (
               <Toggle
                 key={status}
@@ -373,7 +202,7 @@ export function JobForm({ job, initialValues, onSave }: JobFormProps) {
           </div>
           <FieldError id="appliedStatus" error={errors.appliedStatus} />
         </div>
-        <Row>
+        <FormRow>
           <Field {...field('appliedDate')} label="지원일" className="flex-[1_1_240px]">
             <DatePicker {...pickerControl('appliedDate')} isClearable />
           </Field>
@@ -389,16 +218,16 @@ export function JobForm({ job, initialValues, onSave }: JobFormProps) {
               />
             </div>
           </Field>
-        </Row>
-      </Section>
+        </FormRow>
+      </FormSection>
 
-      <Section title="상세 정보" description="출처와 근무 조건">
-        <Row>
+      <FormSection title="상세 정보" description="출처와 근무 조건">
+        <FormRow>
           <Field {...field('source')} label="출처" className="flex-[1_1_200px]">
             <OptionSelect
               {...pickerControl('source')}
               // Sources used to be free text, so a saved one can be missing from the list.
-              options={[...new Set([...SOURCES, savedValues.source].filter(Boolean))].map((source) => ({
+              options={[...new Set([...SOURCES, form.savedValues.source].filter(Boolean))].map((source) => ({
                 value: source,
                 label: source,
               }))}
@@ -438,8 +267,8 @@ export function JobForm({ job, initialValues, onSave }: JobFormProps) {
               <span className="text-muted-foreground">/ 년</span>
             </div>
           </Field>
-        </Row>
-        <Row>
+        </FormRow>
+        <FormRow>
           <Field {...field('location')} label="근무지" optional className="flex-[1_1_180px]">
             <Input {...control('location')} maxLength={255} placeholder="서울 성수" />
           </Field>
@@ -454,10 +283,10 @@ export function JobForm({ job, initialValues, onSave }: JobFormProps) {
           <Field {...field('resumeVersion')} label="이력서 버전" optional className="flex-[1_1_180px]">
             <Input {...control('resumeVersion')} maxLength={255} placeholder="보낸 이력서 이름" />
           </Field>
-        </Row>
-      </Section>
+        </FormRow>
+      </FormSection>
 
-      <Section title="내용" description="공고가 내려가도 남도록 전문을 저장하세요.">
+      <FormSection title="내용" description="공고가 내려가도 남도록 전문을 저장하세요.">
         <Field {...field('jobDescription')} label="공고 내용">
           <MarkdownEditor
             {...pickerControl('jobDescription')}
@@ -471,62 +300,9 @@ export function JobForm({ job, initialValues, onSave }: JobFormProps) {
             {values.coverLetter.length.toLocaleString('en-US')}자
           </span>
         </Field>
-      </Section>
+      </FormSection>
 
-      <div className="sticky bottom-0 z-20 -mb-10">
-        {failure && (
-          <div className={cn(FULL_WIDTH_ROW, 'before:border-[#ffc9c9] before:bg-[#fef2f2]')}>
-            <SaveFailure error={failure} isKept={keptAt !== null} />
-          </div>
-        )}
-        <div
-          className={cn(
-            FULL_WIDTH_ROW,
-            'flex flex-wrap items-center justify-between gap-x-4 gap-y-2 before:bg-background',
-            failure ? 'before:border-[#ffc9c9]' : 'before:border-border',
-          )}
-        >
-          <p role="status" className="flex min-w-0 items-center gap-2 text-[13px] text-muted-foreground">
-            {keptAt ? (
-              <KeptStatus keptAt={keptAt} />
-            ) : isChanged ? (
-              '저장하지 않은 변경이 있습니다'
-            ) : (
-              job && (
-                <>
-                  <Icon path="M5 12.5l4.5 4.5L19 7.5" className="size-3.5" strokeWidth="2.5" />
-                  모든 변경이 저장되어 있습니다
-                </>
-              )
-            )}
-          </p>
-          <div className="flex gap-2">
-            <Button asChild variant="outline">
-              <Link to={cancelTo}>취소</Link>
-            </Button>
-            <Button type="submit" disabled={isSaving}>
-              {failure && <Icon path={RETRY_ICON} />}
-              {failure ? '다시 저장' : job ? '변경 저장' : '공고 저장'}
-            </Button>
-          </div>
-        </div>
-      </div>
-
-      <LeaveDialog
-        isOpen={blocker.state === 'blocked'}
-        jobName={[company?.companyName, values.jobTitle.trim()].filter(Boolean).join(' ')}
-        isSaving={isSaving}
-        onStay={() => blocker.reset?.()}
-        onDiscard={() => {
-          stopKeeping()
-          blocker.proceed?.()
-        }}
-        onSave={saveAndLeave}
-        onClosed={(event) => {
-          if (focusFirstError()) event.preventDefault()
-        }}
-      />
-    </form>
+    </EditForm>
   )
 }
 
@@ -548,24 +324,4 @@ function describeSalary(values: JobFormValues, salaryRange: string | null): stri
   return salaryRange
     ? `이전에 입력한 연봉: ${salaryRange}. 금액을 입력하면 이 내용 대신 표시됩니다.`
     : '공고에 없으면 비워 두세요.'
-}
-
-function toOptions(labels: Record<string, string>) {
-  return Object.entries(labels).map(([value, label]) => ({ value, label }))
-}
-
-function Section({ title, description, children }: { title: string; description: string; children: ReactNode }) {
-  return (
-    <section className="flex flex-wrap gap-x-8 gap-y-5 rounded-xl border bg-card p-6 shadow-xs">
-      <div className="flex flex-[1_1_160px] flex-col gap-1">
-        <h2 className="text-base font-semibold">{title}</h2>
-        <p className="text-[13px] text-pretty text-muted-foreground">{description}</p>
-      </div>
-      <div className="flex min-w-0 flex-[5_1_420px] flex-col gap-5">{children}</div>
-    </section>
-  )
-}
-
-function Row({ children }: { children: ReactNode }) {
-  return <div className="flex flex-wrap gap-5">{children}</div>
 }

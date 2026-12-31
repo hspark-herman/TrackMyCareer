@@ -24,7 +24,7 @@ public class BackupRepository {
 	/**
 	 * Everything a backup holds, with parent tables first. Secrets such as API keys must stay out of it.
 	 */
-	public static final List<String> TABLES = List.of("company", "jobs", "interviews", "notes");
+	public static final List<String> TABLES = List.of("company", "jobs", "interviews", "interviewers", "notes");
 
 	private static final String HISTORY_TABLE = "flyway_schema_history";
 

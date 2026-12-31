@@ -253,20 +253,20 @@ INTERVIEWS (one job can have many interviews):
 - id
 - job_id
 - interview_at (local date and time)
-- title (existing interviews take their old `type` text, or "면접") (new)
-- type (one of the six types; empty only for interviews from before this change) (new: was free text)
-- stage, stage_total (optional; the form offers 1 to 4 of 4) (new)
-- duration_minutes (existing interviews are set to 60) (new)
-- time_zone (new)
-- format (video, phone, on-site) (new)
-- place (meeting link, phone number, or address, optional) (new)
-- prep_note, review (optional; they replace `summary`, which becomes the review of past interviews and the prep note of upcoming ones) (new)
-- result (passed, failed; empty means waiting) and result_date (optional) (new)
+- title (existing interviews take their old `type` text, or "면접")
+- type (one of the six types; empty only for interviews from before this change)
+- stage, stage_total (optional; the form offers 1 to 4 of 4)
+- duration_minutes (existing interviews are set to 60)
+- time_zone
+- format (video, phone, on-site)
+- place (meeting link, phone number, or address, optional)
+- prep_note, review (optional; they replace `summary`, which becomes the review of past interviews and the prep note of upcoming ones)
+- result (passed, failed; empty means waiting) and result_date (optional)
 - remind_24h, remind_1h, remind_10m (new)
 - calendar_event_id (only when added to Google Calendar) (new)
-- created_at, updated_at (existing interviews are set to the day of the migration) (new)
+- created_at, updated_at (existing interviews are set to the day of the migration)
 
-INTERVIEWERS (one interview can have many) (new):
+INTERVIEWERS (one interview can have many):
 - id
 - interview_id
 - name
@@ -300,7 +300,7 @@ Done: interview date and time, `summary`, `industry`, `archived_at`, the dashboa
 1. Done: backup and restore, and the Settings page with only that part
 2. Done: the database fields for jobs and companies, the All jobs page, and the job form, without drafts, filters, and AI. The database fields for interviews come with step 4
 3. Done: loading, empty, and error states, as shared components that the later pages reuse
-4. New database fields for interviews, then the Interviews page and the interview form, with results
+4. In progress: the Interviews page. Done: the database fields for interviews, except reminders (8) and the calendar event (11), and the interview form with results
 5. Companies, company detail, and Notes pages
 6. Drafts of jobs and interviews
 7. Extra filters, column choice, and CSV export

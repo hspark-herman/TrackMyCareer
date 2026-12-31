@@ -84,8 +84,9 @@ class BackupRestoreTests {
 				VALUES (3, 2, '백엔드 개발자', 'APPLIED', '2026-12-01', NULL, '2026-11-30 21:10:00.123456+09', NULL),
 					(50, 2, '보관한 공고', 'SAVED', NULL, '2026-12-31', '2026-11-01 00:00+09', '2026-12-24 08:00+09')""")
 				.update();
-		jdbc.sql("INSERT INTO interviews (id, job_id, interview_at, type) VALUES (60, 3, '2027-01-05 14:00', '기술')")
+		jdbc.sql("INSERT INTO interviews (id, job_id, interview_at, title) VALUES (60, 3, '2027-01-05 14:00', '기술 면접')")
 				.update();
+		jdbc.sql("INSERT INTO interviewers (id, interview_id, name) VALUES (80, 60, '김서연')").update();
 		jdbc.sql("INSERT INTO notes (id, job_id, note) VALUES (70, 3, '메모'), (71, 50, '😀')").update();
 	}
 
@@ -178,6 +179,22 @@ class BackupRestoreTests {
 				.single()).isTrue();
 		assertThat(jdbc.sql("SELECT created_at > now() - interval '1 hour' FROM company WHERE id = 4")
 				.query(Boolean.class).single()).isTrue();
+	}
+
+	@Test
+	void upgradesTheInterviewsOfVersionThree() throws IOException {
+		restoreService.restore(
+				jsonMapper.readValue(new ClassPathResource("backup/v3.json").getInputStream(), BackupFile.class));
+
+		Map<String, List<Map<String, Object>>> tables = backupService.createBackup().tables();
+		assertThat(tables.get("interviewers")).isEmpty();
+		assertThat(tables.get("interviews")).extracting((row) -> row.get("title")).containsExactly("전화 면접", "면접", "면접");
+		assertThat(tables.get("interviews")).allSatisfy((row) -> assertThat(row).containsEntry("type", null)
+				.containsEntry("format", null).containsEntry("duration_minutes", 60)
+				.containsEntry("time_zone", "Asia/Seoul").containsEntry("result", null).doesNotContainKey("summary"));
+		// What was written about an interview is a review once it is over, and preparation before.
+		assertThat(tables.get("interviews").get(0)).containsEntry("review", "30분 통화").containsEntry("prep_note", null);
+		assertThat(tables.get("interviews").get(1)).containsEntry("review", null).containsEntry("prep_note", "복습할 것");
 	}
 
 	@Test

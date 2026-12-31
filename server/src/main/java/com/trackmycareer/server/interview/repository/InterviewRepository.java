@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface InterviewRepository extends JpaRepository<Interview, Long> {
 
+	@EntityGraph(attributePaths = "interviewers")
 	List<Interview> findAllByJobIdOrderByInterviewAtAscIdAsc(Long jobId);
 
 	/**
@@ -17,4 +18,11 @@ public interface InterviewRepository extends JpaRepository<Interview, Long> {
 	@EntityGraph(attributePaths = { "job", "job.company" })
 	List<Interview> findAllByInterviewAtGreaterThanEqualAndJobArchivedAtIsNullOrderByInterviewAtAscIdAsc(
 			LocalDateTime from);
+
+	/**
+	 * Finds the interviews that start inside a period, earliest first, leaving out those of archived jobs.
+	 */
+	@EntityGraph(attributePaths = { "job", "job.company" })
+	List<Interview> findAllByInterviewAtAfterAndInterviewAtBeforeAndJobArchivedAtIsNullOrderByInterviewAtAscIdAsc(
+			LocalDateTime after, LocalDateTime before);
 }

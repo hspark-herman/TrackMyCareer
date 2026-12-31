@@ -1,17 +1,21 @@
 package com.trackmycareer.server.interview.controller;
 
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 
 import com.trackmycareer.server.common.ResourceNotFoundException;
-import com.trackmycareer.server.interview.dto.InterviewCreateRequest;
+import com.trackmycareer.server.interview.domain.InterviewFormat;
+import com.trackmycareer.server.interview.domain.InterviewType;
+import com.trackmycareer.server.interview.dto.InterviewOverlapRequest;
+import com.trackmycareer.server.interview.dto.InterviewOverlapsResponse;
+import com.trackmycareer.server.interview.dto.InterviewRequest;
 import com.trackmycareer.server.interview.dto.InterviewResponse;
-import com.trackmycareer.server.interview.dto.InterviewUpdateRequest;
+import com.trackmycareer.server.interview.dto.InterviewerDto;
 import com.trackmycareer.server.interview.service.InterviewService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.HttpStatus;
@@ -29,11 +33,26 @@ import static org.mockito.Mockito.verifyNoInteractions;
 @WebMvcTest(InterviewController.class)
 class InterviewControllerTests {
 
-	private static final InterviewResponse RESPONSE = new InterviewResponse(5L, 1L, LocalDateTime.of(2027, 1, 10, 14, 0),
-			"phone", "30 minutes");
+	private static final LocalDateTime TIME = LocalDateTime.of(2027, 1, 10, 14, 0);
+
+	private static final InterviewRequest REQUEST = new InterviewRequest(1L, InterviewType.ON_SITE_FINAL, "최종 면접", 4, 4,
+			TIME, ZoneId.of("Asia/Singapore"), 60, InterviewFormat.ON_SITE, "서울 성수", null,
+			List.of(new InterviewerDto("김서연", null)), null, null, null, null);
+
+	private static final InterviewResponse RESPONSE = new InterviewResponse(5L, 1L, TIME.plusHours(1), TIME,
+			"Asia/Singapore", 60, "최종 면접", InterviewType.ON_SITE_FINAL, 4, 4, InterviewFormat.ON_SITE, "서울 성수", null, null,
+			null, null, List.of(new InterviewerDto("김서연", null)));
 
 	private static final String JSON = """
-			{"id":5,"jobId":1,"interviewAt":"2027-01-10T14:00:00","type":"phone","summary":"30 minutes"}""";
+			{"id":5,"jobId":1,"interviewAt":"2027-01-10T15:00:00","enteredAt":"2027-01-10T14:00:00",
+			"timeZone":"Asia/Singapore","durationMinutes":60,"title":"최종 면접","type":"ON_SITE_FINAL","stage":4,
+			"stageTotal":4,"format":"ON_SITE","place":"서울 성수","prepNote":null,"review":null,"result":null,
+			"resultDate":null,"interviewers":[{"name":"김서연","role":null}]}""";
+
+	private static final String BODY = """
+			{"jobId":1,"type":"ON_SITE_FINAL","title":" 최종 면접 ","stage":4,"stageTotal":4,"enteredAt":"2027-01-10T14:00",
+			"timeZone":"Asia/Singapore","durationMinutes":60,"format":"ON_SITE","place":" 서울 성수 ","prepNote":" ",
+			"interviewers":[{"name":" 김서연 ","role":" "}]}""";
 
 	@Autowired
 	private MockMvcTester mvc;
@@ -70,52 +89,74 @@ class InterviewControllerTests {
 
 	@Test
 	void createsInterview() {
-		given(interviewService.create(new InterviewCreateRequest(1L, LocalDateTime.of(2027, 1, 10, 14, 0), "phone",
-				"30 minutes")))
-				.willReturn(RESPONSE);
+		given(interviewService.create(REQUEST)).willReturn(RESPONSE);
 
-		MvcTestResult result = post("""
-				{"jobId":1,"interviewAt":"2027-01-10T14:00","type":"phone","summary":" 30 minutes "}""");
+		MvcTestResult result = post(BODY);
 
 		assertThat(result).hasStatus(HttpStatus.CREATED).hasHeader("Location", "http://localhost/api/interviews/5");
 		assertThat(result).bodyJson().isStrictlyEqualTo(JSON);
 	}
 
+	@Test
+	void updatesInterview() {
+		given(interviewService.update(5L, REQUEST)).willReturn(RESPONSE);
+
+		assertThat(put(BODY)).hasStatusOk().bodyJson().isStrictlyEqualTo(JSON);
+	}
+
+	@Test
+	void saysEverythingThatIsMissing() {
+		MvcTestResult result = post("{}");
+
+		assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
+		assertThat(result).bodyJson().extractingPath("$.errors").asMap().containsOnlyKeys("jobId", "type", "title",
+				"enteredAt", "timeZone", "durationMinutes", "format");
+		verifyNoInteractions(interviewService);
+	}
+
 	@ParameterizedTest
 	@CsvSource(delimiter = '|', quoteCharacter = '`', textBlock = """
-			jobId       | {"interviewAt":"2027-01-10T14:00"}
-			interviewAt | {"jobId":1}
+			title                | "title":" 최종 면접 " | "title":" "
+			type                 | "type":"ON_SITE_FINAL" | "type":"phone"
+			enteredAt            | "2027-01-10T14:00" | "2027-01-10"
+			timeZone             | "Asia/Singapore" | "Asia/Nowhere"
+			durationMinutes      | "durationMinutes":60 | "durationMinutes":0
+			durationMinutes      | "durationMinutes":60 | "durationMinutes":1441
+			stage                | "stage":4, | "stage":5,
+			stage                | "stage":4, | "stage":0,
+			stage                | "stage":4, | ``
+			interviewers[0].name | " 김서연 " | " "
 			""")
-	void rejectsInvalidCreate(String field, String body) {
+	void rejectsInvalidValues(String field, String valid, String invalid) {
+		String body = BODY.replace(valid, invalid);
+		assertThat(body).isNotEqualTo(BODY);
+
 		assertInvalid(post(body), field);
+		assertInvalid(put(body), field);
 	}
 
 	@Test
-	void updatesInterviewWithoutChangingItsJob() {
-		given(interviewService.update(5L, new InterviewUpdateRequest(LocalDateTime.of(2027, 1, 11, 9, 30), null, null)))
-				.willReturn(RESPONSE);
-
-		assertThat(put("""
-				{"jobId":99,"interviewAt":"2027-01-11T09:30","summary":" "}""")).hasStatusOk().bodyJson().isStrictlyEqualTo(JSON);
+	void limitsTheTitleTo255Characters() {
+		assertInvalid(post(BODY.replace("최종 면접", "a".repeat(256))), "title");
 	}
 
 	@Test
-	void rejectsInvalidUpdate() {
-		assertInvalid(put("{}"), "interviewAt");
+	void findsOverlaps() {
+		given(interviewService.findOverlaps(new InterviewOverlapRequest(TIME, ZoneId.of("Asia/Singapore"), 30, 7L)))
+				.willReturn(new InterviewOverlapsResponse(TIME.plusHours(1), List
+						.of(new InterviewOverlapsResponse.Overlap(6L, "도담페이", "기술 면접", TIME.plusHours(1), 60))));
+
+		assertThat(mvc.get().uri(
+				"/api/interviews/overlaps?enteredAt=2027-01-10T14:00&timeZone=Asia/Singapore&durationMinutes=30&excludeId=7"))
+				.hasStatusOk().bodyJson().isStrictlyEqualTo("""
+						{"interviewAt":"2027-01-10T15:00:00","overlaps":[{"id":6,"companyName":"도담페이","title":"기술 면접",
+						"interviewAt":"2027-01-10T15:00:00","durationMinutes":60}]}""");
 	}
 
 	@Test
-	void limitsTypeTo100Characters() {
-		String body = "{\"jobId\":1,\"interviewAt\":\"2027-01-10T14:00\",\"type\":\"" + "a".repeat(101) + "\"}";
-
-		assertInvalid(post(body), "type");
-		assertInvalid(put(body), "type");
-	}
-
-	@ParameterizedTest
-	@ValueSource(strings = { "10/01/2027", "2027-01-10" })
-	void rejectsMalformedDateAndDateWithoutTime(String value) {
-		assertInvalid(post("{\"jobId\":1,\"interviewAt\":\"" + value + "\"}"), "interviewAt");
+	void needsATimeToFindOverlaps() {
+		assertInvalid(mvc.get().uri("/api/interviews/overlaps?timeZone=Asia/Seoul&durationMinutes=30").exchange(),
+				"enteredAt");
 	}
 
 	@Test
@@ -133,7 +174,7 @@ class InterviewControllerTests {
 
 	private void assertInvalid(MvcTestResult result, String field) {
 		assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
-		assertThat(result).bodyJson().extractingPath("$.errors." + field).asString().isNotBlank();
+		assertThat(result).bodyJson().extractingPath("$.errors").asMap().extractingByKey(field).asString().isNotBlank();
 		verifyNoInteractions(interviewService);
 	}
 

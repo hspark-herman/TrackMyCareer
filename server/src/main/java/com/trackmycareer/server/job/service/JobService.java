@@ -5,10 +5,8 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.EnumMap;
-import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 import com.trackmycareer.server.common.PageResponse;
 import com.trackmycareer.server.common.ResourceNotFoundException;
@@ -19,6 +17,7 @@ import com.trackmycareer.server.job.domain.ApplicationStatus;
 import com.trackmycareer.server.job.domain.Job;
 import com.trackmycareer.server.job.dto.DuplicateJobResponse;
 import com.trackmycareer.server.job.dto.JobArchiveRequest;
+import com.trackmycareer.server.job.dto.JobOptionResponse;
 import com.trackmycareer.server.job.dto.JobRequest;
 import com.trackmycareer.server.job.dto.JobResponse;
 import com.trackmycareer.server.job.dto.JobSearchRequest;
@@ -38,12 +37,6 @@ import org.springframework.transaction.annotation.Transactional;
 public class JobService {
 
 	private static final int UPCOMING_DAYS = 7;
-
-	/**
-	 * What a company can answer to an application.
-	 */
-	private static final Set<ApplicationStatus> ANSWERS = EnumSet.of(ApplicationStatus.INTERVIEWING,
-			ApplicationStatus.OFFER, ApplicationStatus.REJECTED);
 
 	private final JobRepository jobRepository;
 
@@ -78,6 +71,16 @@ public class JobService {
 		return jobRepository.findAllByJobUrlOrderByIdAsc(url.strip()).stream()
 				.map((job) -> new DuplicateJobResponse(job.getId(), job.getJobTitle(),
 						job.getCompany().getCompanyName(), job.getAppliedStatus()))
+				.toList();
+	}
+
+	/**
+	 * Lists the jobs that are not archived, for choosing one.
+	 */
+	public List<JobOptionResponse> findOptions() {
+		return jobRepository.findAllByArchivedAtIsNullOrderByCompanyCompanyNameAscJobTitleAscIdAsc().stream()
+				.map((job) -> new JobOptionResponse(job.getId(), job.getJobTitle(), job.getCompany().getCompanyName(),
+						job.getAppliedStatus()))
 				.toList();
 	}
 
@@ -142,12 +145,8 @@ public class JobService {
 		job.setJobDescription(request.jobDescription());
 		job.setJobUrl(request.jobUrl());
 		ApplicationStatus status = (request.appliedStatus() != null) ? request.appliedStatus() : ApplicationStatus.SAVED;
-		if (job.getAppliedStatus() == ApplicationStatus.APPLIED && ANSWERS.contains(status)
-				&& job.getFirstResponseDate() == null) {
-			job.setFirstResponseDate(LocalDate.now());
-		}
 		boolean becomesApplied = status == ApplicationStatus.APPLIED && job.getAppliedStatus() != status;
-		job.setAppliedStatus(status);
+		job.changeStatus(status, LocalDate.now());
 		// Without a date, the job would be missing from the total of applied jobs.
 		job.setAppliedDate((request.appliedDate() == null && becomesApplied) ? LocalDate.now() : request.appliedDate());
 		job.setDeadline(request.deadline());

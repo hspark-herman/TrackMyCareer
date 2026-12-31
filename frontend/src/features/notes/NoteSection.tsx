@@ -39,7 +39,7 @@ export function NoteSection({ jobId, jobName, notes }: NoteSectionProps) {
           ),
         }
       }}
-      renderForm={(note, onSaved) => <NoteForm jobId={jobId} note={note} onSaved={onSaved} />}
+      form={{ render: (note, onSaved) => <NoteForm jobId={jobId} note={note} onSaved={onSaved} /> }}
     />
   )
 }

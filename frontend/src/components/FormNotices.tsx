@@ -1,10 +1,10 @@
-import { Icon, WARNING_ICON } from '@/components/Icon'
-import { Button } from '@/components/ui/button'
 import type { ApiError } from '@/lib/api'
 import { formatTimestampWithTime } from '@/lib/date'
+import { withObject } from '@/lib/korean'
 import { useNow } from '@/lib/useNow'
 
-import type { UnsavedJob } from './unsavedJob'
+import { Icon, WARNING_ICON } from './Icon'
+import { Button } from './ui/button'
 
 interface ErrorSummaryProps {
   /** The fields to correct, in the order of the form. */
@@ -44,21 +44,21 @@ export function ErrorSummary({ fields }: ErrorSummaryProps) {
 }
 
 /** Offers the input of an earlier visit, when saving had failed. */
-export function UnsavedNotice({ unsaved, onContinue, onDiscard }: { unsaved: UnsavedJob; onContinue: () => void; onDiscard: () => void }) {
+export function UnsavedNotice(props: { keptAt: string; onContinue: () => void; onDiscard: () => void }) {
   return (
     <section
       aria-label="저장하지 못한 내용이 있습니다"
       className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-muted px-6 py-3"
     >
       <p className="min-w-0 flex-[1_1_320px]">
-        <strong className="font-semibold">저장하지 못한 내용이 있습니다.</strong> {formatTimestampWithTime(unsaved.keptAt)}에 이
+        <strong className="font-semibold">저장하지 못한 내용이 있습니다.</strong> {formatTimestampWithTime(props.keptAt)}에 이
         브라우저에 보관했습니다.
       </p>
       <div className="flex gap-2">
-        <Button type="button" variant="outline" size="sm" onClick={onDiscard}>
+        <Button type="button" variant="outline" size="sm" onClick={props.onDiscard}>
           버리기
         </Button>
-        <Button type="button" size="sm" onClick={onContinue}>
+        <Button type="button" size="sm" onClick={props.onContinue}>
           이어서 작성
         </Button>
       </div>
@@ -66,8 +66,8 @@ export function UnsavedNotice({ unsaved, onContinue, onDiscard }: { unsaved: Uns
   )
 }
 
-/** Says why the job was not saved, and what happens to the input. */
-export function SaveFailure({ error, isKept }: { error: ApiError; isKept: boolean }) {
+/** Says why nothing was saved, and what happens to the input. */
+export function SaveFailure({ noun, error, isKept }: { noun: string; error: ApiError; isKept: boolean }) {
   const kept = error.isUnreachable
     ? '입력한 내용은 이 브라우저에 보관했으니, 서버를 켠 뒤 다시 저장하세요.'
     : '입력한 내용은 이 브라우저에 보관했습니다.'
@@ -76,7 +76,7 @@ export function SaveFailure({ error, isKept }: { error: ApiError; isKept: boolea
     <div role="alert" className="flex gap-3">
       <Icon path={WARNING_ICON} className="mt-0.5 size-4.5 text-destructive" />
       <p className="min-w-0 wrap-anywhere">
-        <strong className="font-semibold">공고를 저장하지 못했습니다.</strong>{' '}
+        <strong className="font-semibold">{withObject(noun)} 저장하지 못했습니다.</strong>{' '}
         {error.isUnreachable ? '서버에 연결할 수 없습니다.' : error.message}{' '}
         {isKept ? kept : '이 창을 닫으면 입력한 내용이 사라집니다.'}
       </p>

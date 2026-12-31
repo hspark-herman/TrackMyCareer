@@ -6,13 +6,15 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
-import { Button } from '@/components/ui/button'
+} from './ui/alert-dialog'
+import { Button } from './ui/button'
 
 interface LeaveDialogProps {
   isOpen: boolean
-  /** The company and title of the job, or empty when neither is filled in. */
-  jobName: string
+  /** What the form is about, such as 공고. */
+  noun: string
+  /** The name of what is being written, or empty while it has none. */
+  name: string
   isSaving: boolean
   onStay: () => void
   onDiscard: () => void
@@ -21,15 +23,15 @@ interface LeaveDialogProps {
   onClosed: (event: Event) => void
 }
 
-/** Asks what to do with unsaved changes before leaving the job form. */
-export function LeaveDialog({ isOpen, jobName, isSaving, onStay, onDiscard, onSave, onClosed }: LeaveDialogProps) {
+/** Asks what to do with unsaved changes before leaving a form. */
+export function LeaveDialog({ isOpen, noun, name, isSaving, onStay, onDiscard, onSave, onClosed }: LeaveDialogProps) {
   return (
     <AlertDialog open={isOpen} onOpenChange={(open) => !open && onStay()}>
       <AlertDialogContent onCloseAutoFocus={onClosed}>
         <AlertDialogHeader>
           <AlertDialogTitle>저장하지 않고 나갈까요?</AlertDialogTitle>
           <AlertDialogDescription>
-            <strong className="font-medium text-foreground">{jobName || '작성 중인'}</strong> 공고에 저장하지 않은 변경이
+            <strong className="font-medium text-foreground">{name || '작성 중인'}</strong> {noun}에 저장하지 않은 변경이
             있습니다. 지금 나가면 변경한 내용이 사라집니다.
           </AlertDialogDescription>
         </AlertDialogHeader>

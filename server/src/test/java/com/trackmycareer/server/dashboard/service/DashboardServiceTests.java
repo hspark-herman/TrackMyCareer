@@ -38,7 +38,7 @@ class DashboardServiceTests {
 	void combinesCountsDeadlinesAndInterviews() {
 		List<JobSummaryResponse> upcoming = List.of(job(1L), job(2L));
 		List<UpcomingInterviewResponse> interviews = List.of(
-				new UpcomingInterviewResponse(5L, LocalDateTime.now(), null, 1L, "Developer", "Acme", null));
+				new UpcomingInterviewResponse(5L, LocalDateTime.now(), "면접", 1L, "Developer", "Acme", null));
 		given(jobRepository.count()).willReturn(20L);
 		given(jobRepository.countByAppliedDateIsNotNull()).willReturn(12L);
 		given(jobRepository.countByAppliedStatusAndArchivedAtIsNull(ApplicationStatus.INTERVIEWING)).willReturn(3L);

@@ -40,7 +40,7 @@ class DashboardControllerTests {
 				"appliedStatus":"SAVED","appliedDate":null,"deadline":"2026-12-31T18:00:00","expired":false,
 				"location":null,"workType":null,"source":"LinkedIn","salaryCurrency":null,"salaryMin":null,"salaryMax":null,
 				"salaryRange":"50M","archivedAt":null}],
-				"upcomingInterviews":[{"id":5,"interviewAt":"2026-12-31T14:00:00","type":"phone","jobId":8,
+				"upcomingInterviews":[{"id":5,"interviewAt":"2026-12-31T14:00:00","title":"phone","jobId":8,
 				"jobTitle":"Engineer","companyName":"Globex","jobDescriptionStart":"Builds APIs"}]}""");
 	}
 }

@@ -17,6 +17,7 @@ import { NoteSection } from '@/features/notes/NoteSection'
 import type { Note } from '@/features/notes/types'
 import { apiDelete, apiPut, type ApiError } from '@/lib/api'
 import { daysUntil, formatDeadlineTime, formatFullDate, toApiDate } from '@/lib/date'
+import { forgetUnsaved, unsavedKey } from '@/lib/unsavedInput'
 import { useAction } from '@/lib/useAction'
 import { useApiGet } from '@/lib/useApiGet'
 
@@ -28,7 +29,6 @@ import { formatSalary } from './salary'
 import { StatusBadge } from './StatusBadge'
 import { StatusPipeline } from './StatusPipeline'
 import type { ApplicationStatus, Job, JobStatus } from './types'
-import { forgetUnsavedJob } from './unsavedJob'
 import { useJobTab } from './useJobTab'
 
 /** What a company can answer to an application. */
@@ -258,7 +258,7 @@ function JobActions({ job, interviewCount, noteCount }: { job: Job; interviewCou
         }
         path={`/api/jobs/${job.id}`}
         onDeleted={() => {
-          forgetUnsavedJob(job.id)
+          forgetUnsaved(unsavedKey('Job', job.id))
           return navigate('/jobs', { replace: true })
         }}
         restoreFocus={() => deleteButton.current?.focus()}

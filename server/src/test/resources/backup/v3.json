@@ -1,0 +1,29 @@
+{
+  "format": "track-my-career-backup",
+  "formatVersion": 1,
+  "schemaVersion": "3",
+  "createdAt": "2026-12-31T06:00:00Z",
+  "tables": {
+    "company": [
+      {
+        "id": 3, "company_name": "도담페이", "about": null, "industry": null,
+        "created_at": "2026-10-01T10:00:00+09:00", "updated_at": "2026-10-01T10:00:00+09:00"
+      }
+    ],
+    "jobs": [
+      {
+        "id": 7, "company_id": 3, "job_title": "백엔드 개발자", "job_description": null, "job_url": null,
+        "applied_status": "INTERVIEWING", "applied_date": "2026-10-02", "deadline": null, "cover_letter": null,
+        "resume_version": null, "source": null, "location": null, "work_type": null, "salary_range": null,
+        "created_at": "2026-10-01T10:00:00+09:00", "updated_at": "2026-12-01T09:00:00+09:00", "archived_at": null,
+        "team": null, "first_response_date": null, "salary_currency": null, "salary_min": null, "salary_max": null
+      }
+    ],
+    "interviews": [
+      { "id": 5, "job_id": 7, "interview_at": "2020-12-20T14:30:00", "type": "전화 면접", "summary": "30분 통화" },
+      { "id": 6, "job_id": 7, "interview_at": "2999-01-05T16:00:00", "type": null, "summary": "복습할 것" },
+      { "id": 8, "job_id": 7, "interview_at": "2020-12-21T09:00:00", "type": " ", "summary": null }
+    ],
+    "notes": []
+  }
+}

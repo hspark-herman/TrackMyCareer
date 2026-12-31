@@ -4,6 +4,8 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
+import java.util.EnumSet;
+import java.util.Set;
 
 import com.trackmycareer.server.company.domain.Company;
 import jakarta.persistence.Column;
@@ -23,6 +25,12 @@ import org.hibernate.annotations.UpdateTimestamp;
 @Entity
 @Table(name = "jobs")
 public class Job {
+
+	/**
+	 * What a company can answer to an application.
+	 */
+	private static final Set<ApplicationStatus> ANSWERS = EnumSet.of(ApplicationStatus.INTERVIEWING,
+			ApplicationStatus.OFFER, ApplicationStatus.REJECTED);
 
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -146,6 +154,16 @@ public class Job {
 
 	public void setAppliedStatus(ApplicationStatus appliedStatus) {
 		this.appliedStatus = appliedStatus;
+	}
+
+	/**
+	 * Moves the job to a status that was chosen now, and remembers the day of the first answer to the application.
+	 */
+	public void changeStatus(ApplicationStatus status, LocalDate today) {
+		if (appliedStatus == ApplicationStatus.APPLIED && ANSWERS.contains(status) && firstResponseDate == null) {
+			firstResponseDate = today;
+		}
+		appliedStatus = status;
 	}
 
 	public LocalDate getAppliedDate() {

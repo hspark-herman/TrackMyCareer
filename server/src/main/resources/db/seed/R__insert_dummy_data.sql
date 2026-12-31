@@ -70,23 +70,40 @@ new_jobs AS (
     RETURNING id, company_id, job_title
 ),
 new_interviews AS (
-    INSERT INTO interviews (job_id, interview_at, type, summary)
-    SELECT j.id, CURRENT_DATE + d.in_days + d.at::time, d.type, d.summary
+    INSERT INTO interviews (job_id, interview_at, title, type, stage, stage_total, duration_minutes, format, place,
+        prep_note, review, result, result_date)
+    SELECT j.id, CURRENT_DATE + d.in_days + d.at::time, d.title, d.type, d.stage, 4, d.minutes, d.format, d.place,
+        d.prep_note, d.review, d.result, CURRENT_DATE + d.result_in_days
     FROM (VALUES
-        ('모아페이먼츠 (더미)', '결제 서버 개발자', -8, '10:00', '전화 면접', '인사 담당자와 30분 통화. 경력과 이직 사유를 이야기함.'),
-        ('모아페이먼츠 (더미)', '결제 서버 개발자', -2, '14:00', '기술 면접', '트랜잭션과 중복 결제 방지를 주로 질문받음.'),
-        ('모아페이먼츠 (더미)', '결제 서버 개발자', 4, '16:00', '임원 면접', NULL),
-        ('누리커머스 (더미)', '주문 시스템 개발자', 0, '23:30', '기술 면접', '재고 동시성 문제를 다룰 예정.'),
-        ('라온게임즈 (더미)', '게임 서버 개발자', -5, '13:00', '코딩 테스트', NULL),
-        ('라온게임즈 (더미)', '게임 서버 개발자', 6, '11:00', NULL, NULL),
-        ('아라클라우드 (더미)', '클라우드 백엔드 개발자', 2, '15:30', '화상 면접', NULL),
-        ('다온헬스케어 (더미)', '백엔드 개발자', -24, '10:30', '기술 면접', NULL),
-        ('다온헬스케어 (더미)', '백엔드 개발자', -15, '17:00', '임원 면접', NULL),
-        ('새봄모빌리티 (더미)', '데이터 엔지니어', -18, '14:00', '기술 면접', NULL),
-        ('바름에듀 (더미)', '머신러닝 엔지니어', -16, '11:00', '기술 면접', NULL)
-    ) AS d (company_name, job_title, in_days, at, type, summary)
+        ('모아페이먼츠 (더미)', '결제 서버 개발자', -8, '10:00', '전화 면접', 'RECRUITER_CALL', 1, 30, 'PHONE', NULL, '지원 동기 1분으로 정리하기', '인사 담당자와 30분 통화. 경력과 이직 사유를 이야기함.', 'PASSED', -6),
+        ('모아페이먼츠 (더미)', '결제 서버 개발자', -2, '14:00', '기술 면접', 'TECHNICAL', 2, 60, 'VIDEO', 'https://meet.example.com/dummy-1', NULL, '트랜잭션과 중복 결제 방지를 주로 질문받음.', NULL, NULL),
+        ('모아페이먼츠 (더미)', '결제 서버 개발자', 4, '16:00', '임원 면접', 'ON_SITE_FINAL', 4, 60, 'ON_SITE', '서울 강남구 (더미) 7층', NULL, NULL, NULL, NULL),
+        ('누리커머스 (더미)', '주문 시스템 개발자', 0, '23:30', '기술 면접', 'TECHNICAL', 2, 30, 'VIDEO', 'https://meet.example.com/dummy-2', '재고 동시성 문제를 다룰 예정.', NULL, NULL, NULL),
+        ('라온게임즈 (더미)', '게임 서버 개발자', -5, '13:00', '코딩 테스트', 'TECHNICAL', 1, 120, 'VIDEO', NULL, NULL, NULL, 'PASSED', -3),
+        ('라온게임즈 (더미)', '게임 서버 개발자', 6, '11:00', '실무 면접', 'HIRING_MANAGER', 2, 60, 'VIDEO', NULL, NULL, NULL, NULL, NULL),
+        ('아라클라우드 (더미)', '클라우드 백엔드 개발자', 2, '15:30', '화상 면접 - 시스템 설계', 'SYSTEM_DESIGN', 2, 90, 'VIDEO', 'https://meet.example.com/dummy-3', NULL, NULL, NULL, NULL),
+        ('다온헬스케어 (더미)', '백엔드 개발자', -24, '10:30', '기술 면접', 'TECHNICAL', 2, 60, 'VIDEO', NULL, NULL, NULL, 'PASSED', -21),
+        ('다온헬스케어 (더미)', '백엔드 개발자', -15, '17:00', '임원 면접', 'ON_SITE_FINAL', 4, 45, 'ON_SITE', NULL, NULL, NULL, 'PASSED', -10),
+        ('새봄모빌리티 (더미)', '데이터 엔지니어', -18, '14:00', '기술 면접', 'TECHNICAL', 2, 60, 'VIDEO', NULL, NULL, NULL, 'PASSED', -14),
+        ('바름에듀 (더미)', '머신러닝 엔지니어', -16, '11:00', '기술 면접', 'TECHNICAL', 1, 60, 'VIDEO', NULL, NULL, NULL, 'FAILED', -12)
+    ) AS d (company_name, job_title, in_days, at, title, type, stage, minutes, format, place, prep_note, review, result, result_in_days)
     JOIN company c ON c.company_name = d.company_name
     JOIN new_jobs j ON j.company_id = c.id AND j.job_title = d.job_title
+    RETURNING id, job_id, title
+),
+new_interviewers AS (
+    INSERT INTO interviewers (interview_id, name, role)
+    SELECT i.id, d.name, d.role
+    FROM (VALUES
+        ('모아페이먼츠 (더미)', '전화 면접', '윤가영', '인사 담당'),
+        ('모아페이먼츠 (더미)', '임원 면접', '박도현', '임원'),
+        ('누리커머스 (더미)', '기술 면접', '김서연', '개발 리드'),
+        ('누리커머스 (더미)', '기술 면접', '장하늘', NULL),
+        ('아라클라우드 (더미)', '화상 면접 - 시스템 설계', '이준호', '팀장')
+    ) AS d (company_name, title, name, role)
+    JOIN company c ON c.company_name = d.company_name
+    JOIN new_jobs j ON j.company_id = c.id
+    JOIN new_interviews i ON i.job_id = j.id AND i.title = d.title
 )
 INSERT INTO notes (job_id, note, created_at)
 SELECT j.id, d.note, now() - make_interval(days => d.days_ago)

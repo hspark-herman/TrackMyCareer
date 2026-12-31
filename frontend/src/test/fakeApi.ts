@@ -2,11 +2,12 @@ import { http, HttpResponse } from 'msw'
 import { setupServer } from 'msw/node'
 
 import type { Company, CompanySummary } from '@/features/companies/types'
-import type { Interview } from '@/features/interviews/types'
+import type { Interview, InterviewRequest } from '@/features/interviews/types'
 import { APPLICATION_STATUSES, type Job, type JobRequest, type JobSummary } from '@/features/jobs/types'
 import type { Note } from '@/features/notes/types'
+import { parseDate } from '@/lib/date'
 
-import { day, timestamp } from './time'
+import { dateTime, day, timestamp } from './time'
 
 interface RecordedRequest {
   method: string
@@ -76,15 +77,46 @@ export function addJob(values: Partial<Job> = {}): Job {
   return job
 }
 
-export function addInterview(
-  job: Job,
-  interviewAt: string,
-  type: string | null = null,
-  summary: string | null = null,
-): Interview {
-  const interview = { id: nextId++, jobId: job.id, interviewAt, type, summary }
+export function addInterview(job: Job, interviewAt: string, values: Partial<Interview> = {}): Interview {
+  const interview: Interview = {
+    id: nextId++,
+    jobId: job.id,
+    interviewAt,
+    enteredAt: interviewAt,
+    timeZone: 'Asia/Seoul',
+    durationMinutes: 60,
+    title: '면접',
+    type: 'TECHNICAL',
+    stage: null,
+    stageTotal: null,
+    format: 'VIDEO',
+    place: null,
+    prepNote: null,
+    review: null,
+    result: null,
+    resultDate: null,
+    interviewers: [],
+    ...values,
+  }
   db.interviews.push(interview)
   return interview
+}
+
+/** Hours that a time in these zones is behind Seoul in winter. */
+const HOURS_BEHIND: Record<string, number> = { 'Asia/Seoul': 0, 'Asia/Singapore': 1, 'Europe/London': 9 }
+
+function toLocalTime(enteredAt: string, timeZone: string): string {
+  const [date, time] = enteredAt.split('T')
+  const [hours, minutes] = time.split(':').map(Number)
+  const total = hours + HOURS_BEHIND[timeZone]
+  const days = Math.round((parseDate(date).getTime() - parseDate(day(0)).getTime()) / 86_400_000)
+  return dateTime(days + Math.floor(total / 24), `${String(total % 24).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`)
+}
+
+function saveInterview(request: InterviewRequest) {
+  const { rejectJob, ...values } = request
+  if (rejectJob) db.jobs.find((job) => job.id === values.jobId)!.appliedStatus = 'REJECTED'
+  return { ...values, interviewAt: toLocalTime(values.enteredAt!, values.timeZone) } as Interview
 }
 
 export function addNote(job: Job, note: string, createdAt: string): Note {
@@ -169,11 +201,11 @@ export const server = setupServer(
       rejected: count('REJECTED'),
       deadlinesComingSoon: upcoming.length,
       upcomingDeadlines: upcoming.map(toSummary),
-      upcomingInterviews: db.interviews.flatMap(({ id, jobId, interviewAt, type }) => {
+      upcomingInterviews: db.interviews.flatMap(({ id, jobId, interviewAt, title }) => {
         const job = active.find((other) => other.id === jobId)
         if (!job || new Date(interviewAt) < new Date()) return []
         const { jobTitle, company, jobDescription } = job
-        return { id, interviewAt, type, jobId, jobTitle, companyName: company.companyName, jobDescriptionStart: jobDescription }
+        return { id, interviewAt, title, jobId, jobTitle, companyName: company.companyName, jobDescriptionStart: jobDescription }
       }).sort((a, b) => a.interviewAt.localeCompare(b.interviewAt)),
     })
   }),
@@ -218,6 +250,7 @@ export const server = setupServer(
     ])
     return HttpResponse.json({ total: jobs.length, counts: Object.fromEntries(counts), archived: matching(search, true).length })
   }),
+  http.get('/api/jobs/options', () => HttpResponse.json(matching(null).map(toSummary))),
   http.get('/api/jobs/duplicates', ({ request }) => {
     const url = new URL(request.url).searchParams.get('url')
     return HttpResponse.json(db.jobs.filter((job) => job.jobUrl === url).map(toSummary))
@@ -278,14 +311,33 @@ export const server = setupServer(
     const interviews = db.interviews.filter((interview) => interview.jobId === jobId)
     return HttpResponse.json(interviews.sort((a, b) => a.interviewAt.localeCompare(b.interviewAt)))
   }),
+  http.get('/api/interviews/overlaps', ({ request }) => {
+    const query = new URL(request.url).searchParams
+    const interviewAt = toLocalTime(query.get('enteredAt')!, query.get('timeZone')!)
+    const start = new Date(interviewAt).getTime()
+    const end = start + Number(query.get('durationMinutes')) * 60_000
+    const overlaps = db.interviews.flatMap((other) => {
+      const otherStart = new Date(other.interviewAt).getTime()
+      const job = db.jobs.find(({ id }) => id === other.jobId)!
+      const isOverlapping = otherStart < end && start < otherStart + other.durationMinutes * 60_000
+      if (!isOverlapping || String(other.id) === query.get('excludeId')) return []
+      return [{ ...other, companyName: job.company.companyName }]
+    })
+    return HttpResponse.json({ interviewAt, overlaps })
+  }),
+  http.get('/api/interviews/:id', ({ params }) => {
+    const interview = db.interviews.find(({ id }) => id === Number(params.id))
+    return interview ? HttpResponse.json(interview) : notFound()
+  }),
   http.post('/api/interviews', async ({ request }) => {
-    const interview = { id: nextId++, ...((await request.json()) as Omit<Interview, 'id'>) }
+    const interview = { ...saveInterview((await request.json()) as InterviewRequest), id: nextId++ }
     db.interviews.push(interview)
     return HttpResponse.json(interview, { status: 201 })
   }),
   http.put('/api/interviews/:id', async ({ params, request }) => {
     const interview = db.interviews.find(({ id }) => id === Number(params.id))
-    return interview ? HttpResponse.json(Object.assign(interview, await request.json())) : notFound()
+    if (!interview) return notFound()
+    return HttpResponse.json(Object.assign(interview, saveInterview((await request.json()) as InterviewRequest)))
   }),
   http.delete('/api/interviews/:id', ({ params }) => {
     db.interviews = db.interviews.filter(({ id }) => id !== Number(params.id))

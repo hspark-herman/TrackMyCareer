@@ -1,4 +1,5 @@
 import { useRef, useState, type ReactNode, type RefObject } from 'react'
+import { Link } from 'react-router'
 
 import { Card } from '@/components/Card'
 import { DeleteDialog } from '@/components/DeleteDialog'
@@ -24,6 +25,12 @@ interface RecordTexts {
   deleteDescription: ReactNode
 }
 
+type RecordForm<T> =
+  /** A form in a dialog, for a new record or for the given one. */
+  | { render: (record: T | null, onSaved: () => void) => ReactNode }
+  /** A page of its own. */
+  | { addPath: string; editPath: (record: T) => string }
+
 interface RecordSectionProps<T extends { id: number }> {
   /** What a record is called, such as 면접. */
   name: string
@@ -35,35 +42,50 @@ interface RecordSectionProps<T extends { id: number }> {
   jobName: string
   records: { data?: T[]; error?: ApiError; retry: () => void }
   describe: (record: T, index: number) => RecordTexts
-  /** Renders the form for a new record, or for the given one. */
-  renderForm: (record: T | null, onSaved: () => void) => ReactNode
+  /** Where to add and edit records. */
+  form: RecordForm<T>
+  /** Called after a record was deleted. */
+  onDeleted?: (record: T) => void
 }
 
-/** A list of a job's interviews or notes, with dialogs to add, edit, and delete them. */
+/** A list of a job's interviews or notes, with ways to add, edit, and delete them. */
 export function RecordSection<T extends { id: number }>(props: RecordSectionProps<T>) {
-  const { name, jobName, records, renderForm } = props
+  const { name, jobName, records, form } = props
   const [isAdding, setIsAdding] = useState(false)
-  const addButton = useRef<HTMLButtonElement>(null)
+  const addButton = useRef<HTMLElement>(null)
+  const addLabel = (
+    <>
+      <Icon path={PLUS_ICON} className="size-3.5" />
+      {name} 추가
+    </>
+  )
 
   return (
     <Card
       title={name}
       count={records.data?.length}
       action={
-        <Dialog open={isAdding} onOpenChange={setIsAdding}>
-          <DialogTrigger asChild>
-            <Button ref={addButton} variant="outline" size="sm" className="gap-1.5">
-              <Icon path={PLUS_ICON} className="size-3.5" />
-              {name} 추가
-            </Button>
-          </DialogTrigger>
-          <FormDialogContent title={`${name} 추가`} description={jobName}>
-            {renderForm(null, () => {
-              setIsAdding(false)
-              records.retry()
-            })}
-          </FormDialogContent>
-        </Dialog>
+        'addPath' in form ? (
+          <Button asChild variant="outline" size="sm" className="gap-1.5">
+            <Link ref={(link) => void (addButton.current = link)} to={form.addPath}>
+              {addLabel}
+            </Link>
+          </Button>
+        ) : (
+          <Dialog open={isAdding} onOpenChange={setIsAdding}>
+            <DialogTrigger asChild>
+              <Button ref={(button) => void (addButton.current = button)} variant="outline" size="sm" className="gap-1.5">
+                {addLabel}
+              </Button>
+            </DialogTrigger>
+            <FormDialogContent title={`${name} 추가`} description={jobName}>
+              {form.render(null, () => {
+                setIsAdding(false)
+                records.retry()
+              })}
+            </FormDialogContent>
+          </Dialog>
+        )
       }
     >
       {records.error && <ErrorNotice error={records.error} onRetry={records.retry} />}
@@ -96,11 +118,12 @@ function RecordRow<T extends { id: number }>({
   jobName,
   records,
   describe,
-  renderForm,
+  form,
+  onDeleted,
   record,
   index,
   addButton,
-}: RecordSectionProps<T> & { record: T; index: number; addButton: RefObject<HTMLButtonElement | null> }) {
+}: RecordSectionProps<T> & { record: T; index: number; addButton: RefObject<HTMLElement | null> }) {
   const [dialog, setDialog] = useState<'edit' | 'delete' | null>(null)
   const menuButton = useRef<HTMLButtonElement>(null)
   const isOpeningDialog = useRef(false)
@@ -141,28 +164,36 @@ function RecordRow<T extends { id: number }>({
             isOpeningDialog.current = false
           }}
         >
-          <DropdownMenuItem onSelect={() => open('edit')}>수정</DropdownMenuItem>
+          {'editPath' in form ? (
+            <DropdownMenuItem asChild>
+              <Link to={form.editPath(record)}>수정</Link>
+            </DropdownMenuItem>
+          ) : (
+            <DropdownMenuItem onSelect={() => open('edit')}>수정</DropdownMenuItem>
+          )}
           <DropdownMenuItem onSelect={() => open('delete')} className="text-destructive">
             삭제
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <Dialog open={dialog === 'edit'} onOpenChange={(isOpen) => !isOpen && setDialog(null)}>
-        <FormDialogContent
-          title={`${name} 수정`}
-          description={jobName}
-          onCloseAutoFocus={(event) => {
-            event.preventDefault()
-            restoreFocus()
-          }}
-        >
-          {renderForm(record, () => {
-            setDialog(null)
-            records.retry()
-          })}
-        </FormDialogContent>
-      </Dialog>
+      {'render' in form && (
+        <Dialog open={dialog === 'edit'} onOpenChange={(isOpen) => !isOpen && setDialog(null)}>
+          <FormDialogContent
+            title={`${name} 수정`}
+            description={jobName}
+            onCloseAutoFocus={(event) => {
+              event.preventDefault()
+              restoreFocus()
+            }}
+          >
+            {form.render(record, () => {
+              setDialog(null)
+              records.retry()
+            })}
+          </FormDialogContent>
+        </Dialog>
+      )}
       <DeleteDialog
         isOpen={dialog === 'delete'}
         onClose={() => setDialog(null)}
@@ -170,7 +201,10 @@ function RecordRow<T extends { id: number }>({
         description={deleteDescription}
         path={`${path}/${record.id}`}
         // Reloading the list removes this row together with the dialog.
-        onDeleted={records.retry}
+        onDeleted={() => {
+          onDeleted?.(record)
+          records.retry()
+        }}
         restoreFocus={restoreFocus}
       />
     </li>

@@ -1,15 +1,21 @@
 package com.trackmycareer.server.interview.service;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
 import com.trackmycareer.server.common.ResourceNotFoundException;
 import com.trackmycareer.server.interview.domain.Interview;
-import com.trackmycareer.server.interview.dto.InterviewCreateRequest;
+import com.trackmycareer.server.interview.domain.InterviewResult;
+import com.trackmycareer.server.interview.domain.Interviewer;
+import com.trackmycareer.server.interview.dto.InterviewOverlapRequest;
+import com.trackmycareer.server.interview.dto.InterviewOverlapsResponse;
+import com.trackmycareer.server.interview.dto.InterviewRequest;
 import com.trackmycareer.server.interview.dto.InterviewResponse;
-import com.trackmycareer.server.interview.dto.InterviewUpdateRequest;
+import com.trackmycareer.server.interview.dto.InterviewerDto;
 import com.trackmycareer.server.interview.dto.UpcomingInterviewResponse;
 import com.trackmycareer.server.interview.repository.InterviewRepository;
+import com.trackmycareer.server.job.domain.ApplicationStatus;
 import com.trackmycareer.server.job.domain.Job;
 import com.trackmycareer.server.job.repository.JobRepository;
 import lombok.RequiredArgsConstructor;
@@ -49,27 +55,66 @@ public class InterviewService {
 		return toResponse(getInterview(id));
 	}
 
-	@Transactional
-	public InterviewResponse create(InterviewCreateRequest request) {
-		Job job = jobRepository.findById(request.jobId()).orElseThrow(() -> jobNotFound(request.jobId()));
-		Interview interview = new Interview(job, request.interviewAt());
-		interview.setType(request.type());
-		interview.setSummary(request.summary());
-		return toResponse(interviewRepository.saveAndFlush(interview));
+	/**
+	 * Finds the interviews at the same time as a planned one. This only warns, so saving does not check it.
+	 */
+	public InterviewOverlapsResponse findOverlaps(InterviewOverlapRequest request) {
+		LocalDateTime start = Interview.toLocalTime(request.enteredAt(), request.timeZone());
+		LocalDateTime end = start.plusMinutes(request.durationMinutes());
+		List<InterviewOverlapsResponse.Overlap> overlaps = interviewRepository
+				.findAllByInterviewAtAfterAndInterviewAtBeforeAndJobArchivedAtIsNullOrderByInterviewAtAscIdAsc(
+						start.minusMinutes(InterviewRequest.MAX_DURATION), end)
+				.stream()
+				.filter((other) -> !other.getId().equals(request.excludeId()) && other.getEndsAt().isAfter(start))
+				.map((other) -> new InterviewOverlapsResponse.Overlap(other.getId(),
+						other.getJob().getCompany().getCompanyName(), other.getTitle(), other.getInterviewAt(),
+						other.getDurationMinutes()))
+				.toList();
+		return new InterviewOverlapsResponse(start, overlaps);
 	}
 
 	@Transactional
-	public InterviewResponse update(Long id, InterviewUpdateRequest request) {
+	public InterviewResponse create(InterviewRequest request) {
+		Job job = getJob(request.jobId());
+		return save(new Interview(job, request.enteredAt(), request.title()), request);
+	}
+
+	@Transactional
+	public InterviewResponse update(Long id, InterviewRequest request) {
 		Interview interview = getInterview(id);
-		interview.setInterviewAt(request.interviewAt());
-		interview.setType(request.type());
-		interview.setSummary(request.summary());
-		return toResponse(interviewRepository.saveAndFlush(interview));
+		interview.setJob(getJob(request.jobId()));
+		interview.setTitle(request.title());
+		return save(interview, request);
 	}
 
 	@Transactional
 	public void delete(Long id) {
 		interviewRepository.delete(getInterview(id));
+	}
+
+	private InterviewResponse save(Interview interview, InterviewRequest request) {
+		interview.schedule(request.enteredAt(), request.timeZone());
+		interview.setDurationMinutes(request.durationMinutes());
+		interview.setType(request.type());
+		interview.setStage(request.stage());
+		interview.setStageTotal(request.stageTotal());
+		interview.setFormat(request.format());
+		interview.setPlace(request.place());
+		interview.setPrepNote(request.prepNote());
+		interview.setReview(request.review());
+		interview.setInterviewers(
+				request.interviewers().stream().map((dto) -> new Interviewer(dto.name(), dto.role())).toList());
+		// An interview that was moved to a later day has no result yet.
+		InterviewResult result = interview.isUpcoming(LocalDateTime.now()) ? null : request.result();
+		interview.recordResult(result, request.resultDate());
+		if (result == InterviewResult.FAILED && request.rejectJob()) {
+			interview.getJob().changeStatus(ApplicationStatus.REJECTED, LocalDate.now());
+		}
+		return toResponse(interviewRepository.saveAndFlush(interview));
+	}
+
+	private Job getJob(Long id) {
+		return jobRepository.findById(id).orElseThrow(() -> jobNotFound(id));
 	}
 
 	private Interview getInterview(Long id) {
@@ -83,12 +128,16 @@ public class InterviewService {
 
 	private InterviewResponse toResponse(Interview interview) {
 		return new InterviewResponse(interview.getId(), interview.getJob().getId(), interview.getInterviewAt(),
-				interview.getType(), interview.getSummary());
+				interview.getEnteredAt(), interview.getTimeZone(), interview.getDurationMinutes(), interview.getTitle(),
+				interview.getType(), interview.getStage(), interview.getStageTotal(), interview.getFormat(),
+				interview.getPlace(), interview.getPrepNote(), interview.getReview(), interview.getResult(),
+				interview.getResultDate(), interview.getInterviewers().stream()
+						.map((interviewer) -> new InterviewerDto(interviewer.getName(), interviewer.getRole())).toList());
 	}
 
 	private UpcomingInterviewResponse toUpcoming(Interview interview) {
 		Job job = interview.getJob();
-		return new UpcomingInterviewResponse(interview.getId(), interview.getInterviewAt(), interview.getType(),
+		return new UpcomingInterviewResponse(interview.getId(), interview.getInterviewAt(), interview.getTitle(),
 				job.getId(), job.getJobTitle(), job.getCompany().getCompanyName(), startOf(job.getJobDescription()));
 	}
 
