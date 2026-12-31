@@ -11,6 +11,7 @@ import com.trackmycareer.server.common.ResourceNotFoundException;
 import com.trackmycareer.server.company.domain.Company;
 import com.trackmycareer.server.company.dto.CompanyResponse;
 import com.trackmycareer.server.company.repository.CompanyRepository;
+import com.trackmycareer.server.draft.repository.DraftRepository;
 import com.trackmycareer.server.job.domain.ApplicationStatus;
 import com.trackmycareer.server.job.domain.Job;
 import com.trackmycareer.server.job.domain.SalaryCurrency;
@@ -56,6 +57,9 @@ class JobServiceTests {
 
 	@Mock
 	private CompanyRepository companyRepository;
+
+	@Mock
+	private DraftRepository draftRepository;
 
 	@InjectMocks
 	private JobService jobService;
@@ -124,7 +128,7 @@ class JobServiceTests {
 		given(companyRepository.findById(2L)).willReturn(Optional.of(company(2L, "Acme")));
 		givenSaveReturnsArgument();
 
-		JobResponse response = jobService.create(fullRequest(2L, ApplicationStatus.APPLIED));
+		JobResponse response = jobService.create(fullRequest(2L, ApplicationStatus.APPLIED), null);
 
 		assertAllFields(response);
 		assertThat(response.company().id()).isEqualTo(2L);
@@ -136,7 +140,7 @@ class JobServiceTests {
 		givenSaveReturnsArgument();
 
 		JobResponse response = jobService.create(new JobRequest(2L, " Developer ", " ", null, "  ", null, null,
-				null, null, null, null, null, null, SalaryCurrency.USD, null, null));
+				null, null, null, null, null, null, SalaryCurrency.USD, null, null), null);
 
 		assertThat(response.jobTitle()).isEqualTo("Developer");
 		assertThat(response.team()).isNull();
@@ -152,7 +156,7 @@ class JobServiceTests {
 		given(companyRepository.findById(2L)).willReturn(Optional.empty());
 
 		assertThatExceptionOfType(ResourceNotFoundException.class)
-				.isThrownBy(() -> jobService.create(fullRequest(2L, null)))
+				.isThrownBy(() -> jobService.create(fullRequest(2L, null), null))
 				.withMessageContaining("회사(id: 2)");
 		verify(jobRepository, never()).saveAndFlush(any());
 	}
@@ -191,7 +195,7 @@ class JobServiceTests {
 				.isEqualTo(LocalDate.now());
 		// The job was applied already, so the date was removed on purpose.
 		assertThat(jobService.update(1L, requestWithoutAppliedDate(ApplicationStatus.APPLIED)).appliedDate()).isNull();
-		assertThat(jobService.create(requestWithoutAppliedDate(ApplicationStatus.APPLIED)).appliedDate())
+		assertThat(jobService.create(requestWithoutAppliedDate(ApplicationStatus.APPLIED), null).appliedDate())
 				.isEqualTo(LocalDate.now());
 	}
 

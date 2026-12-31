@@ -1,23 +1,24 @@
 import { Fragment, type ReactNode } from 'react'
 
-import { ARCHIVE_ICON, Icon } from '@/components/Icon'
+import { ARCHIVE_ICON, Icon, PEN_ICON } from '@/components/Icon'
 import { Toggle } from '@/components/ui/toggle'
 
 import { STATUS_LABELS } from './labels'
 import { APPLICATION_STATUSES, type ApplicationStatus, type JobStatusCounts } from './types'
+import type { JobListParams } from './useJobListParams'
 
-type Filter = ApplicationStatus | 'ALL' | 'ARCHIVED'
+type Filter = ApplicationStatus | 'ALL' | 'ARCHIVED' | 'DRAFTS'
+type Selection = Pick<JobListParams, 'status' | 'archived' | 'drafts'>
 
-interface StatusTabsProps {
-  status: ApplicationStatus | null
-  archived: boolean
+interface StatusTabsProps extends Selection {
   /** The numbers are left out until the counts are loaded. */
   counts?: JobStatusCounts
-  onSelect: (filter: { status: ApplicationStatus | null; archived: boolean }) => void
+  draftCount?: number
+  onSelect: (filter: Selection) => void
 }
 
-export function StatusTabs({ status, archived, counts, onSelect }: StatusTabsProps) {
-  const selected: Filter = archived ? 'ARCHIVED' : (status ?? 'ALL')
+export function StatusTabs({ status, archived, drafts, counts, draftCount, onSelect }: StatusTabsProps) {
+  const selected: Filter = drafts ? 'DRAFTS' : archived ? 'ARCHIVED' : (status ?? 'ALL')
   const tabs: { filter: Filter; label: ReactNode; count?: number }[] = [
     { filter: 'ALL', label: '전체', count: counts?.total },
     ...APPLICATION_STATUSES.map((name) => ({ filter: name, label: STATUS_LABELS[name], count: counts?.counts[name] })),
@@ -30,6 +31,16 @@ export function StatusTabs({ status, archived, counts, onSelect }: StatusTabsPro
         </>
       ),
       count: counts?.archived,
+    },
+    {
+      filter: 'DRAFTS',
+      label: (
+        <>
+          <Icon path={PEN_ICON} className="mr-0.5 size-3.5" />
+          임시 저장
+        </>
+      ),
+      count: draftCount,
     },
   ]
 
@@ -48,7 +59,11 @@ export function StatusTabs({ status, archived, counts, onSelect }: StatusTabsPro
             pressed={filter === selected}
             // Pressing the selected one again keeps it selected.
             onPressedChange={() =>
-              onSelect({ status: filter === 'ALL' || filter === 'ARCHIVED' ? null : filter, archived: filter === 'ARCHIVED' })
+              onSelect({
+                status: APPLICATION_STATUSES.find((name) => name === filter) ?? null,
+                archived: filter === 'ARCHIVED',
+                drafts: filter === 'DRAFTS',
+              })
             }
           >
             {/* The space is for screen readers. The gap is what is seen. */}

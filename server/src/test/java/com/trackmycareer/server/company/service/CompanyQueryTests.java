@@ -173,7 +173,7 @@ class CompanyQueryTests {
 	@Test
 	void takesChangingOnlyTheInterviewersAsActivity() {
 		Job job = job(ApplicationStatus.SAVED);
-		Long id = interviewService.create(interview(job, "김서연")).id();
+		Long id = interviewService.create(interview(job, "김서연"), null).id();
 		ageEverything(job);
 
 		interviewService.update(id, interview(job, "박도현"));

@@ -8,6 +8,7 @@ import {
   formatDayDistance,
   formatDaysAgo,
   formatFullDate,
+  formatPastTime,
   formatRelativeDay,
   formatTimeLeft,
   formatTimestampWithTime,
@@ -16,6 +17,14 @@ import {
 } from './date'
 
 describe('date', () => {
+  it('says when something was, with the time', () => {
+    const now = new Date(2026, 11, 30, 10)
+    const at = (...parts: [number, number, number, number, number]) => formatPastTime(new Date(...parts).toISOString(), now)
+    expect(at(2026, 11, 30, 9, 5)).toBe('오늘 09:05')
+    expect(at(2026, 11, 29, 23, 59)).toBe('어제 23:59')
+    expect(at(2026, 11, 26, 13, 5)).toBe('12월 26일 13:05')
+  })
+
   it('formats API dates without shifting the day', () => {
     expect(formatDate('2027-01-02')).toBe('1월 2일')
     expect(formatDateWithWeekday('2027-01-02')).toBe('1월 2일 (토)')

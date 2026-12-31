@@ -101,7 +101,7 @@ class InterviewControllerTests {
 
 	@Test
 	void createsInterview() {
-		given(interviewService.create(REQUEST)).willReturn(RESPONSE);
+		given(interviewService.create(REQUEST, null)).willReturn(RESPONSE);
 
 		MvcTestResult result = post(BODY);
 

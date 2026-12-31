@@ -151,7 +151,7 @@ function JobTableFrame({ archived, sort, children }: Pick<JobTableProps, 'archiv
   )
 }
 
-function Head({ className, ...props }: ComponentProps<typeof TableHead>) {
+export function Head({ className, ...props }: ComponentProps<typeof TableHead>) {
   return <TableHead className={cn('px-3 py-2.5 text-sm font-medium', className)} {...props} />
 }
 

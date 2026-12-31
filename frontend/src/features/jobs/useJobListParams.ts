@@ -5,12 +5,15 @@ import { APPLICATION_STATUSES, type ApplicationStatus } from './types'
 
 const PAGE_SIZE = 10
 
-export type JobSort = 'deadline,asc' | 'deadline,desc' | 'archivedAt,desc' | 'archivedAt,asc'
+export type JobSort = 'deadline,asc' | 'deadline,desc' | 'archivedAt,desc' | 'archivedAt,asc' | 'savedAt,desc' | 'savedAt,asc'
+
+export type JobListView = 'active' | 'archived' | 'drafts'
 
 /** The ways to sort each list. The first one is the default. */
-export const JOB_SORTS: Record<'active' | 'archived', JobSort[]> = {
+export const JOB_SORTS: Record<JobListView, JobSort[]> = {
   active: ['deadline,asc', 'deadline,desc'],
   archived: ['archivedAt,desc', 'archivedAt,asc'],
+  drafts: ['savedAt,desc', 'savedAt,asc'],
 }
 
 export interface JobListParams {
@@ -18,6 +21,8 @@ export interface JobListParams {
   status: ApplicationStatus | null
   /** Lists only archived jobs, whatever their status. */
   archived: boolean
+  /** Lists drafts instead of jobs. */
+  drafts: boolean
   sort: JobSort
   /** Starts at 1, unlike the API. */
   page: number
@@ -35,11 +40,12 @@ export function useJobListParams() {
         const next = { ...parse(current), page: 1, ...changes }
         const result = new URLSearchParams()
         if (next.search) result.set('search', next.search)
-        if (next.archived) result.set('archived', 'true')
+        if (next.drafts) result.set('drafts', 'true')
+        else if (next.archived) result.set('archived', 'true')
         else if (next.status) result.set('status', next.status)
         // A sort of the other list falls back to the default.
-        const sort = findSort(next.sort, next.archived)
-        if (sort !== findSort(null, next.archived)) result.set('sort', sort)
+        const sort = findSort(next.sort, viewOf(next))
+        if (sort !== findSort(null, viewOf(next))) result.set('sort', sort)
         if (next.page > 1) result.set('page', String(next.page))
         return result
       }, options)
@@ -52,18 +58,24 @@ export function useJobListParams() {
 
 function parse(searchParams: URLSearchParams): JobListParams {
   const page = searchParams.get('page') ?? ''
-  const archived = searchParams.get('archived') === 'true'
+  const drafts = searchParams.get('drafts') === 'true'
+  const archived = !drafts && searchParams.get('archived') === 'true'
   return {
     search: searchParams.get('search')?.trim() ?? '',
     status: APPLICATION_STATUSES.find((status) => status === searchParams.get('status')) ?? null,
     archived,
-    sort: findSort(searchParams.get('sort'), archived),
+    drafts,
+    sort: findSort(searchParams.get('sort'), viewOf({ archived, drafts })),
     page: /^[1-9]\d{0,5}$/.test(page) ? Number(page) : 1,
   }
 }
 
-function findSort(value: string | null, archived: boolean): JobSort {
-  const sorts = JOB_SORTS[archived ? 'archived' : 'active']
+export function viewOf({ archived, drafts }: Pick<JobListParams, 'archived' | 'drafts'>): JobListView {
+  return drafts ? 'drafts' : archived ? 'archived' : 'active'
+}
+
+function findSort(value: string | null, view: JobListView): JobSort {
+  const sorts = JOB_SORTS[view]
   return sorts.find((sort) => sort === value) ?? sorts[0]
 }
 

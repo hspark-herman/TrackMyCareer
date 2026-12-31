@@ -76,6 +76,7 @@ class BackupRestoreTests {
 		assumeTrue(SCHEMA.equals(currentSchema()), "These tests must not run in another schema");
 		jdbc.sql("DELETE FROM jobs").update();
 		jdbc.sql("DELETE FROM company").update();
+		jdbc.sql("DELETE FROM drafts").update();
 		jdbc.sql("""
 				INSERT INTO company (id, company_name, industry, about)
 				VALUES (2, '도담페이', '핀테크', E'"결제"\\n한 줄 더'), (40, '공고 없는 회사', NULL, NULL)""").update();
@@ -88,6 +89,10 @@ class BackupRestoreTests {
 				.update();
 		jdbc.sql("INSERT INTO interviewers (id, interview_id, name) VALUES (80, 60, '김서연')").update();
 		jdbc.sql("INSERT INTO notes (id, job_id, note) VALUES (70, 3, '메모'), (71, 50, '😀')").update();
+		jdbc.sql("""
+				INSERT INTO drafts (id, kind, content)
+				VALUES (90, 'JOB', '{"jobTitle": "따옴표 \\"와\\" 줄\\n바꿈", "interviewers": [{"name": "김"}], "rejectJob": false}')""")
+				.update();
 	}
 
 	@AfterAll
@@ -209,6 +214,25 @@ class BackupRestoreTests {
 				.query(Boolean.class).single()).isTrue();
 		assertThat(jdbc.sql("SELECT updated_at = '2026-12-31 15:00+09' FROM interviews WHERE id = 6")
 				.query(Boolean.class).single()).isTrue();
+	}
+
+	@Test
+	void removesDraftsWhenTheBackupIsOlderThanThem() throws IOException {
+		restoreService.restore(
+				jsonMapper.readValue(new ClassPathResource("backup/v4.json").getInputStream(), BackupFile.class));
+
+		assertThat(jdbc.sql("SELECT count(*) FROM drafts").query(Long.class).single()).isZero();
+	}
+
+	@Test
+	void restoresTheContentOfADraftAsJson() {
+		BackupFile backup = throughJson(backupService.createBackup());
+		jdbc.sql("DELETE FROM drafts").update();
+
+		restoreService.restore(backup);
+
+		assertThat(jdbc.sql("SELECT content ->> 'jobTitle' FROM drafts WHERE id = 90").query(String.class).single())
+				.isEqualTo("따옴표 \"와\" 줄\n바꿈");
 	}
 
 	@Test

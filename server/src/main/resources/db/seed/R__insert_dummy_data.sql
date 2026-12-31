@@ -135,3 +135,15 @@ FROM (VALUES
 ) AS d (company_name, job_title, note, days_ago)
 JOIN company c ON c.company_name = d.company_name
 JOIN new_jobs j ON j.company_id = c.id AND j.job_title = d.job_title;
+
+
+-- Drafts are what the job form holds. Fields that are left out are empty.
+INSERT INTO drafts (kind, content, created_at, updated_at)
+SELECT 'JOB', d.content || jsonb_build_object('companyId', coalesce(c.id::text, '')), now() - d.age, now() - d.age
+FROM (VALUES
+    ('라온게임즈 (더미)', '{"jobTitle": "서버 개발자 (더미 초안)", "source": "원티드", "salaryMin": "50,000,000"}'::jsonb, INTERVAL '20 minutes'),
+    ('다온헬스케어 (더미)', '{"jobTitle": "", "jobUrl": "https://example.com/dummy/draft"}'::jsonb, INTERVAL '1 day'),
+    (NULL, '{"jobTitle": "데이터 플랫폼 엔지니어 (더미 초안)", "location": "서울"}'::jsonb, INTERVAL '4 days')
+) AS d (company_name, content, age)
+LEFT JOIN company c ON c.company_name = d.company_name
+WHERE NOT EXISTS (SELECT 1 FROM drafts o WHERE o.kind = 'JOB' AND o.content @> d.content);

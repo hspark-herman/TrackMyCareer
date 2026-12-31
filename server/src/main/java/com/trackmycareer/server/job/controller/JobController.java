@@ -65,9 +65,10 @@ public class JobController {
 	}
 
 	@PostMapping
-	public ResponseEntity<JobResponse> create(@Valid @RequestBody JobRequest request) {
-		JobResponse response = jobService.create(request);
-		URI location = ServletUriComponentsBuilder.fromCurrentRequest().path("/{id}")
+	public ResponseEntity<JobResponse> create(@RequestParam(required = false) Long draftId,
+			@Valid @RequestBody JobRequest request) {
+		JobResponse response = jobService.create(request, draftId);
+		URI location = ServletUriComponentsBuilder.fromCurrentRequestUri().path("/{id}")
 				.buildAndExpand(response.id()).toUri();
 		return ResponseEntity.created(location).body(response);
 	}

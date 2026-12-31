@@ -181,12 +181,15 @@ describe('the job form', () => {
 })
 
 describe('when saving the job form fails', () => {
-  const failOnce = () => server.use(http.post('/api/jobs', () => HttpResponse.error(), { once: true }))
+  /** Nothing reaches the server, so the browser has to keep the input. */
+  const disconnect = () =>
+    server.use(...['/api/jobs', '/api/drafts'].map((path) => http.post(path, () => HttpResponse.error())))
+  const reconnect = () => server.resetHandlers()
   const keptNotice = () => screen.queryByRole('region', { name: '저장하지 못한 내용이 있습니다' })
 
   async function failToSave() {
     addCompany('도담페이')
-    failOnce()
+    disconnect()
     const user = renderApp('/jobs/new')
     await user.type(field(/^공고 제목/), '서버 개발자')
     await selectOption(user, field(/^회사/), '도담페이')
@@ -231,6 +234,7 @@ describe('when saving the job form fails', () => {
     )
     expect(screen.getByText('브라우저에 보관됨 · 방금 전')).toBeInTheDocument()
 
+    reconnect()
     await user.click(screen.getByRole('button', { name: '다시 저장' }))
     expect(await screen.findByRole('heading', { level: 1, name: '서버 개발자' })).toBeInTheDocument()
     expect(localStorage).toHaveLength(0)
@@ -242,6 +246,7 @@ describe('when saving the job form fails', () => {
     await user.type(field(/^담당 업무/), '결제')
 
     cleanup()
+    reconnect()
     renderApp('/jobs/new')
     expect(field(/^공고 제목/)).toHaveValue('')
     expect(keptNotice()).toHaveTextContent('12월 30일 (수) 10:00')
@@ -278,6 +283,7 @@ describe('when saving the job form fails', () => {
   it('leaves the kept input alone while another job is added', async () => {
     const user = await failToSave()
     cleanup()
+    reconnect()
     renderApp('/jobs/new')
     await user.type(field(/^공고 제목/), '다른 공고')
     await selectOption(user, field(/^회사/), '도담페이')
