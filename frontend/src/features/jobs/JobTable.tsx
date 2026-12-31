@@ -1,87 +1,141 @@
+import type { ComponentProps } from 'react'
 import { Link, useLocation } from 'react-router'
 
+import { Icon, UNARCHIVE_ICON } from '@/components/Icon'
+import { JobAvatar } from '@/components/JobAvatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableRowHead } from '@/components/ui/table'
 import { daysUntil, formatDate, formatTimestamp } from '@/lib/date'
 import { cn } from '@/lib/utils'
 
-import { StatusLabel } from './StatusLabel'
+import { formatSalary } from './salary'
+import { StatusBadge } from './StatusBadge'
 import type { JobSummary } from './types'
-import type { DeadlineSort } from './useJobListParams'
+import type { JobSort } from './useJobListParams'
+
+const CELL = 'px-3 py-3.5'
 
 interface JobTableProps {
   jobs: JobSummary[]
-  /** Shows when each job was archived instead of its deadline. The API sorts these, latest first. */
+  /** Shows when each job was archived, and a button to restore it, instead of its deadline. */
   archived: boolean
-  sort: DeadlineSort
-  onSortChange: (sort: DeadlineSort) => void
+  sort: JobSort
+  onUnarchive: (job: JobSummary) => void
 }
 
-export function JobTable({ jobs, archived, sort, onSortChange }: JobTableProps) {
-  const ascending = sort === 'deadline,asc'
+export function JobTable({ jobs, archived, sort, onUnarchive }: JobTableProps) {
   const { search } = useLocation()
 
   return (
-    <Table className="min-w-[720px]">
-      <TableHeader>
-        <TableRow>
-          <TableHead className="w-[28%]">공고</TableHead>
-          <TableHead className="w-[20%]">회사</TableHead>
-          <TableHead className="w-[18%]">상태</TableHead>
-          <TableHead className="w-[14%]">지원일</TableHead>
-          {archived ? (
-            <TableHead className="w-[20%]">보관일</TableHead>
-          ) : (
-            <TableHead aria-sort={ascending ? 'ascending' : 'descending'} className="w-[20%]">
-              <Button
-                variant="link"
-                size="link"
-                onClick={() => onSortChange(ascending ? 'deadline,desc' : 'deadline,asc')}
-                className="whitespace-pre text-muted-foreground hover:text-foreground hover:no-underline focus-visible:ring-inset focus-visible:ring-offset-0"
-              >
-                마감일 <span aria-hidden="true">{ascending ? '↑' : '↓'}</span>
-              </Button>
-            </TableHead>
-          )}
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {jobs.map((job) => (
-          <TableRow key={job.id}>
-            <TableRowHead>
-              <Link to={`/jobs/${job.id}`} state={{ listSearch: search }} className="hover:underline">
-                {job.jobTitle}
-              </Link>
-            </TableRowHead>
-            <TableCell className="text-muted-foreground">{job.companyName}</TableCell>
-            <TableCell>
-              <StatusLabel status={job.appliedStatus} />
-            </TableCell>
-            <TableCell className="text-muted-foreground">{job.appliedDate && formatDate(job.appliedDate)}</TableCell>
-            <TableCell>
-              {archived ? job.archivedAt && formatTimestamp(job.archivedAt) : <Deadline job={job} />}
-            </TableCell>
+    <section
+      aria-label={archived ? '보관한 공고 목록' : '공고 목록'}
+      className="min-w-0 overflow-hidden rounded-lg border shadow-xs"
+    >
+      <Table className="min-w-[1040px]">
+        <TableHeader className="bg-[#fafafa]">
+          <TableRow>
+            <Head className="w-[23%] pl-6">공고</Head>
+            <Head className="w-[12%]">회사</Head>
+            <Head className="w-[11%]">상태</Head>
+            <Head className="w-[11%]">출처</Head>
+            <Head className="w-[15%]">연봉</Head>
+            <Head className="w-[9%]">지원일</Head>
+            <SortedHead label={archived ? '보관일' : '마감일'} sort={sort} />
+            {archived ? (
+              <Head className="relative w-[10%] pr-6">
+                <span className="sr-only">작업</span>
+              </Head>
+            ) : (
+              <Head className="w-[10%] pr-6 text-right">남은 기간</Head>
+            )}
           </TableRow>
-        ))}
-      </TableBody>
-    </Table>
+        </TableHeader>
+        <TableBody>
+          {jobs.map((job) => (
+            <TableRow key={job.id} className="hover:bg-[#fafafa]">
+              <TableRowHead className={cn(CELL, 'pl-6')}>
+                <div className="flex items-center gap-3">
+                  <JobAvatar id={job.id} title={job.jobTitle} />
+                  <div className="flex min-w-0 flex-col gap-0.5 leading-5 wrap-anywhere">
+                    <Link to={`/jobs/${job.id}`} state={{ listSearch: search }} className="hover:underline">
+                      {job.jobTitle}
+                    </Link>
+                    {job.location && (
+                      <span className="text-[13px] font-normal text-muted-foreground">{job.location}</span>
+                    )}
+                  </div>
+                </div>
+              </TableRowHead>
+              <TableCell className={cn(CELL, 'wrap-anywhere')}>{job.companyName}</TableCell>
+              <TableCell className={CELL}>
+                <StatusBadge status={job.appliedStatus} inList />
+              </TableCell>
+              <TableCell className={cn(CELL, 'wrap-anywhere text-muted-foreground')}>{job.source ?? '–'}</TableCell>
+              <TableCell className={cn(CELL, 'tabular-nums')}>{formatSalary(job) ?? '–'}</TableCell>
+              <TableCell className={cn(CELL, 'text-muted-foreground')}>
+                {job.appliedDate ? formatDate(job.appliedDate) : '–'}
+              </TableCell>
+              {archived ? (
+                <>
+                  <TableCell className={cn(CELL, 'text-muted-foreground')}>
+                    {job.archivedAt && formatTimestamp(job.archivedAt)}
+                  </TableCell>
+                  <TableCell className={cn(CELL, 'pr-6 text-right')}>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="gap-1.5"
+                      aria-label={`${job.companyName} ${job.jobTitle} 보관 해제`}
+                      onClick={() => onUnarchive(job)}
+                    >
+                      <Icon path={UNARCHIVE_ICON} className="size-3.5" />
+                      보관 해제
+                    </Button>
+                  </TableCell>
+                </>
+              ) : (
+                <DeadlineCells job={job} />
+              )}
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </section>
+  )
+}
+
+function Head({ className, ...props }: ComponentProps<typeof TableHead>) {
+  return <TableHead className={cn('px-3 py-2.5 text-sm font-medium', className)} {...props} />
+}
+
+function SortedHead({ label, sort }: { label: string; sort: JobSort }) {
+  const ascending = sort.endsWith(',asc')
+
+  return (
+    <Head aria-sort={ascending ? 'ascending' : 'descending'} className="w-[9%]">
+      <span className="inline-flex items-center gap-1.5 text-foreground">
+        {label}
+        <Icon path={ascending ? 'M12 19V5M6 11l6-6 6 6' : 'M12 5v14M6 13l6 6 6-6'} className="size-3.5" />
+      </span>
+    </Head>
   )
 }
 
 /** Time left matters only for saved jobs. The others already have an application. */
-function Deadline({ job }: { job: JobSummary }) {
-  if (!job.deadline) return null
-  const days = daysUntil(job.deadline)
-  const isOpen = job.appliedStatus === 'SAVED' && !job.expired && days >= 0
+function DeadlineCells({ job }: { job: JobSummary }) {
+  const days = job.deadline ? daysUntil(job.deadline) : null
+  const isOpen = job.appliedStatus === 'SAVED' && !job.expired && days !== null && days >= 0
 
   return (
-    <div className="flex items-center justify-between gap-3">
-      <span className={cn(!isOpen && 'text-muted-foreground')}>{formatDate(job.deadline)}</span>
-      {job.expired && <Badge>만료</Badge>}
-      {isOpen && (
-        <span className={cn('font-medium', days === 0 && 'text-brand')}>{days === 0 ? '오늘' : `D-${days}`}</span>
-      )}
-    </div>
+    <>
+      <TableCell className={cn(CELL, !isOpen && 'text-muted-foreground')}>
+        {job.deadline ? formatDate(job.deadline) : '–'}
+      </TableCell>
+      <TableCell className={cn(CELL, 'pr-6 text-right')}>
+        {job.expired && <Badge>만료</Badge>}
+        {isOpen && (days === 0 ? <Badge className="bg-destructive text-white">오늘</Badge> : <Badge>D-{days}</Badge>)}
+      </TableCell>
+    </>
   )
 }

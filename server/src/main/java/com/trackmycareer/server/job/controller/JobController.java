@@ -5,6 +5,7 @@ import java.util.List;
 
 import com.trackmycareer.server.common.PageResponse;
 import com.trackmycareer.server.job.dto.DuplicateJobResponse;
+import com.trackmycareer.server.job.dto.JobArchiveRequest;
 import com.trackmycareer.server.job.dto.JobRequest;
 import com.trackmycareer.server.job.dto.JobResponse;
 import com.trackmycareer.server.job.dto.JobSearchRequest;
@@ -77,8 +78,9 @@ public class JobController {
 	}
 
 	@PutMapping("/{id}/archive")
-	public JobResponse archive(@PathVariable Long id) {
-		return jobService.archive(id);
+	public JobResponse archive(@PathVariable Long id,
+			@Valid @RequestBody(required = false) JobArchiveRequest request) {
+		return jobService.archive(id, request);
 	}
 
 	@DeleteMapping("/{id}/archive")

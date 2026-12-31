@@ -1,12 +1,18 @@
 import { render } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { createBrowserRouter, RouterProvider } from 'react-router'
 
-import App from '@/App'
+import { routes } from '@/routes'
+
+let router: ReturnType<typeof createBrowserRouter> | undefined
 
 /** Opens the whole app at a path, as a browser would. */
 export function renderApp(path: string) {
+  // The router of the previous test would still follow the address.
+  router?.dispose()
   window.history.replaceState(null, '', path)
-  render(<App />)
+  router = createBrowserRouter(routes)
+  render(<RouterProvider router={router} />)
   return userEvent.setup()
 }
 

@@ -1,4 +1,4 @@
-import { useNavigate, useParams } from 'react-router'
+import { useParams } from 'react-router'
 
 import { ErrorNotice } from '@/components/ErrorNotice'
 import { apiPut } from '@/lib/api'
@@ -10,7 +10,6 @@ import type { Job } from './types'
 
 export function EditJobPage() {
   const { id } = useParams()
-  const navigate = useNavigate()
   const { data: job, error, retry } = useApiGet<Job>(`/api/jobs/${id}`)
 
   if (error) return <ErrorNotice message={error} onRetry={retry} />
@@ -25,15 +24,9 @@ export function EditJobPage() {
   return (
     <JobForm
       key={job.id}
-      title="공고 수정"
+      job={job}
       initialValues={toFormValues(job)}
-      jobId={job.id}
-      salaryText={job.salaryRange}
-      cancelTo={`/jobs/${job.id}`}
-      onSave={async (request) => {
-        await apiPut(`/api/jobs/${job.id}`, request)
-        await navigate(`/jobs/${job.id}`, { replace: true })
-      }}
+      onSave={(request) => apiPut<Job>(`/api/jobs/${job.id}`, request)}
     />
   )
 }

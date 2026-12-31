@@ -12,6 +12,7 @@ import com.trackmycareer.server.company.dto.CompanyResponse;
 import com.trackmycareer.server.job.domain.ApplicationStatus;
 import com.trackmycareer.server.job.domain.SalaryCurrency;
 import com.trackmycareer.server.job.dto.DuplicateJobResponse;
+import com.trackmycareer.server.job.dto.JobArchiveRequest;
 import com.trackmycareer.server.job.dto.JobRequest;
 import com.trackmycareer.server.job.dto.JobResponse;
 import com.trackmycareer.server.job.dto.JobSearchRequest;
@@ -263,7 +264,7 @@ class JobControllerTests {
 
 	@Test
 	void archivesAndUnarchivesJob() {
-		given(jobService.archive(1L)).willReturn(response());
+		given(jobService.archive(1L, null)).willReturn(response());
 		given(jobService.unarchive(1L)).willReturn(response());
 
 		assertThat(mvc.put().uri("/api/jobs/1/archive")).hasStatusOk().bodyJson().extractingPath("$.id").isEqualTo(1);
@@ -273,10 +274,31 @@ class JobControllerTests {
 	}
 
 	@Test
+	void archivesWithTheGivenTime() {
+		JobArchiveRequest request = new JobArchiveRequest(Instant.parse("2026-12-01T00:00:00Z"));
+		given(jobService.archive(1L, request)).willReturn(response());
+
+		assertThat(putArchive("2026-12-01T00:00:00Z")).hasStatusOk();
+		verify(jobService).archive(1L, request);
+	}
+
+	@Test
+	void rejectsArchivingInTheFuture() {
+		assertThat(putArchive("2999-01-01T00:00:00Z")).hasStatus(HttpStatus.BAD_REQUEST).bodyJson()
+				.extractingPath("$.errors.archivedAt").isEqualTo("보관한 시각은 미래일 수 없습니다.");
+		verifyNoInteractions(jobService);
+	}
+
+	@Test
 	void returnsNotFoundWhenArchivingMissingJob() {
-		given(jobService.archive(9L)).willThrow(new ResourceNotFoundException("Job 9 was not found"));
+		given(jobService.archive(9L, null)).willThrow(new ResourceNotFoundException("Job 9 was not found"));
 
 		assertThat(mvc.put().uri("/api/jobs/9/archive")).hasStatus(HttpStatus.NOT_FOUND);
+	}
+
+	private MvcTestResult putArchive(String archivedAt) {
+		return mvc.put().uri("/api/jobs/1/archive").contentType(MediaType.APPLICATION_JSON)
+				.content("{\"archivedAt\":\"" + archivedAt + "\"}").exchange();
 	}
 
 	private MvcTestResult post(String body) {

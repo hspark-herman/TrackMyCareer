@@ -1,5 +1,6 @@
 package com.trackmycareer.server.dashboard.service;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
@@ -90,9 +91,9 @@ class DashboardQueryTests {
 
 	@Test
 	void archivedJobsCountOnlyAsJobsAndApplications() {
-		job(ApplicationStatus.REJECTED, today, null).archive();
+		job(ApplicationStatus.REJECTED, today, null).archive(Instant.now());
 		Job saved = job(ApplicationStatus.SAVED, null, today);
-		saved.archive();
+		saved.archive(Instant.now());
 		entityManager.persist(new Interview(saved, LocalDateTime.now().plusDays(1)));
 
 		DashboardResponse after = dashboardService.getDashboard();

@@ -1,5 +1,6 @@
 package com.trackmycareer.server.job.service;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
@@ -17,6 +18,7 @@ import com.trackmycareer.server.company.repository.CompanyRepository;
 import com.trackmycareer.server.job.domain.ApplicationStatus;
 import com.trackmycareer.server.job.domain.Job;
 import com.trackmycareer.server.job.dto.DuplicateJobResponse;
+import com.trackmycareer.server.job.dto.JobArchiveRequest;
 import com.trackmycareer.server.job.dto.JobRequest;
 import com.trackmycareer.server.job.dto.JobResponse;
 import com.trackmycareer.server.job.dto.JobSearchRequest;
@@ -116,9 +118,9 @@ public class JobService {
 	 * Hides the job from the main views. Nothing else about it changes.
 	 */
 	@Transactional
-	public JobResponse archive(Long id) {
+	public JobResponse archive(Long id, JobArchiveRequest request) {
 		Job job = getJob(id);
-		job.archive();
+		job.archive((request != null && request.archivedAt() != null) ? request.archivedAt() : Instant.now());
 		return toResponse(jobRepository.saveAndFlush(job));
 	}
 

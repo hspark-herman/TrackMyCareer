@@ -21,7 +21,9 @@
     "react": "^19.1.0",
     "react-day-picker": "^10.0.3",
     "react-dom": "^19.1.0",
+    "react-markdown": "^10.1.0",
     "react-router": "^7.18.8",
+    "remark-breaks": "^4.0.0",
     "tailwind-merge": "^3.7.3",
     "tailwindcss": "^4.3.5"
   },

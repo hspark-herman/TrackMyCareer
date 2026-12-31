@@ -16,6 +16,7 @@ import com.trackmycareer.server.job.domain.Job;
 import com.trackmycareer.server.job.domain.SalaryCurrency;
 import com.trackmycareer.server.job.domain.WorkType;
 import com.trackmycareer.server.job.dto.DuplicateJobResponse;
+import com.trackmycareer.server.job.dto.JobArchiveRequest;
 import com.trackmycareer.server.job.dto.JobRequest;
 import com.trackmycareer.server.job.dto.JobResponse;
 import com.trackmycareer.server.job.dto.JobSearchRequest;
@@ -267,19 +268,29 @@ class JobServiceTests {
 		given(jobRepository.findById(1L)).willReturn(Optional.of(job));
 		givenSaveReturnsArgument();
 
-		Instant first = jobService.archive(1L).archivedAt();
+		Instant first = jobService.archive(1L, null).archivedAt();
 
 		assertThat(first).isNotNull();
-		assertThat(jobService.archive(1L).archivedAt()).isEqualTo(first);
+		assertThat(jobService.archive(1L, null).archivedAt()).isEqualTo(first);
 		JobResponse restored = jobService.unarchive(1L);
 		assertThat(restored.archivedAt()).isNull();
 		assertThat(restored.appliedStatus()).isEqualTo(ApplicationStatus.REJECTED);
 	}
 
 	@Test
+	void archivesWithTheEarlierTimeToUndoRestoring() {
+		Job job = job(1L, company(2L, "Acme"));
+		given(jobRepository.findById(1L)).willReturn(Optional.of(job));
+		givenSaveReturnsArgument();
+		Instant earlier = Instant.parse("2026-12-01T00:00:00Z");
+
+		assertThat(jobService.archive(1L, new JobArchiveRequest(earlier)).archivedAt()).isEqualTo(earlier);
+	}
+
+	@Test
 	void updateKeepsJobArchived() {
 		Job job = job(1L, company(2L, "Acme"));
-		job.archive();
+		job.archive(Instant.now());
 		given(jobRepository.findById(1L)).willReturn(Optional.of(job));
 		given(companyRepository.findById(2L)).willReturn(Optional.of(company(2L, "Acme")));
 		givenSaveReturnsArgument();

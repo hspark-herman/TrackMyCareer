@@ -1,12 +1,15 @@
 import { screen, waitFor, within } from '@testing-library/react'
+import { http } from 'msw'
 import { describe, expect, it } from 'vitest'
 
-import { addCompany, addJob, requestsTo } from '@/test/fakeApi'
+import { addCompany, addJob, problem, requestsTo, server } from '@/test/fakeApi'
 import { currentUrl, renderApp } from '@/test/renderApp'
+import { selectOption } from '@/test/selectOption'
 import { dateTime, day, timestamp } from '@/test/time'
 
 const tab = (name: string | RegExp) => within(screen.getByRole('group', { name: '상태 필터' })).getByRole('button', { name })
 const rows = () => screen.getAllByRole('row').slice(1)
+const sort = () => screen.getByRole('combobox', { name: '정렬 기준' })
 const searchBox = () => screen.getByRole('searchbox', { name: '공고 검색' })
 
 function addJobs(count: number) {
@@ -38,12 +41,36 @@ describe('AllJobsPage', () => {
 
     await screen.findByText('만료됨')
     expect(rows().map((row) => row.textContent)).toEqual([
-      '만료됨도담페이저장12월 29일만료',
-      '방금 지남도담페이저장12월 30일만료',
-      '오늘까지도담페이저장12월 30일오늘',
-      '지원함도담페이지원 완료12월 29일12월 31일',
-      '남음도담페이저장1월 2일D-3',
+      '만만료됨도담페이저장–––12월 29일만료',
+      '방방금 지남도담페이저장–––12월 30일만료',
+      '오오늘까지도담페이저장–––12월 30일오늘',
+      '지지원함도담페이지원 완료––12월 29일12월 31일',
+      '남남음도담페이저장–––1월 2일D-3',
     ])
+  })
+
+  it('shows the location, source, and salary of a job, and a dash for a missing deadline', async () => {
+    addJob({
+      jobTitle: 'Java 개발자',
+      location: '서울 강남',
+      source: 'Indeed',
+      salaryCurrency: 'KRW',
+      salaryMin: 55_000_000,
+      salaryMax: 70_000_000,
+    })
+    renderApp('/jobs')
+
+    await screen.findByText('Java 개발자')
+    expect(within(rows()[0]).getAllByRole('cell').map((cell) => cell.textContent)).toEqual([
+      '도담페이',
+      '저장',
+      'Indeed',
+      '5,500만~7,000만 원',
+      '–',
+      '–',
+      '',
+    ])
+    expect(within(rows()[0]).getByRole('rowheader')).toHaveTextContent('Java 개발자서울 강남')
   })
 
   it('keeps the filter when sorting and goes back to the first page', async () => {
@@ -58,7 +85,7 @@ describe('AllJobsPage', () => {
     expect(await screen.findByText('12건 중 1–10')).toBeInTheDocument()
     expect(currentUrl()).toBe('/jobs?status=SAVED')
 
-    await user.click(screen.getByRole('button', { name: '마감일' }))
+    await selectOption(user, sort(), '마감일 늦은순')
     await waitFor(() => expect(rows()[0]).toHaveTextContent('공고 12'))
     expect(currentUrl()).toBe('/jobs?status=SAVED&sort=deadline,desc')
   })
@@ -140,8 +167,8 @@ describe('AllJobsPage', () => {
     await user.click(await screen.findByRole('button', { name: '보관됨 2' }))
     await waitFor(() =>
       expect(rows().map((row) => row.textContent)).toEqual([
-        '나중에 보관도담페이지원 취소12월 29일',
-        '먼저 보관도담페이불합격12월 21일',
+        '나나중에 보관도담페이지원 취소–––12월 29일보관 해제',
+        '먼먼저 보관도담페이불합격–––12월 21일보관 해제',
       ]),
     )
     expect(currentUrl()).toBe('/jobs?archived=true')
@@ -158,6 +185,51 @@ describe('AllJobsPage', () => {
     await user.click(tab(/^지원 취소/))
     expect(await screen.findByText('나중에 보관')).toBeInTheDocument()
     expect(currentUrl()).toBe('/jobs?status=WITHDRAWN')
+  })
+
+  it('sorts archived jobs by when they were archived, apart from the sorting by deadline', async () => {
+    addJob({ jobTitle: '먼저 보관', archivedAt: timestamp(-9) })
+    addJob({ jobTitle: '나중에 보관', archivedAt: timestamp(-1) })
+    const user = renderApp('/jobs?sort=deadline,desc')
+
+    await user.click(await screen.findByRole('button', { name: '보관됨 2' }))
+    await waitFor(() => expect(sort()).toHaveTextContent('최근 보관순'))
+    await waitFor(() => expect(rows()[0]).toHaveTextContent('나중에 보관'))
+    expect(screen.getByRole('columnheader', { name: '보관일' })).toHaveAttribute('aria-sort', 'descending')
+
+    await selectOption(user, sort(), '오래전 보관순')
+    await waitFor(() => expect(rows()[0]).toHaveTextContent('먼저 보관'))
+    expect(currentUrl()).toBe('/jobs?archived=true&sort=archivedAt,asc')
+  })
+
+  it('restores a job from the archive, and undoes that with the same date', async () => {
+    const archivedAt = timestamp(-9)
+    const job = addJob({ archivedAt })
+    const user = renderApp('/jobs?archived=true')
+
+    await user.click(await screen.findByRole('button', { name: '도담페이 백엔드 개발자 보관 해제' }))
+
+    expect(await screen.findByText('도담페이 백엔드 개발자 공고의 보관을 해제했습니다.')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: '보관한 공고가 없습니다' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: '전체 1' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: '모든 공고' })).toHaveFocus()
+    expect(job.archivedAt).toBeNull()
+
+    await user.click(screen.getByRole('button', { name: '실행 취소' }))
+    expect(await screen.findByRole('link', { name: '백엔드 개발자' })).toBeInTheDocument()
+    expect(screen.queryByText(/보관을 해제했습니다/)).not.toBeInTheDocument()
+    expect(job.archivedAt).toBe(archivedAt)
+  })
+
+  it('says why a job was not restored, and keeps it in the list', async () => {
+    server.use(http.delete('/api/jobs/:id/archive', () => problem(500, '서버에서 오류가 발생했습니다.')))
+    addJob({ archivedAt: timestamp(-1) })
+    const user = renderApp('/jobs?archived=true')
+
+    await user.click(await screen.findByRole('button', { name: /보관 해제/ }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('서버에서 오류가 발생했습니다.')
+    expect(rows()).toHaveLength(1)
   })
 
   it('does not call the list empty when every job is archived', async () => {

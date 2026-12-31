@@ -20,6 +20,9 @@ export const STATUS_TARGETS: Record<ApplicationStatus, string> = {
   WITHDRAWN: '지원 취소로',
 }
 
+/** The choices for where a job was found. It is saved as text, so any other value stays valid. */
+export const SOURCES = ['LinkedIn', 'Indeed', '원티드', '사람인', '회사 홈페이지', '지인 추천', '기타']
+
 export const CURRENCY_LABELS: Record<SalaryCurrency, string> = {
   KRW: '원 (₩)',
   USD: '달러 ($)',
