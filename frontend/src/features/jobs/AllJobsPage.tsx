@@ -10,20 +10,26 @@ import { useAction } from '@/lib/useAction'
 import { useApiGet } from '@/lib/useApiGet'
 import { cn } from '@/lib/utils'
 
+import { JobColumnMenu } from './JobColumnMenu'
 import { JobDraftList } from './JobDraftList'
+import { JobFilterForm } from './JobFilterForm'
 import { JobSortSelect } from './JobSortSelect'
 import { JobTable, JobTableLoading } from './JobTable'
 import { NoMatchingJobs } from './NoMatchingJobs'
 import { StatusTabs } from './StatusTabs'
 import type { JobStatusCounts, JobSummary } from './types'
+import { useJobColumns } from './useJobColumns'
 import { useJobDrafts } from './useJobDrafts'
+import { describeFilters, hasFilters, useJobFilterOptions } from './useJobFilterOptions'
 import { toJobsPath, toStatusCountsPath, useJobListParams, viewOf } from './useJobListParams'
 
 export function AllJobsPage() {
   const { params, update } = useJobListParams()
   const jobs = useApiGet<PageResponse<JobSummary>>(params.drafts ? null : toJobsPath(params))
-  const counts = useApiGet<JobStatusCounts>(toStatusCountsPath(params.search))
+  const counts = useApiGet<JobStatusCounts>(toStatusCountsPath(params))
   const drafts = useJobDrafts(params.search)
+  const filterOptions = useJobFilterOptions(params)
+  const columns = useJobColumns()
 
   const heading = useRef<HTMLHeadingElement>(null)
   const { failure, dismissFailure, run } = useAction()
@@ -82,6 +88,7 @@ export function AllJobsPage() {
   // Archived jobs are not in the list, but they are jobs.
   const hasNoJobs =
     !params.search &&
+    !hasFilters(params) &&
     !params.drafts &&
     !counts.data?.archived &&
     ((!counts.isLoading && counts.data?.total === 0) ||
@@ -89,8 +96,8 @@ export function AllJobsPage() {
 
   // The button that was pressed disappears.
   const focusHeading = () => heading.current?.focus({ preventScroll: true })
-  // The filters lead to the drafts even before the first job is saved.
-  const hasFilters = !hasNoJobs || drafts.hasAny
+  // The tabs lead to the drafts even before the first job is saved.
+  const hasTabs = !hasNoJobs || drafts.hasAny
   const canSort = params.drafts ? Boolean(drafts.data?.length) : !hasNoJobs
 
   return (
@@ -100,11 +107,16 @@ export function AllJobsPage() {
           모든 공고
         </h1>
         {canSort && (
-          <JobSortSelect view={viewOf(params)} sort={params.sort} onSortChange={(sort) => update({ sort })} />
+          <div className="flex flex-wrap gap-2">
+            <JobSortSelect view={viewOf(params)} sort={params.sort} onSortChange={(sort) => update({ sort })} />
+            {!params.drafts && (
+              <JobColumnMenu archived={params.archived} hidden={columns.hidden} onToggle={columns.toggle} />
+            )}
+          </div>
         )}
       </header>
 
-      {hasFilters && (
+      {hasTabs && (
         <StatusTabs
           status={params.status}
           archived={params.archived}
@@ -114,6 +126,8 @@ export function AllJobsPage() {
           onSelect={update}
         />
       )}
+
+      {!params.drafts && !hasNoJobs && <JobFilterForm filters={params} options={filterOptions} onChange={update} />}
 
       {params.drafts ? (
         <JobDraftList
@@ -129,16 +143,17 @@ export function AllJobsPage() {
         />
       ) : (
         <>
-          {!page && <JobTableLoading archived={params.archived} sort={params.sort} />}
+          {!page && <JobTableLoading archived={params.archived} sort={params.sort} hidden={columns.hidden} />}
 
           {page && !isPastEnd && (
             <div aria-busy={jobs.isLoading} className={cn('flex flex-col gap-4', jobs.isLoading && 'opacity-60')}>
               {page.content.length === 0 ? (
-                params.archived && !params.search ? (
+                params.archived && !params.search && !hasFilters(params) ? (
                   <EmptyArchive />
                 ) : (
                   <NoMatchingJobs
                     params={params}
+                    filters={describeFilters(params, filterOptions)}
                     onChange={(changes) => {
                       update(changes)
                       focusHeading()
@@ -151,6 +166,7 @@ export function AllJobsPage() {
                     jobs={page.content}
                     archived={params.archived}
                     sort={params.sort}
+                    hidden={columns.hidden}
                     onUnarchive={unarchive}
                   />
                   <Pagination page={page} onPageChange={(page) => update({ page })} />

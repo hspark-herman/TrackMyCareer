@@ -2,14 +2,20 @@ package com.trackmycareer.server.job.service;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Stream;
 
 import com.trackmycareer.server.common.PageResponse;
 import com.trackmycareer.server.common.ResourceNotFoundException;
 import com.trackmycareer.server.company.domain.Company;
 import com.trackmycareer.server.job.domain.ApplicationStatus;
 import com.trackmycareer.server.job.domain.Job;
+import com.trackmycareer.server.job.domain.WorkType;
+import com.trackmycareer.server.job.dto.DeadlineFilter;
+import com.trackmycareer.server.job.dto.JobFilterRequest;
 import com.trackmycareer.server.job.dto.JobOptionResponse;
 import com.trackmycareer.server.job.dto.JobSearchRequest;
 import com.trackmycareer.server.job.dto.JobStatusCountsResponse;
@@ -165,7 +171,7 @@ class JobSearchTests {
 		job("zqxwv", null);
 		job("Dev", null);
 
-		JobStatusCountsResponse response = jobService.countByStatus(" ZQXWV ");
+		JobStatusCountsResponse response = jobService.countByStatus(text(" ZQXWV "));
 
 		assertThat(response.total()).isEqualTo(3);
 		assertThat(response.counts()).containsOnlyKeys(ApplicationStatus.values())
@@ -175,10 +181,10 @@ class JobSearchTests {
 
 	@Test
 	void countsEveryJobWithoutSearch() {
-		long before = jobService.countByStatus(null).total();
+		long before = jobService.countByStatus(text(null)).total();
 		job("Dev", null);
 
-		assertThat(jobService.countByStatus(" ").total()).isEqualTo(before + 1);
+		assertThat(jobService.countByStatus(text(" ")).total()).isEqualTo(before + 1);
 	}
 
 	@Test
@@ -198,20 +204,129 @@ class JobSearchTests {
 		ReflectionTestUtils.setField(archivedLast, "archivedAt", Instant.parse("2026-12-20T00:00:00Z"));
 
 		assertThat(ids(search("zqxwv", null, null, 0, 10))).containsExactly(active.getId());
-		assertThat(ids(jobService.search(new JobSearchRequest("zqxwv", null, "archivedAt,desc", 0, 10, true))))
+		assertThat(ids(jobService.search(text("zqxwv"), new JobSearchRequest(null, "archivedAt,desc", 0, 10, true))))
 				.containsExactly(archivedLast.getId(), archivedFirst.getId());
-		assertThat(ids(jobService.search(new JobSearchRequest("zqxwv", null, "archivedAt,asc", 0, 10, true))))
+		assertThat(ids(jobService.search(text("zqxwv"), new JobSearchRequest(null, "archivedAt,asc", 0, 10, true))))
 				.containsExactly(archivedFirst.getId(), archivedLast.getId());
 
-		JobStatusCountsResponse counts = jobService.countByStatus("zqxwv");
+		JobStatusCountsResponse counts = jobService.countByStatus(text("zqxwv"));
 		assertThat(counts.total()).isEqualTo(1);
 		assertThat(counts.archived()).isEqualTo(2);
 		assertThat(counts.counts()).containsEntry(ApplicationStatus.REJECTED, 0L);
 	}
 
+	@Test
+	void filtersByCompanySourceAndWorkType() {
+		Job match = job("zqxwv", null);
+		match.setSource("LinkedIn");
+		match.setWorkType(WorkType.REMOTE);
+		Job other = entityManager.persist(new Job(entityManager.persist(new Company("Other test company 7c1f")), "zqxwv"));
+		other.setSource("LinkedIn jobs");
+		other.setWorkType(WorkType.HYBRID);
+		Job empty = job("zqxwv", null);
+
+		assertFinds(text("zqxwv"), match, other, empty);
+		assertFinds(new JobFilterRequest("zqxwv", company.getId(), null, null, null, null), match, empty);
+		assertFinds(new JobFilterRequest("zqxwv", null, "LinkedIn", null, null, null), match);
+		assertFinds(new JobFilterRequest("zqxwv", null, null, WorkType.HYBRID, null, null), other);
+		assertFinds(new JobFilterRequest("zqxwv", company.getId(), "LinkedIn", WorkType.HYBRID, null, null));
+	}
+
+	@Test
+	void filtersByPartOfTheLocationAsText() {
+		Job seoul = job("zqxwv", null);
+		seoul.setLocation("Seoul 성수");
+		Job percent = job("zqxwv", null);
+		percent.setLocation("100% remote");
+		job("zqxwv", null);
+
+		assertFinds(new JobFilterRequest("zqxwv", null, null, null, " seoul ", null), seoul);
+		assertFinds(new JobFilterRequest("zqxwv", null, null, null, "성수", null), seoul);
+		assertFinds(new JobFilterRequest("zqxwv", null, null, null, "%", null), percent);
+	}
+
+	@Test
+	void filtersByDeadlineWhateverTheStatus() {
+		LocalDate today = LocalDate.now();
+		Job none = job("zqxwv", null);
+		Job passed = job("zqxwv", null);
+		passed.setDeadline(LocalDateTime.now().minusMinutes(1));
+		passed.setAppliedStatus(ApplicationStatus.APPLIED);
+		Job endOfToday = job("zqxwv", today);
+		Job seventhDay = job("zqxwv", today.plusDays(7));
+		seventhDay.setAppliedStatus(ApplicationStatus.INTERVIEWING);
+		Job eighthDay = job("zqxwv", null);
+		eighthDay.setDeadline(today.plusDays(8).atStartOfDay());
+		Job thirtiethDay = job("zqxwv", today.plusDays(30));
+		job("zqxwv", today.plusDays(31));
+
+		assertFinds(byDeadline(DeadlineFilter.NONE), none);
+		assertFinds(byDeadline(DeadlineFilter.PASSED), passed);
+		assertFinds(byDeadline(DeadlineFilter.TODAY), endOfToday);
+		assertFinds(byDeadline(DeadlineFilter.WITHIN_7_DAYS), endOfToday, seventhDay);
+		assertFinds(byDeadline(DeadlineFilter.WITHIN_30_DAYS), endOfToday, seventhDay, eighthDay, thirtiethDay);
+	}
+
+	@Test
+	void theMinuteOfTheDeadlineStillCounts() {
+		Job job = job("zqxwv", null);
+		// Tests that start in the last second of a minute would see the next one.
+		LocalDateTime minute = LocalDateTime.now().plusSeconds(5).truncatedTo(ChronoUnit.MINUTES);
+		job.setDeadline(minute);
+
+		assertFinds(byDeadline(DeadlineFilter.TODAY), job);
+		assertFinds(byDeadline(DeadlineFilter.PASSED));
+	}
+
+	@Test
+	void filtersArchivedJobsAndPagesToo() {
+		for (int index = 0; index < 3; index++) {
+			job("zqxwv", null).setSource("LinkedIn");
+		}
+		job("zqxwv", null);
+		Job archived = job("zqxwv", null);
+		archived.setSource("LinkedIn");
+		ReflectionTestUtils.setField(archived, "archivedAt", Instant.parse("2026-12-01T00:00:00Z"));
+		JobFilterRequest filter = new JobFilterRequest("zqxwv", null, "LinkedIn", null, null, null);
+
+		PageResponse<JobSummaryResponse> page = jobService.search(filter, new JobSearchRequest(null, null, 1, 2, null));
+		assertThat(page.content()).hasSize(1);
+		assertThat(page.totalElements()).isEqualTo(3);
+		assertThat(ids(jobService.search(filter, new JobSearchRequest(null, null, null, null, true))))
+				.containsExactly(archived.getId());
+		assertThat(jobService.countByStatus(filter).archived()).isEqualTo(1);
+	}
+
+	@Test
+	void listsEverySourceInUseOnce() {
+		job("Dev", null).setSource("zqxwv B");
+		job("Dev", null).setSource("zqxwv A");
+		job("Dev", null).setSource("zqxwv A");
+		job("Dev", null).setSource(" ");
+		job("Dev", null);
+
+		assertThat(jobService.findSources()).containsSubsequence("zqxwv A", "zqxwv B").doesNotHaveDuplicates()
+				.allSatisfy((source) -> assertThat(source).isNotBlank());
+	}
+
+	private static JobFilterRequest byDeadline(DeadlineFilter deadline) {
+		return new JobFilterRequest("zqxwv", null, null, null, null, deadline);
+	}
+
 	private PageResponse<JobSummaryResponse> search(String search, ApplicationStatus status, String sort, int page,
 			int size) {
-		return jobService.search(new JobSearchRequest(search, status, sort, page, size, null));
+		return jobService.search(text(search), new JobSearchRequest(status, sort, page, size, null));
+	}
+
+	private static JobFilterRequest text(String search) {
+		return new JobFilterRequest(search, null, null, null, null, null);
+	}
+
+	/** Checks that the list and the counts of the tabs agree. */
+	private void assertFinds(JobFilterRequest filter, Job... jobs) {
+		assertThat(ids(jobService.search(filter, new JobSearchRequest(null, null, null, null, null))))
+				.containsExactlyInAnyOrder(Stream.of(jobs).map(Job::getId).toArray(Long[]::new));
+		assertThat(jobService.countByStatus(filter).total()).isEqualTo(jobs.length);
 	}
 
 	private static List<Long> ids(PageResponse<JobSummaryResponse> page) {

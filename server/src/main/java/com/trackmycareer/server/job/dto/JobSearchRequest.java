@@ -6,7 +6,6 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Pattern;
 
 public record JobSearchRequest(
-		String search,
 		ApplicationStatus status,
 		@Pattern(regexp = "createdAt,desc|deadline,asc|deadline,desc|archivedAt,asc|archivedAt,desc",
 				message = "정렬은 createdAt,desc / deadline,asc / deadline,desc / archivedAt,asc / archivedAt,desc 중 하나여야 합니다.")
@@ -20,7 +19,6 @@ public record JobSearchRequest(
 		Boolean archived) {
 
 	public JobSearchRequest {
-		search = (search != null && !search.isBlank()) ? search.strip() : null;
 		sort = (sort != null && !sort.isBlank()) ? sort : "createdAt,desc";
 		page = (page != null) ? page : 0;
 		size = (size != null) ? size : 10;

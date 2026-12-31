@@ -1,7 +1,9 @@
 import { useCallback } from 'react'
 import { useSearchParams } from 'react-router'
 
+import { WORK_TYPE_LABELS } from './labels'
 import { APPLICATION_STATUSES, type ApplicationStatus } from './types'
+import { DEADLINE_LABELS, filtersOf, type JobFilters } from './useJobFilterOptions'
 
 const PAGE_SIZE = 10
 
@@ -16,7 +18,7 @@ export const JOB_SORTS: Record<JobListView, JobSort[]> = {
   drafts: ['savedAt,desc', 'savedAt,asc'],
 }
 
-export interface JobListParams {
+export interface JobListParams extends JobFilters {
   search: string
   status: ApplicationStatus | null
   /** Lists only archived jobs, whatever their status. */
@@ -43,6 +45,7 @@ export function useJobListParams() {
         if (next.drafts) result.set('drafts', 'true')
         else if (next.archived) result.set('archived', 'true')
         else if (next.status) result.set('status', next.status)
+        for (const [name, value] of Object.entries(toFilterQuery(next, 'company'))) result.set(name, value)
         // A sort of the other list falls back to the default.
         const sort = findSort(next.sort, viewOf(next))
         if (sort !== findSort(null, viewOf(next))) result.set('sort', sort)
@@ -63,11 +66,33 @@ function parse(searchParams: URLSearchParams): JobListParams {
   return {
     search: searchParams.get('search')?.trim() ?? '',
     status: APPLICATION_STATUSES.find((status) => status === searchParams.get('status')) ?? null,
+    ...parseFilters(searchParams),
     archived,
     drafts,
     sort: findSort(searchParams.get('sort'), viewOf({ archived, drafts })),
     page: /^[1-9]\d{0,5}$/.test(page) ? Number(page) : 1,
   }
+}
+
+function parseFilters(searchParams: URLSearchParams): JobFilters {
+  const company = searchParams.get('company') ?? ''
+  return {
+    companyId: /^[1-9]\d{0,14}$/.test(company) ? company : '',
+    source: searchParams.get('source') ?? '',
+    workType: findKey(WORK_TYPE_LABELS, searchParams.get('workType')),
+    location: searchParams.get('location')?.trim() ?? '',
+    deadline: findKey(DEADLINE_LABELS, searchParams.get('deadline')),
+  }
+}
+
+function findKey<K extends string>(labels: Record<K, string>, value: string | null): K | '' {
+  return (Object.keys(labels) as K[]).find((key) => key === value) ?? ''
+}
+
+/** The filters that are set. The URL of the page and the API have other names for the company. */
+function toFilterQuery(filters: JobFilters, companyName: 'company' | 'companyId'): Record<string, string> {
+  const { companyId, ...rest } = filtersOf(filters)
+  return Object.fromEntries(Object.entries({ [companyName]: companyId, ...rest }).filter(([, value]) => value))
 }
 
 export function viewOf({ archived, drafts }: Pick<JobListParams, 'archived' | 'drafts'>): JobListView {
@@ -79,14 +104,23 @@ function findSort(value: string | null, view: JobListView): JobSort {
   return sorts.find((sort) => sort === value) ?? sorts[0]
 }
 
-export function toJobsPath({ search, status, archived, sort, page }: JobListParams): string {
-  const query = new URLSearchParams({ sort, page: String(page - 1), size: String(PAGE_SIZE) })
+export function toJobsPath(params: JobListParams): string {
+  const { search, status, archived, sort, page } = params
+  const query = new URLSearchParams({
+    sort,
+    page: String(page - 1),
+    size: String(PAGE_SIZE),
+    ...toFilterQuery(params, 'companyId'),
+  })
   if (search) query.set('search', search)
   if (archived) query.set('archived', 'true')
   else if (status) query.set('status', status)
   return `/api/jobs?${query}`
 }
 
-export function toStatusCountsPath(search: string): string {
-  return search ? `/api/jobs/status-counts?${new URLSearchParams({ search })}` : '/api/jobs/status-counts'
+/** The counts of the tabs, for the same search and filters as the list. */
+export function toStatusCountsPath(params: JobListParams): string {
+  const query = new URLSearchParams(toFilterQuery(params, 'companyId'))
+  if (params.search) query.set('search', params.search)
+  return query.size ? `/api/jobs/status-counts?${query}` : '/api/jobs/status-counts'
 }

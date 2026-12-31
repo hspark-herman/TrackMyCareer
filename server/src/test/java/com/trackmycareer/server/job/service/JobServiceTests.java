@@ -20,6 +20,7 @@ import com.trackmycareer.server.job.dto.DuplicateJobResponse;
 import com.trackmycareer.server.job.dto.JobArchiveRequest;
 import com.trackmycareer.server.job.dto.JobRequest;
 import com.trackmycareer.server.job.dto.JobResponse;
+import com.trackmycareer.server.job.dto.JobFilterRequest;
 import com.trackmycareer.server.job.dto.JobSearchRequest;
 import com.trackmycareer.server.job.dto.JobStatusRequest;
 import com.trackmycareer.server.job.dto.JobSummaryResponse;
@@ -38,6 +39,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
@@ -103,11 +105,13 @@ class JobServiceTests {
 		job.setSource("LinkedIn");
 		job.setSalaryRange("50M");
 		job.setSalary(SalaryCurrency.USD, 100L, 200L);
-		given(jobRepository.search(eq("%acme%"), eq(ApplicationStatus.SAVED), eq(false), any(Pageable.class)))
+		given(jobRepository.search(argThat((filter) -> filter.pattern().equals("%acme%")), eq(ApplicationStatus.SAVED),
+				eq(false), any(Pageable.class)))
 				.willAnswer((invocation) -> new PageImpl<>(List.of(job), invocation.getArgument(3), 11));
 
 		PageResponse<JobSummaryResponse> page = jobService
-				.search(new JobSearchRequest(" acme ", ApplicationStatus.SAVED, null, null, null, null));
+				.search(new JobFilterRequest(" acme ", null, null, null, null, null),
+						new JobSearchRequest(ApplicationStatus.SAVED, null, null, null, null));
 
 		assertThat(page).isEqualTo(new PageResponse<>(List.of(new JobSummaryResponse(1L, "Developer", 2L, "Acme",
 				ApplicationStatus.SAVED, null, deadline, true, "Seoul", WorkType.REMOTE,

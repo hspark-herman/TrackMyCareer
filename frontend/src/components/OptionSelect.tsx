@@ -15,6 +15,8 @@ interface OptionSelectProps
   placeholder: string
   /** Adds the placeholder as a choice, which selects nothing. */
   isClearable?: boolean
+  /** Puts that choice before the others. */
+  isEmptyFirst?: boolean
   /** Shown in the list when it has no options. */
   emptyMessage?: string
 }
@@ -25,10 +27,12 @@ export function OptionSelect({
   options,
   placeholder,
   isClearable = false,
+  isEmptyFirst = false,
   emptyMessage,
   ...triggerProps
 }: OptionSelectProps) {
   const selected = options.find((option) => option.value === value)
+  const emptyChoice = isClearable && <SelectItem value={NONE}>{placeholder}</SelectItem>
 
   return (
     <Select
@@ -39,12 +43,13 @@ export function OptionSelect({
         <SelectValue placeholder={placeholder}>{selected?.label ?? placeholder}</SelectValue>
       </SelectTrigger>
       <SelectContent>
+        {isEmptyFirst && emptyChoice}
         {options.map((option) => (
           <SelectItem key={option.value} value={option.value}>
             {option.label}
           </SelectItem>
         ))}
-        {isClearable && <SelectItem value={NONE}>{placeholder}</SelectItem>}
+        {!isEmptyFirst && emptyChoice}
         {options.length === 0 && emptyMessage && (
           <p className="px-2.5 py-1.5 text-muted-foreground">{emptyMessage}</p>
         )}

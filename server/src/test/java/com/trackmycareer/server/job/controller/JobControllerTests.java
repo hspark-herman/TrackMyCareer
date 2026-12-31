@@ -11,11 +11,14 @@ import com.trackmycareer.server.common.ResourceNotFoundException;
 import com.trackmycareer.server.company.dto.CompanyResponse;
 import com.trackmycareer.server.job.domain.ApplicationStatus;
 import com.trackmycareer.server.job.domain.SalaryCurrency;
+import com.trackmycareer.server.job.domain.WorkType;
+import com.trackmycareer.server.job.dto.DeadlineFilter;
 import com.trackmycareer.server.job.dto.DuplicateJobResponse;
 import com.trackmycareer.server.job.dto.JobArchiveRequest;
 import com.trackmycareer.server.job.dto.JobOptionResponse;
 import com.trackmycareer.server.job.dto.JobRequest;
 import com.trackmycareer.server.job.dto.JobResponse;
+import com.trackmycareer.server.job.dto.JobFilterRequest;
 import com.trackmycareer.server.job.dto.JobSearchRequest;
 import com.trackmycareer.server.job.dto.JobStatusCountsResponse;
 import com.trackmycareer.server.job.dto.JobStatusRequest;
@@ -45,6 +48,14 @@ import static org.mockito.Mockito.verifyNoInteractions;
 @WebMvcTest(JobController.class)
 class JobControllerTests {
 
+	private static final JobFilterRequest NO_FILTER = new JobFilterRequest(null, null, null, null, null, null);
+
+	private static final JobFilterRequest FULL_FILTER = new JobFilterRequest("dev", 2L, "LinkedIn", WorkType.HYBRID,
+			"성수", DeadlineFilter.WITHIN_7_DAYS);
+
+	private static final String FULL_QUERY = "search=dev&companyId=2&source=LinkedIn&workType=HYBRID&location=성수"
+			+ "&deadline=WITHIN_7_DAYS";
+
 	private static final LocalDateTime DEADLINE = LocalDateTime.of(2026, 12, 29, 18, 0);
 
 	@Autowired
@@ -71,7 +82,8 @@ class JobControllerTests {
 
 	@Test
 	void listsJobs() {
-		given(jobService.search(new JobSearchRequest("dev", ApplicationStatus.SAVED, "deadline,asc", 1, 20, null)))
+		given(jobService.search(new JobFilterRequest("dev", null, null, null, null, null),
+				new JobSearchRequest(ApplicationStatus.SAVED, "deadline,asc", 1, 20, null)))
 				.willReturn(new PageResponse<>(List.of(new JobSummaryResponse(1L, "Developer", 2L, "Acme",
 						ApplicationStatus.SAVED, null, DEADLINE, true, null, null, "LinkedIn", SalaryCurrency.KRW, 50_000_000L,
 						null, null, null)), 1,
@@ -87,14 +99,16 @@ class JobControllerTests {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "/api/jobs", "/api/jobs?search=&status=&sort=&page=&size=" })
+	@ValueSource(strings = { "/api/jobs", "/api/jobs?search=&status=&sort=&page=&size=&companyId=&source=&workType="
+			+ "&location=&deadline=" })
 	void usesDefaultsForMissingOrEmptyParameters(String uri) {
 		assertThat(mvc.get().uri(uri)).hasStatusOk();
-		verify(jobService).search(new JobSearchRequest(null, null, "createdAt,desc", 0, 10, null));
+		verify(jobService).search(NO_FILTER, new JobSearchRequest(null, "createdAt,desc", 0, 10, null));
 	}
 
 	@ParameterizedTest
-	@CsvSource({ "status,NOPE", "sort,jobTitle", "page,-1", "page,x", "page,2147483647", "size,0", "size,101", "archived,x" })
+	@CsvSource({ "status,NOPE", "sort,jobTitle", "page,-1", "page,x", "page,2147483647", "size,0", "size,101", "archived,x",
+			"companyId,x", "workType,NOPE", "deadline,NOPE" })
 	void rejectsInvalidListParameter(String name, String value) {
 		MvcTestResult result = mvc.get().uri("/api/jobs").param(name, value).exchange();
 
@@ -112,10 +126,10 @@ class JobControllerTests {
 
 	@Test
 	void countsJobsByStatus() {
-		given(jobService.countByStatus("dev"))
+		given(jobService.countByStatus(FULL_FILTER))
 				.willReturn(new JobStatusCountsResponse(3, Map.of(ApplicationStatus.SAVED, 3L), 2));
 
-		assertThat(mvc.get().uri("/api/jobs/status-counts?search=dev")).hasStatusOk().bodyJson()
+		assertThat(mvc.get().uri("/api/jobs/status-counts?" + FULL_QUERY)).hasStatusOk().bodyJson()
 				.isStrictlyEqualTo("""
 						{"total":3,"counts":{"SAVED":3},"archived":2}""");
 	}
@@ -123,7 +137,21 @@ class JobControllerTests {
 	@Test
 	void countsJobsByStatusWithoutSearch() {
 		assertThat(mvc.get().uri("/api/jobs/status-counts")).hasStatusOk();
-		verify(jobService).countByStatus(null);
+		verify(jobService).countByStatus(NO_FILTER);
+	}
+
+	@Test
+	void filtersTheList() {
+		assertThat(mvc.get().uri("/api/jobs?" + FULL_QUERY)).hasStatusOk();
+		verify(jobService).search(FULL_FILTER, new JobSearchRequest(null, "createdAt,desc", 0, 10, null));
+	}
+
+	@Test
+	void listsTheSourcesInUse() {
+		given(jobService.findSources()).willReturn(List.of("LinkedIn", "지인 추천"));
+
+		assertThat(mvc.get().uri("/api/jobs/sources")).hasStatusOk().bodyJson().isStrictlyEqualTo("""
+				["LinkedIn","지인 추천"]""");
 	}
 
 	@Test
@@ -259,7 +287,7 @@ class JobControllerTests {
 	@Test
 	void listsArchivedJobs() {
 		assertThat(mvc.get().uri("/api/jobs?archived=true&sort=archivedAt,desc")).hasStatusOk();
-		verify(jobService).search(new JobSearchRequest(null, null, "archivedAt,desc", 0, 10, true));
+		verify(jobService).search(NO_FILTER, new JobSearchRequest(null, "archivedAt,desc", 0, 10, true));
 		assertThat(mvc.get().uri("/api/jobs?archived=true&sort=archivedAt,asc")).hasStatusOk();
 	}
 
