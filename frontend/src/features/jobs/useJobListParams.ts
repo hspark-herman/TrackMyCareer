@@ -105,17 +105,21 @@ function findSort(value: string | null, view: JobListView): JobSort {
 }
 
 export function toJobsPath(params: JobListParams): string {
-  const { search, status, archived, sort, page } = params
-  const query = new URLSearchParams({
-    sort,
-    page: String(page - 1),
-    size: String(PAGE_SIZE),
-    ...toFilterQuery(params, 'companyId'),
-  })
+  return `/api/jobs?${toListQuery(params, { page: String(params.page - 1), size: String(PAGE_SIZE) })}`
+}
+
+/** The CSV file of the same jobs, across all pages. */
+export function toExportPath(params: JobListParams): string {
+  return `/api/jobs/export?${toListQuery(params)}`
+}
+
+function toListQuery(params: JobListParams, page: Record<string, string> = {}): URLSearchParams {
+  const { search, status, archived, sort } = params
+  const query = new URLSearchParams({ sort, ...page, ...toFilterQuery(params, 'companyId') })
   if (search) query.set('search', search)
   if (archived) query.set('archived', 'true')
   else if (status) query.set('status', status)
-  return `/api/jobs?${query}`
+  return query
 }
 
 /** The counts of the tabs, for the same search and filters as the list. */

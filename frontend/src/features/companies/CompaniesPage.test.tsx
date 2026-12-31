@@ -2,6 +2,7 @@ import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import { http } from 'msw'
 import { beforeEach, describe, expect, it } from 'vitest'
 
+import { recordDownloads } from '@/test/downloads'
 import { addCompany, addJob, db, problem, requestsTo, server } from '@/test/fakeApi'
 import { currentUrl, renderApp } from '@/test/renderApp'
 import { selectOption } from '@/test/selectOption'
@@ -67,6 +68,32 @@ describe('CompaniesPage', () => {
     expect(figure('진행 중')).toHaveTextContent('진행 중02진행 중인 지원이 있는 회사')
     expect(figure('면접 진행')).toHaveTextContent('면접 진행01공고 2건에서')
     expect(figure('평균 응답')).toHaveTextContent('평균 응답4.5일지원 후 첫 회신까지')
+  })
+
+  it('exports the companies that match, in the order of the list', async () => {
+    const downloads = recordDownloads()
+    const { gaon, dodam } = addCompanies()
+    const user = renderApp('/companies?sort=name')
+    await card('가온헬스')
+
+    await chooseFilter(user, '진행 중인 지원 있음')
+    await user.click(main().getByRole('button', { name: '내보내기' }))
+
+    expect(await screen.findByText('회사 2곳을 CSV로 받았습니다.')).toBeInTheDocument()
+    expect(downloads).toEqual([`track-my-career-companies-${day(0)}-1000.csv`])
+    expect(requestsTo('GET', '/api/companies/export')[0].query.get('ids')).toBe(`${gaon.id},${dodam.id}`)
+  })
+
+  it('has nothing to export without results, or before the first company', async () => {
+    renderApp('/companies')
+    await main().findByRole('heading', { name: '아직 등록한 회사가 없습니다' })
+    expect(main().queryByRole('button', { name: '내보내기' })).not.toBeInTheDocument()
+    cleanup()
+
+    addCompany('도담페이')
+    renderApp('/companies?search=없음')
+    await main().findByRole('heading', { name: '조건에 맞는 회사가 없습니다' })
+    expect(main().getByRole('button', { name: '내보내기' })).toBeDisabled()
   })
 
   it('has no average before the first response', async () => {

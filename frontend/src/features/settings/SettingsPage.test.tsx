@@ -1,8 +1,9 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
-import { beforeEach, expect, test, vi } from 'vitest'
+import { beforeEach, expect, test } from 'vitest'
 
 import { addCompany, addInterview, addJob, addNote, backupFile, db, problem, requestsTo, server } from '@/test/fakeApi'
+import { recordDownloads } from '@/test/downloads'
 import { renderApp } from '@/test/renderApp'
 import { timestamp } from '@/test/time'
 
@@ -10,13 +11,7 @@ let downloads: string[]
 
 beforeEach(() => {
   localStorage.clear()
-  downloads = []
-  // jsdom has neither object URLs nor downloads.
-  URL.createObjectURL = vi.fn(() => 'blob:backup')
-  URL.revokeObjectURL = vi.fn()
-  vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
-    downloads.push(this.download)
-  })
+  downloads = recordDownloads()
 })
 
 function addSampleData() {
@@ -70,6 +65,28 @@ test('explains why a backup failed and does not count it', async () => {
   expect(await screen.findByRole('alert')).toHaveTextContent('서버에서 오류가 발생했습니다.')
   expect(downloads).toEqual([])
   expect(screen.getByText(/아직 백업하지 않았습니다/)).toBeInTheDocument()
+})
+
+test('exports every job as CSV, with archived ones, and does not count that as a backup', async () => {
+  addSampleData()
+  const user = renderApp('/settings')
+
+  await user.click(await screen.findByRole('button', { name: 'CSV 받기' }))
+
+  expect(await screen.findByText('공고 2건을 CSV로 받았습니다')).toBeInTheDocument()
+  expect(downloads).toEqual(['track-my-career-jobs-2026-12-30-1000.csv'])
+  expect(requestsTo('GET', '/api/jobs/export/all')).toHaveLength(1)
+  expect(localStorage.getItem('lastBackupAt')).toBeNull()
+})
+
+test('explains next to the button why the CSV file failed', async () => {
+  server.use(http.get('/api/jobs/export/all', () => problem(500, '서버에서 오류가 발생했습니다.')))
+  const user = renderApp('/settings')
+
+  await user.click(await screen.findByRole('button', { name: 'CSV 받기' }))
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('서버에서 오류가 발생했습니다.')
+  expect(downloads).toEqual([])
 })
 
 test('compares the backup with the current data before restoring', async () => {

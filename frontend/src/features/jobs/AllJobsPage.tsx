@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 
+import { DoneToast } from '@/components/DoneToast'
+import { ExportButton } from '@/components/ExportButton'
 import { FailureToast } from '@/components/FailureToast'
 import { LoadError } from '@/components/LoadError'
 import { NoJobsYet } from '@/components/NoJobsYet'
@@ -8,6 +10,7 @@ import { UndoToast } from '@/components/UndoToast'
 import { apiDelete, apiPut, type PageResponse } from '@/lib/api'
 import { useAction } from '@/lib/useAction'
 import { useApiGet } from '@/lib/useApiGet'
+import { useCsvExport } from '@/lib/useCsvExport'
 import { cn } from '@/lib/utils'
 
 import { JobColumnMenu } from './JobColumnMenu'
@@ -21,7 +24,7 @@ import type { JobStatusCounts, JobSummary } from './types'
 import { useJobColumns } from './useJobColumns'
 import { useJobDrafts } from './useJobDrafts'
 import { describeFilters, hasFilters, useJobFilterOptions } from './useJobFilterOptions'
-import { toJobsPath, toStatusCountsPath, useJobListParams, viewOf } from './useJobListParams'
+import { toExportPath, toJobsPath, toStatusCountsPath, useJobListParams, viewOf } from './useJobListParams'
 
 export function AllJobsPage() {
   const { params, update } = useJobListParams()
@@ -32,7 +35,8 @@ export function AllJobsPage() {
   const columns = useJobColumns()
 
   const heading = useRef<HTMLHeadingElement>(null)
-  const { failure, dismissFailure, run } = useAction()
+  const { isRunning, failure, dismissFailure, run } = useAction()
+  const csv = useCsvExport(run, (count) => `공고 ${count}건을 CSV로 받았습니다.`)
   /** The jobs restored on this page, as they were before, for undoing them one by one. */
   const [restored, setRestored] = useState<JobSummary[]>([])
   const lastRestored = restored[restored.length - 1]
@@ -46,6 +50,7 @@ export function AllJobsPage() {
     run(
       async () => {
         await apiDelete(`/api/jobs/${job.id}/archive`)
+        csv.clearMessage()
         setRestored((current) => [...current, job])
         reload()
         // The button that was pressed disappears with its row.
@@ -110,7 +115,13 @@ export function AllJobsPage() {
           <div className="flex flex-wrap gap-2">
             <JobSortSelect view={viewOf(params)} sort={params.sort} onSortChange={(sort) => update({ sort })} />
             {!params.drafts && (
-              <JobColumnMenu archived={params.archived} hidden={columns.hidden} onToggle={columns.toggle} />
+              <>
+                <JobColumnMenu archived={params.archived} hidden={columns.hidden} onToggle={columns.toggle} />
+                <ExportButton
+                  disabled={isRunning || !page?.totalElements}
+                  onClick={() => csv.start(toExportPath(params))}
+                />
+              </>
             )}
           </div>
         )}
@@ -179,12 +190,13 @@ export function AllJobsPage() {
 
       <UndoToast
         message={
-          params.archived && lastRestored && !failure
+          params.archived && lastRestored && !failure && !csv.message
             ? `${lastRestored.companyName} ${lastRestored.jobTitle} 공고의 보관을 해제했습니다.`
             : undefined
         }
         onUndo={undo}
       />
+      <DoneToast message={failure ? undefined : csv.message} onClose={csv.clearMessage} />
       <FailureToast failure={failure} onClose={dismissFailure} />
     </div>
   )

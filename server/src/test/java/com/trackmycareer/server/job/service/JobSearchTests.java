@@ -3,16 +3,19 @@ package com.trackmycareer.server.job.service;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
 
+import com.trackmycareer.server.common.CsvFile;
 import com.trackmycareer.server.common.PageResponse;
 import com.trackmycareer.server.common.ResourceNotFoundException;
 import com.trackmycareer.server.company.domain.Company;
 import com.trackmycareer.server.job.domain.ApplicationStatus;
 import com.trackmycareer.server.job.domain.Job;
+import com.trackmycareer.server.job.domain.SalaryCurrency;
 import com.trackmycareer.server.job.domain.WorkType;
 import com.trackmycareer.server.job.dto.DeadlineFilter;
 import com.trackmycareer.server.job.dto.JobFilterRequest;
@@ -295,6 +298,62 @@ class JobSearchTests {
 		assertThat(ids(jobService.search(filter, new JobSearchRequest(null, null, null, null, true))))
 				.containsExactly(archived.getId());
 		assertThat(jobService.countByStatus(filter).archived()).isEqualTo(1);
+	}
+
+	@Test
+	void exportsEveryMatchingJobInTheOrderOfTheList() {
+		for (int day = 12; day >= 1; day--) {
+			job("zqxwv " + day, DAY.plusDays(day)).setSource("LinkedIn");
+		}
+		job("zqxwv other source", DAY);
+		JobFilterRequest filter = new JobFilterRequest("zqxwv", null, "LinkedIn", null, null, null);
+
+		CsvFile file = jobService.export(filter, new JobSearchRequest(null, "deadline,asc", 1, 2, null));
+
+		assertThat(file.rowCount()).isEqualTo(12);
+		assertThat(file.text().lines().skip(1)).hasSize(12).allMatch((line) -> line.startsWith("zqxwv "))
+				.first().asString().startsWith("zqxwv 1,");
+	}
+
+	@Test
+	void exportsEveryValueOfAJob() {
+		Job job = job("zqxwv", DAY);
+		job.setTeam("결제");
+		job.setAppliedStatus(ApplicationStatus.INTERVIEWING);
+		job.setAppliedDate(DAY.minusDays(9));
+		job.setFirstResponseDate(DAY.minusDays(2));
+		job.setSource("지인 추천");
+		job.setSalary(SalaryCurrency.KRW, 50_000_000L, null);
+		job.setLocation("서울, 성수");
+		job.setWorkType(WorkType.ON_SITE);
+		job.setJobUrl("https://example.com/1");
+		job.setResumeVersion("v2");
+		job.setJobDescription("긴 공고 내용");
+		job.setCoverLetter("긴 자기소개서");
+		Job archived = job("zqxwv", null);
+		archived.setDeadline(DAY.atTime(18, 0));
+		archived.setSalaryRange("면접 후 협의");
+		ReflectionTestUtils.setField(archived, "archivedAt",
+				LocalDate.of(2026, 12, 20).atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant());
+		String today = LocalDate.now().toString();
+
+		assertThat(jobService.export(text("zqxwv"), new JobSearchRequest(null, null, null, null, null)).text().lines())
+				.containsExactly("\uFEFF공고 제목,회사,담당 업무,상태,지원일,첫 회신일,마감일,출처,연봉 최소,연봉 최대,통화,"
+						+ "연봉(예전 입력),근무지,근무 형태,공고 URL,이력서 버전,보관일,추가일",
+						"zqxwv,Plain test company 7c1f,결제,면접 진행,2027-01-01,2027-01-08,2027-01-10,지인 추천,"
+								+ "50000000,,KRW,,\"서울, 성수\",사무실 출근,https://example.com/1,v2,," + today);
+		assertThat(jobService.export(text("zqxwv"), new JobSearchRequest(null, null, null, null, true)).text().lines()
+				.skip(1)).containsExactly("zqxwv,Plain test company 7c1f,,저장,,,2027-01-10 18:00,,,,,면접 후 협의,,,,,"
+						+ "2026-12-20," + today);
+	}
+
+	@Test
+	void exportsEveryJobWithArchivedOnes() {
+		int before = jobService.exportAll().rowCount();
+		job("zqxwv", null);
+		ReflectionTestUtils.setField(job("zqxwv", null), "archivedAt", Instant.now());
+
+		assertThat(jobService.exportAll().rowCount()).isEqualTo(before + 2);
 	}
 
 	@Test

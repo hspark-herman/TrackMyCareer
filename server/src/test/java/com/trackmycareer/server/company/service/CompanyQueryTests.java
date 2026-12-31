@@ -8,6 +8,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
 
+import com.trackmycareer.server.common.CsvFile;
 import com.trackmycareer.server.company.domain.Company;
 import com.trackmycareer.server.company.dto.CompanySummaryResponse;
 import com.trackmycareer.server.interview.domain.Interview;
@@ -77,6 +78,33 @@ class CompanyQueryTests {
 			assertThat(empty.nearestDeadline()).isNull();
 			assertThat(empty.responseCount()).isZero();
 		});
+	}
+
+	@Test
+	void exportsTheGivenCompaniesInTheirOrder() {
+		Company other = entityManager.persist(new Company("CompanyQueryTests 2"));
+		other.setIndustry("핀테크");
+		Job applied = job(ApplicationStatus.APPLIED);
+		applied.setAppliedDate(LocalDate.of(2026, 12, 1));
+		applied.setFirstResponseDate(LocalDate.of(2026, 12, 5));
+		applied.setSalary(SalaryCurrency.KRW, 50L, 60L);
+		Job interviewing = job(ApplicationStatus.INTERVIEWING);
+		interviewing.setAppliedDate(LocalDate.of(2026, 12, 1));
+		interviewing.setFirstResponseDate(LocalDate.of(2026, 12, 6));
+		Job saved = job(ApplicationStatus.SAVED);
+		saved.setDeadline(LocalDateTime.of(2999, 1, 10, 18, 0));
+		job(ApplicationStatus.REJECTED).archive(Instant.now());
+		entityManager.flush();
+		String today = LocalDate.now().toString();
+
+		CsvFile file = companyService.export(List.of(other.getId(), -1L, company.getId()));
+
+		assertThat(file.rowCount()).isEqualTo(2);
+		assertThat(file.text().lines()).containsExactly(
+				"\uFEFF회사,업종,전체 공고(보관 포함),진행 중,저장,지원 완료,면접 진행,오퍼,불합격,지원 취소,평균 응답(일),연봉 최소,"
+						+ "연봉 최대,통화,가까운 마감일,최근 활동일,등록일",
+				"CompanyQueryTests 2,핀테크,0,0,0,0,0,0,0,0,,,,,," + today + "," + today,
+				"CompanyQueryTests,,4,2,1,1,1,0,0,0,4.5,50,60,KRW,2999-01-10," + today + "," + today);
 	}
 
 	@Test

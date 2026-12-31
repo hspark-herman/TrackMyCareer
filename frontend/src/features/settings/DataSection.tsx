@@ -4,6 +4,7 @@ import { Icon } from '@/components/Icon'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { formatTimestampWithTime } from '@/lib/date'
+import { downloadFile } from '@/lib/download'
 import { useAction } from '@/lib/useAction'
 import { useApiGet } from '@/lib/useApiGet'
 import { cn } from '@/lib/utils'
@@ -14,7 +15,7 @@ import { RestoreDialog } from './RestoreDialog'
 const DOWNLOAD_ICON = 'M12 4v11M7 11l5 5 5-5M5 20h14'
 const UPLOAD_ICON = 'M12 16V5M7 9l5-5 5 5M5 20h14'
 
-/** Creates a backup file and restores from one. `onDone` gets a message about what was done. */
+/** Creates a backup file, restores from one, and exports the jobs. `onDone` gets a message about what was done. */
 export function DataSection({ onDone }: { onDone: (message: string) => void }) {
   const titleId = useId()
   const fileInput = useRef<HTMLInputElement>(null)
@@ -24,10 +25,16 @@ export function DataSection({ onDone }: { onDone: (message: string) => void }) {
   const [chosen, setChosen] = useState<{ id: number; backup: ChosenBackup | null }>({ id: 0, backup: null })
   const [isUnreadable, setIsUnreadable] = useState(false)
   const { isRunning, message, run } = useAction()
+  const csv = useAction()
 
   async function createBackup() {
     setLastBackupAt(await downloadBackup())
     onDone('백업 파일을 만들었습니다')
+  }
+
+  async function exportJobs() {
+    const { rowCount } = await downloadFile('/api/jobs/export/all', 'track-my-career-jobs.csv')
+    onDone(`공고 ${rowCount}건을 CSV로 받았습니다`)
   }
 
   async function chooseFile(event: ChangeEvent<HTMLInputElement>) {
@@ -90,6 +97,17 @@ export function DataSection({ onDone }: { onDone: (message: string) => void }) {
           <Button ref={fileButton} variant="outline" size="sm" onClick={() => fileInput.current?.click()}>
             <Icon path={UPLOAD_ICON} className="size-3.5" />
             파일 선택
+          </Button>
+        </Row>
+        <Row
+          title="공고 목록 내보내기"
+          description="엑셀에서 열 수 있는 CSV 파일로 받습니다."
+          error={csv.message}
+          className="border-t pt-5"
+        >
+          <Button variant="outline" size="sm" disabled={csv.isRunning} onClick={() => csv.run(exportJobs)}>
+            <Icon path={DOWNLOAD_ICON} className="size-3.5" />
+            CSV 받기
           </Button>
         </Row>
       </div>

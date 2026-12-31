@@ -49,12 +49,12 @@ export function apiDelete(path: string): Promise<void> {
   return request<void>(path, { method: 'DELETE', headers: { Accept: 'application/json' } })
 }
 
-/** Loads a file, with the name that the server gives it. */
-export async function apiDownload(path: string): Promise<{ blob: Blob; fileName?: string }> {
+/** Loads a file, with the name that the server gives it. Only CSV files have a number of rows. */
+export async function apiDownload(path: string): Promise<{ blob: Blob; fileName?: string; rowCount: number }> {
   const response = await fetchOk(path, { headers: { Accept: 'application/json' } })
   const fileName = response.headers.get('Content-Disposition')?.match(/filename="([^"]+)"/)?.[1]
   try {
-    return { blob: await response.blob(), fileName }
+    return { blob: await response.blob(), fileName, rowCount: Number(response.headers.get('X-Row-Count')) }
   } catch {
     // The connection was lost halfway.
     throw new ApiError(FALLBACK_MESSAGE)

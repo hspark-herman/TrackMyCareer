@@ -213,6 +213,15 @@ function summarize({ updatedAt, ...company }: StoredCompany): CompanySummary {
 }
 
 const notFound = () => problem(404, '찾을 수 없습니다.')
+/** Only the first line, because the pages never read the file. */
+const csvFile = (content: string, rowCount: number) =>
+  new HttpResponse('\uFEFF제목\r\n', {
+    headers: {
+      'Content-Type': 'text/csv;charset=UTF-8',
+      'Content-Disposition': `attachment; filename="track-my-career-${content}-${day(0)}-1000.csv"`,
+      'X-Row-Count': String(rowCount),
+    },
+  })
 const noContent = () => new HttpResponse(null, { status: 204 })
 
 function toSummary(job: Job): JobSummary {
@@ -322,6 +331,10 @@ export const server = setupServer(
   http.get('/api/companies', () =>
     HttpResponse.json(db.companies.map(summarize).sort((a, b) => a.companyName.localeCompare(b.companyName, 'ko'))),
   ),
+  http.get('/api/companies/export', ({ request }) => {
+    const ids = new URL(request.url).searchParams.get('ids')!.split(',').map(Number)
+    return csvFile('companies', db.companies.filter(({ id }) => ids.includes(id)).length)
+  }),
   http.get('/api/companies/:id', ({ params }) => {
     const company = db.companies.find(({ id }) => id === Number(params.id))
     return company ? HttpResponse.json(summarize(company)) : notFound()
@@ -353,6 +366,13 @@ export const server = setupServer(
     ])
     return HttpResponse.json({ total: jobs.length, counts: Object.fromEntries(counts), archived: matching(filter, true).length })
   }),
+  http.get('/api/jobs/export', ({ request }) => {
+    const query = new URL(request.url).searchParams
+    const status = query.get('status')
+    const jobs = matching(query, query.get('archived') === 'true')
+    return csvFile('jobs', jobs.filter((job) => !status || job.appliedStatus === status).length)
+  }),
+  http.get('/api/jobs/export/all', () => csvFile('jobs', db.jobs.length)),
   http.get('/api/jobs/sources', () =>
     HttpResponse.json([...new Set(db.jobs.flatMap(({ source }) => source ?? []))].sort()),
   ),

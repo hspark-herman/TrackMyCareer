@@ -3,6 +3,7 @@ package com.trackmycareer.server.company.controller;
 import java.net.URI;
 import java.util.List;
 
+import com.trackmycareer.server.common.CsvResponse;
 import com.trackmycareer.server.company.dto.CompanyRequest;
 import com.trackmycareer.server.company.dto.CompanyResponse;
 import com.trackmycareer.server.company.dto.CompanySummaryResponse;
@@ -20,6 +21,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
@@ -36,6 +38,14 @@ public class CompanyController {
 	@GetMapping
 	public List<CompanySummaryResponse> findAll() {
 		return companyService.findAll();
+	}
+
+	/**
+	 * Exports the given companies in their order, because the page itself searches, filters, and sorts them.
+	 */
+	@GetMapping("/export")
+	public ResponseEntity<byte[]> export(@RequestParam List<Long> ids) {
+		return CsvResponse.of(companyService.export(ids), "companies");
 	}
 
 	@GetMapping("/{id}")

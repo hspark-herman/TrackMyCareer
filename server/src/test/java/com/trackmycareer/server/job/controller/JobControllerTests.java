@@ -2,10 +2,12 @@ package com.trackmycareer.server.job.controller;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
+import com.trackmycareer.server.common.CsvFile;
 import com.trackmycareer.server.common.PageResponse;
 import com.trackmycareer.server.common.ResourceNotFoundException;
 import com.trackmycareer.server.company.dto.CompanyResponse;
@@ -144,6 +146,30 @@ class JobControllerTests {
 	void filtersTheList() {
 		assertThat(mvc.get().uri("/api/jobs?" + FULL_QUERY)).hasStatusOk();
 		verify(jobService).search(FULL_FILTER, new JobSearchRequest(null, "createdAt,desc", 0, 10, null));
+	}
+
+	@Test
+	void exportsTheFilteredList() {
+		given(jobService.export(FULL_FILTER,
+				new JobSearchRequest(ApplicationStatus.SAVED, "deadline,asc", 0, 10, null)))
+						.willReturn(new CsvFile(3, "제목"));
+
+		MvcTestResult result = mvc.get()
+				.uri("/api/jobs/export?status=SAVED&sort=deadline,asc&" + FULL_QUERY)
+				.accept(MediaType.APPLICATION_JSON).exchange();
+
+		assertThat(result).hasStatusOk().hasHeader("X-Row-Count", "3").hasContentType("text/csv;charset=UTF-8");
+		assertThat(result).headers().hasHeaderSatisfying("Content-Disposition", (values) -> assertThat(values)
+				.singleElement().asString()
+				.matches("attachment; filename=\"track-my-career-jobs-\\d{4}-\\d\\d-\\d\\d-\\d{4}\\.csv\""));
+		assertThat(result.getResponse().getContentAsByteArray()).isEqualTo("제목".getBytes(StandardCharsets.UTF_8));
+	}
+
+	@Test
+	void exportsEveryJob() {
+		given(jobService.exportAll()).willReturn(new CsvFile(5, "제목"));
+
+		assertThat(mvc.get().uri("/api/jobs/export/all")).hasStatusOk().hasHeader("X-Row-Count", "5");
 	}
 
 	@Test

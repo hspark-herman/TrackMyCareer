@@ -48,7 +48,7 @@ Develop a personal job tracking portal where I can store job information, compan
 - A button resets these filters
 - Sort by deadline, nearest or latest first
 - Choose which columns are visible. The choice is remembered in the browser, and the archived list shares it
-- Export the jobs that match the current search and filters, across all pages, as a CSV file
+- Export the jobs that match the current search and filters, across all pages, as a CSV file. It has every short field, whatever columns are hidden, but not the job description, cover letter, or notes
 - "Archived" filter, next to the status filters, with a count:
     - Lists only archived jobs, most recently archived first, with the archived date instead of the deadline and time left
     - Each row has a restore button. After restoring, show a message with an undo button
@@ -79,7 +79,7 @@ Develop a personal job tracking portal where I can store job information, compan
 - An archived job shows a notice at the top with a restore button, and the archive card is hidden
 
 ### Companies page
-- The header shows the number of companies and of all jobs, with buttons to export as CSV and to add a company
+- The header shows the number of companies and of all jobs, with buttons to export the companies that match, with their figures, as CSV and to add a company
 - Summary cards:
     - Companies: all companies, with how many were added this month
     - Active: companies with at least one job in progress (`Applied`, `Interviewing`, or `Offer`)
@@ -162,7 +162,7 @@ Develop a personal job tracking portal where I can store job information, compan
 - Notifications: browser permission, default interview reminders, and a reminder one day before the deadline of a `Saved` job. They appear only while the app is open in a browser
 - Calendar: download upcoming interviews as an `.ics` file; connect Google Calendar, and add new interviews to it automatically
 - AI: on or off, and an API key. When off, the buttons that need AI are hidden. Says what is sent and that usage costs money
-- Data: create a backup file, restore from one, export jobs as CSV, and delete everything
+- Data: create a backup file, restore from one, export all jobs with archived ones as CSV, and delete everything
     - Restoring replaces all data, so it asks for confirmation first, showing how many entries there are now and in the backup, and offers to back up first
     - The time of the last backup is remembered in the browser
     - Deleting everything requires typing "모두 삭제", and offers to back up first
@@ -304,15 +304,15 @@ SETTINGS (a single row) (new):
 - The frontend talks to the backend through a REST API
 
 ## Build order
-Done: interview date and time, `summary`, `industry`, `archived_at`, the dashboard, the Job detail page (all before step 1), and steps 1 to 5. The step numbers stay the same, because other notes refer to them.
+Done: interview date and time, `summary`, `industry`, `archived_at`, the dashboard, the Job detail page (all before step 1), and steps 1 to 7. The step numbers stay the same, because other notes refer to them.
 
 1. Done: backup and restore, and the Settings page with only that part
 2. Done: the database fields for jobs and companies, the All jobs page, and the job form, without drafts, filters, and AI. The database fields for interviews come with step 4
 3. Done: loading, empty, and error states, as shared components that the later pages reuse
 4. Done: the database fields for interviews, except reminders (8) and the calendar event (11), the Interviews page, and the interview form with results, without drafts
-5. Done: Companies, company detail, and Notes pages, without the CSV export (7)
+5. Done: Companies, company detail, and Notes pages
 6. Done: drafts of jobs and interviews
-7. Extra filters and column choice (done), and CSV export
+7. Done: extra filters, column choice, and CSV export
 8. Settings for display, defaults, and notifications, the `.ics` download, and deleting everything
 9. Autofill from a job URL. Many job portals block automated access or require a login, so everything else must work without it
 10. AI: cover letter drafts and topic suggestions. It needs an outside service that costs money
