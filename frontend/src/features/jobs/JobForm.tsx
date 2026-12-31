@@ -66,6 +66,7 @@ export function JobForm({ job, initialValues, onSave }: JobFormProps) {
 
   const { field, control, pickerControl } = form.bind({
     companyId: company && describeOtherJobs(company, job),
+    team: '면접 일정에 함께 표시됩니다.',
     appliedDate: values.appliedDate
       ? describeDay(values.appliedDate)
       : values.appliedStatus === 'SAVED'

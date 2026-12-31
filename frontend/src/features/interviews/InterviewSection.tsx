@@ -5,7 +5,8 @@ import { forgetUnsaved, unsavedKey } from '@/lib/unsavedInput'
 import { useNow } from '@/lib/useNow'
 import { cn } from '@/lib/utils'
 
-import { RESULT_LABELS } from './labels'
+import { DeleteDescription } from './DeleteDescription'
+import { RESULT_LABELS, WAITING_LABEL } from './labels'
 import type { Interview, InterviewResult } from './types'
 
 interface InterviewSectionProps {
@@ -62,14 +63,7 @@ export function InterviewSection({ jobId, jobName, interviews }: InterviewSectio
             </>
           ),
           menuLabel: `${formatDate(day)} 면접 메뉴`,
-          deleteDescription: (
-            <>
-              <strong className="font-medium text-foreground">
-                {formatDate(day)} {title}
-              </strong>{' '}
-              기록이 삭제됩니다. 삭제한 뒤에는 되돌릴 수 없습니다.
-            </>
-          ),
+          deleteDescription: <DeleteDescription interviewAt={interviewAt} title={title} />,
         }
       }}
       form={{ addPath: `/interviews/new?jobId=${jobId}`, editPath: ({ id }) => `/interviews/${id}/edit` }}
@@ -80,5 +74,5 @@ export function InterviewSection({ jobId, jobName, interviews }: InterviewSectio
 
 function ResultText({ result }: { result: InterviewResult | null }) {
   const color = result === 'PASSED' ? 'text-[#006045]' : result === 'FAILED' ? 'text-[#9f0712]' : 'text-[#7b3306]'
-  return <span className={cn('font-medium', color)}>{result ? RESULT_LABELS[result] : '결과 대기'}</span>
+  return <span className={cn('font-medium', color)}>{result ? RESULT_LABELS[result] : WAITING_LABEL}</span>
 }

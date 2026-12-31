@@ -9,6 +9,7 @@ import com.trackmycareer.server.interview.domain.InterviewResult;
 import com.trackmycareer.server.interview.domain.InterviewType;
 
 /**
+ * @param team the area of work, which is empty for many jobs
  * @param interviewAt local time
  * @param enteredAt the same moment in {@code timeZone}
  * @param result null while waiting for it
@@ -16,6 +17,9 @@ import com.trackmycareer.server.interview.domain.InterviewType;
 public record InterviewResponse(
 		Long id,
 		Long jobId,
+		String jobTitle,
+		String companyName,
+		String team,
 		LocalDateTime interviewAt,
 		LocalDateTime enteredAt,
 		String timeZone,

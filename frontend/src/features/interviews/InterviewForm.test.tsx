@@ -81,8 +81,10 @@ describe('adding an interview', () => {
     await fillIn(user)
     await user.click(save())
 
-    await screen.findByText('1월 8일 (금) 16:30')
-    expect(currentUrl()).toBe(`/jobs/${other.id}?tab=interviews`)
+    // It was opened from the list of all interviews.
+    expect(await screen.findByRole('heading', { name: '1월 8일 (금)' })).toBeInTheDocument()
+    expect(currentUrl()).toBe('/interviews')
+    expect(requestsTo('POST', '/api/interviews')[0].body).toMatchObject({ jobId: other.id })
   })
 
   it('leads to the fields to correct, with the date and the time apart', async () => {

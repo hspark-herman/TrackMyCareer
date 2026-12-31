@@ -55,7 +55,8 @@ describe('DashboardPage', () => {
     addInterview(archived, dateTime(1))
     renderApp('/')
 
-    await screen.findByRole('region', { name: '예정된 면접' })
+    const interviews = within(await screen.findByRole('region', { name: '예정된 면접' }))
+    expect(interviews.getByRole('link', { name: '전체 보기' })).toHaveAttribute('href', '/interviews')
     expect(rowsOf('예정된 면접')).toEqual([
       '백결제 시스템을 만듭니다. - 도담페이백엔드 개발자1일 4시간 5분 남음내일12월 31일 (목) 14:05',
       '백결제 시스템을 만듭니다. - 도담페이백엔드 개발자7일 30분 남음1월 6일1월 6일 (수) 10:30',
@@ -87,6 +88,7 @@ describe('DashboardPage', () => {
     expect(await screen.findByRole('heading', { name: '급한 마감이 없습니다' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: '저장한 공고 보기' })).toHaveAttribute('href', '/jobs?status=SAVED')
     expect(screen.getByRole('heading', { name: '예정된 면접이 없습니다' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: '면접 일정 추가' })).toHaveAttribute('href', '/interviews/new')
     expect(screen.queryByText('아직 등록한 공고가 없습니다')).not.toBeInTheDocument()
   })
 

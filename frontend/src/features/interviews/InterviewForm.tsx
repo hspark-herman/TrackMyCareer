@@ -94,7 +94,7 @@ export function InterviewForm({ job, interview }: InterviewFormProps) {
       form={form}
       noun="면접 일정"
       name={selectedJob?.companyName ?? ''}
-      links={job ? [{ to: '/jobs', label: '모든 공고' }, { to: jobPath!, label: job.jobTitle }] : []}
+      links={job ? [{ to: '/jobs', label: '모든 공고' }, { to: jobPath!, label: job.jobTitle }] : [{ to: '/interviews', label: '면접' }]}
       title={interview ? '면접 수정' : job ? '면접 추가' : '면접 일정 추가'}
       description={
         isPast
@@ -103,8 +103,12 @@ export function InterviewForm({ job, interview }: InterviewFormProps) {
       }
       isNew={!interview}
       submitLabel={interview ? '변경 저장' : '면접 일정 저장'}
-      cancelTo={jobPath ?? '/'}
-      onSaved={(saved) => navigate(`/jobs/${saved.jobId}?tab=interviews`, { replace: true })}
+      cancelTo={jobPath ?? '/interviews'}
+      onSaved={(saved) => {
+        const isOver = parseDateTime(saved.interviewAt) < new Date()
+        const listPath = isOver ? '/interviews?filter=past' : '/interviews'
+        return navigate(job ? `/jobs/${saved.jobId}?tab=interviews` : listPath, { replace: true })
+      }}
     >
       {isPast && (
         <FormSection title="결과" description="결과를 받으면 고쳐 주세요.">

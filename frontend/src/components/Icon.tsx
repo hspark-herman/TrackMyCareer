@@ -22,6 +22,7 @@ export function Icon({ path, className, ...props }: ComponentProps<'svg'> & { pa
 }
 
 export const PLUS_ICON = 'M12 5v14M5 12h14'
+export const CALENDAR_ICON = 'M4 5h16v16H4zM4 10h16M8 2v5M16 2v5'
 export const RETRY_ICON = 'M20 11a8 8 0 0 0-14.5-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14.5 4L20 15M20 20v-5h-5'
 export const SEARCH_ICON = 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14M16 16l5 5'
 export const WARNING_ICON = 'M12 4L2.5 20h19zM12 10v4M12 17v.5'

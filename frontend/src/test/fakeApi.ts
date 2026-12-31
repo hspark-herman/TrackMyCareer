@@ -16,11 +16,14 @@ interface RecordedRequest {
   body: unknown
 }
 
+/** Interviews are stored without what the API adds from their job. */
+type StoredInterview = Omit<Interview, 'jobTitle' | 'companyName' | 'team'>
+
 /** What the fake server has stored. Tests fill it before they render the app. */
 export const db = {
   companies: [] as Company[],
   jobs: [] as Job[],
-  interviews: [] as Interview[],
+  interviews: [] as StoredInterview[],
   notes: [] as Note[],
 }
 
@@ -77,8 +80,8 @@ export function addJob(values: Partial<Job> = {}): Job {
   return job
 }
 
-export function addInterview(job: Job, interviewAt: string, values: Partial<Interview> = {}): Interview {
-  const interview: Interview = {
+export function addInterview(job: Job, interviewAt: string, values: Partial<StoredInterview> = {}): StoredInterview {
+  const interview: StoredInterview = {
     id: nextId++,
     jobId: job.id,
     interviewAt,
@@ -116,7 +119,12 @@ function toLocalTime(enteredAt: string, timeZone: string): string {
 function saveInterview(request: InterviewRequest) {
   const { rejectJob, ...values } = request
   if (rejectJob) db.jobs.find((job) => job.id === values.jobId)!.appliedStatus = 'REJECTED'
-  return { ...values, interviewAt: toLocalTime(values.enteredAt!, values.timeZone) } as Interview
+  return { ...values, interviewAt: toLocalTime(values.enteredAt!, values.timeZone) } as StoredInterview
+}
+
+function withJob(interview: StoredInterview): Interview {
+  const { jobTitle, company, team } = db.jobs.find(({ id }) => id === interview.jobId)!
+  return { ...interview, jobTitle, companyName: company.companyName, team }
 }
 
 export function addNote(job: Job, note: string, createdAt: string): Note {
@@ -307,9 +315,12 @@ export const server = setupServer(
   }),
 
   http.get('/api/interviews', ({ request }) => {
-    const jobId = Number(new URL(request.url).searchParams.get('jobId'))
-    const interviews = db.interviews.filter((interview) => interview.jobId === jobId)
-    return HttpResponse.json(interviews.sort((a, b) => a.interviewAt.localeCompare(b.interviewAt)))
+    const jobId = new URL(request.url).searchParams.get('jobId')
+    const active = matching(null).map(({ id }) => id)
+    const interviews = db.interviews.filter((interview) =>
+      jobId ? interview.jobId === Number(jobId) : active.includes(interview.jobId),
+    )
+    return HttpResponse.json(interviews.map(withJob).sort((a, b) => a.interviewAt.localeCompare(b.interviewAt)))
   }),
   http.get('/api/interviews/overlaps', ({ request }) => {
     const query = new URL(request.url).searchParams
@@ -327,17 +338,17 @@ export const server = setupServer(
   }),
   http.get('/api/interviews/:id', ({ params }) => {
     const interview = db.interviews.find(({ id }) => id === Number(params.id))
-    return interview ? HttpResponse.json(interview) : notFound()
+    return interview ? HttpResponse.json(withJob(interview)) : notFound()
   }),
   http.post('/api/interviews', async ({ request }) => {
     const interview = { ...saveInterview((await request.json()) as InterviewRequest), id: nextId++ }
     db.interviews.push(interview)
-    return HttpResponse.json(interview, { status: 201 })
+    return HttpResponse.json(withJob(interview), { status: 201 })
   }),
   http.put('/api/interviews/:id', async ({ params, request }) => {
     const interview = db.interviews.find(({ id }) => id === Number(params.id))
     if (!interview) return notFound()
-    return HttpResponse.json(Object.assign(interview, saveInterview((await request.json()) as InterviewRequest)))
+    return HttpResponse.json(withJob(Object.assign(interview, saveInterview((await request.json()) as InterviewRequest))))
   }),
   http.delete('/api/interviews/:id', ({ params }) => {
     db.interviews = db.interviews.filter(({ id }) => id !== Number(params.id))

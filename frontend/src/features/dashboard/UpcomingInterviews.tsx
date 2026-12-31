@@ -1,7 +1,9 @@
 import { Link } from 'react-router'
 
+import { CALENDAR_ICON, Icon, PLUS_ICON } from '@/components/Icon'
 import { JobAvatar } from '@/components/JobAvatar'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { formatDateTime, formatRelativeDay, formatTimeLeft, parseDateTime } from '@/lib/date'
 import { useNow } from '@/lib/useNow'
 
@@ -17,12 +19,24 @@ export function UpcomingInterviews({ interviews }: { interviews: UpcomingIntervi
     <ListCard
       title="예정된 면접"
       description={upcoming.length > 0 ? `가까운 날짜순으로 ${upcoming.length}건` : '앞으로 볼 면접'}
+      actions={
+        <Button asChild variant="outline">
+          <Link to="/interviews">전체 보기</Link>
+        </Button>
+      }
       items={upcoming}
-      // A button to add an interview joins this once the interview form is a page of its own.
       empty={{
-        icon: 'M4 5h16v16H4zM4 10h16M8 2v5M16 2v5',
+        icon: CALENDAR_ICON,
         title: '예정된 면접이 없습니다',
         description: '면접이 잡히면 일정을 추가해 두고 미리 준비하세요.',
+        action: (
+          <Button asChild variant="outline">
+            <Link to="/interviews/new">
+              <Icon path={PLUS_ICON} />
+              면접 일정 추가
+            </Link>
+          </Button>
+        ),
       }}
       renderItem={(interview) => <InterviewRow key={interview.id} interview={interview} now={now} />}
     />

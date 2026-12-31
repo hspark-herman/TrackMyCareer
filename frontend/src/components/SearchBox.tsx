@@ -5,14 +5,16 @@ import { Input } from '@/components/ui/input'
 
 const DELAY_MS = 300
 
-interface JobSearchBoxProps {
+interface SearchBoxProps {
+  label: string
+  placeholder: string
   search: string
   onSearch: (search: string) => void
   /** Searches shortly after the user stops typing. Otherwise only Enter searches. */
   isLive: boolean
 }
 
-export function JobSearchBox({ search, onSearch, isLive }: JobSearchBoxProps) {
+export function SearchBox({ label, placeholder, search, onSearch, isLive }: SearchBoxProps) {
   const [value, setValue] = useState(search)
   const lastSearch = useRef(search)
 
@@ -52,10 +54,10 @@ export function JobSearchBox({ search, onSearch, isLive }: JobSearchBoxProps) {
       <Icon path={SEARCH_ICON} className="absolute top-2.5 left-3 text-muted-foreground" />
       <Input
         type="search"
-        aria-label="공고 검색"
+        aria-label={label}
         value={value}
         onChange={(event) => setValue(event.target.value)}
-        placeholder="공고, 회사, 메모 검색"
+        placeholder={placeholder}
         className="pl-9"
       />
     </form>
