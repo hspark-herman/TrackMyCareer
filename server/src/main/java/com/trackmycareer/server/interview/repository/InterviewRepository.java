@@ -18,6 +18,9 @@ public interface InterviewRepository extends JpaRepository<Interview, Long> {
 	@EntityGraph(attributePaths = { "job", "job.company", "interviewers" })
 	List<Interview> findAllByJobArchivedAtIsNullOrderByInterviewAtAscIdAsc();
 
+	@EntityGraph(attributePaths = { "job", "job.company", "interviewers" })
+	List<Interview> findAllByJobCompanyIdAndJobArchivedAtIsNullOrderByInterviewAtAscIdAsc(Long companyId);
+
 	/**
 	 * Finds the interviews from a moment on, nearest first, leaving out those of archived jobs.
 	 */

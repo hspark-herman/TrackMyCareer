@@ -2,6 +2,8 @@ import { createRoutesFromElements, Route } from 'react-router'
 
 import { AppLayout } from '@/components/layout/AppLayout'
 import { NotFoundPage } from '@/components/layout/NotFoundPage'
+import { CompaniesPage } from '@/features/companies/CompaniesPage'
+import { CompanyDetailPage } from '@/features/companies/CompanyDetailPage'
 import { DashboardPage } from '@/features/dashboard/DashboardPage'
 import { AddInterviewPage } from '@/features/interviews/AddInterviewPage'
 import { EditInterviewPage } from '@/features/interviews/EditInterviewPage'
@@ -19,6 +21,8 @@ export const routes = createRoutesFromElements(
     <Route path="jobs/new" element={<AddJobPage />} />
     <Route path="jobs/:id" element={<JobDetailPage />} />
     <Route path="jobs/:id/edit" element={<EditJobPage />} />
+    <Route path="companies" element={<CompaniesPage />} />
+    <Route path="companies/:id" element={<CompanyDetailPage />} />
     <Route path="interviews" element={<InterviewsPage />} />
     <Route path="interviews/new" element={<AddInterviewPage />} />
     <Route path="interviews/:id/edit" element={<EditInterviewPage />} />

@@ -1,0 +1,41 @@
+{
+  "format": "track-my-career-backup",
+  "formatVersion": 1,
+  "schemaVersion": "4",
+  "createdAt": "2026-12-31T06:00:00Z",
+  "tables": {
+    "company": [
+      {
+        "id": 3, "company_name": "도담페이", "about": null, "industry": null,
+        "created_at": "2026-10-01T10:00:00+09:00", "updated_at": "2026-10-01T10:00:00+09:00"
+      }
+    ],
+    "jobs": [
+      {
+        "id": 7, "company_id": 3, "job_title": "백엔드 개발자", "job_description": null, "job_url": null,
+        "applied_status": "INTERVIEWING", "applied_date": "2026-10-02", "deadline": null, "cover_letter": null,
+        "resume_version": null, "source": null, "location": null, "work_type": null, "salary_range": null,
+        "created_at": "2026-10-01T10:00:00+09:00", "updated_at": "2026-12-01T09:00:00+09:00", "archived_at": null,
+        "team": null, "first_response_date": null, "salary_currency": null, "salary_min": null, "salary_max": null
+      }
+    ],
+    "interviews": [
+      {
+        "id": 5, "job_id": 7, "interview_at": "2026-12-20T14:30:00", "title": "전화 면접", "type": null,
+        "stage": null, "stage_total": null, "duration_minutes": 60, "time_zone": "Asia/Seoul", "format": null,
+        "place": null, "prep_note": null, "review": null, "result": null, "result_date": null,
+        "created_at": "2026-12-31T14:00:00+09:00", "updated_at": "2026-12-31T14:00:00+09:00"
+      },
+      {
+        "id": 6, "job_id": 7, "interview_at": "2027-01-05T16:00:00", "title": "기술 면접", "type": "TECHNICAL",
+        "stage": 1, "stage_total": 3, "duration_minutes": 60, "time_zone": "Asia/Seoul", "format": "VIDEO",
+        "place": null, "prep_note": null, "review": null, "result": null, "result_date": null,
+        "created_at": "2026-12-31T15:00:00+09:00", "updated_at": "2026-12-31T15:00:00+09:00"
+      }
+    ],
+    "interviewers": [],
+    "notes": [
+      { "id": 9, "job_id": 7, "note": "메모", "created_at": "2026-11-11T11:00:00+09:00" }
+    ]
+  }
+}

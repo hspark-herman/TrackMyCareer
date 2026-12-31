@@ -1,5 +1,6 @@
 package com.trackmycareer.server.company.service;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -12,7 +13,7 @@ import com.trackmycareer.server.company.dto.CompanyResponse;
 import com.trackmycareer.server.company.dto.CompanySummaryResponse;
 import com.trackmycareer.server.company.repository.CompanyRepository;
 import com.trackmycareer.server.job.repository.JobRepository;
-import com.trackmycareer.server.job.repository.JobRepository.CompanyCount;
+import com.trackmycareer.server.job.repository.JobRepository.JobFigures;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
@@ -28,16 +29,16 @@ public class CompanyService {
 	private final JobRepository jobRepository;
 
 	public List<CompanySummaryResponse> findAll() {
-		Map<Long, Long> jobCounts = jobRepository.countByCompany().stream()
-				.collect(Collectors.toMap(CompanyCount::getCompanyId, CompanyCount::getCount));
+		Map<Long, List<JobFigures>> jobs = jobRepository.findFigures(null).stream()
+				.collect(Collectors.groupingBy(JobFigures::getCompanyId));
+		LocalDateTime now = LocalDateTime.now();
 		return companyRepository.findAllByOrderByCompanyNameAsc().stream()
-				.map((company) -> new CompanySummaryResponse(company.getId(), company.getCompanyName(),
-						company.getIndustry(), company.getAbout(), jobCounts.getOrDefault(company.getId(), 0L)))
+				.map((company) -> CompanyFigures.summarize(company, jobs.getOrDefault(company.getId(), List.of()), now))
 				.toList();
 	}
 
-	public CompanyResponse findById(Long id) {
-		return toResponse(getCompany(id));
+	public CompanySummaryResponse findById(Long id) {
+		return CompanyFigures.summarize(getCompany(id), jobRepository.findFigures(id), LocalDateTime.now());
 	}
 
 	@Transactional

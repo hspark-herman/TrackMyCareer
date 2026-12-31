@@ -492,6 +492,16 @@ describe('writing the job description', () => {
   })
 })
 
+describe('adding a job from a company', () => {
+  it('starts with the company selected', async () => {
+    addCompany('가온헬스')
+    const company = addCompany('도담페이')
+    renderApp(`/jobs/new?companyId=${company.id}`)
+
+    await waitFor(() => expect(field(/^회사/)).toHaveTextContent('도담페이'))
+  })
+})
+
 describe('adding a company from the job form', () => {
   async function openDialog(user: ReturnType<typeof renderApp>) {
     await user.click(screen.getByRole('button', { name: '새 회사 추가' }))

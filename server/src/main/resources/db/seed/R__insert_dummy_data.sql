@@ -3,8 +3,10 @@
 -- title. Interviews and notes are added only to jobs inserted in the same run. Existing rows are never changed.
 -- Dates are relative to the day this file runs.
 
-INSERT INTO company (company_name, about)
-VALUES
+-- Older than their jobs, so that the last activity of a company comes from its jobs, interviews, and notes.
+INSERT INTO company (company_name, about, created_at, updated_at)
+SELECT d.company_name, d.about, now() - INTERVAL '45 days', now() - INTERVAL '45 days'
+FROM (VALUES
     ('한빛소프트랩 (더미)', '중소기업용 협업 도구를 만드는 SaaS 회사입니다.'),
     ('모아페이먼츠 (더미)', '온라인 상점에 간편결제와 정산 서비스를 제공합니다.'),
     ('누리커머스 (더미)', '생활용품을 판매하는 온라인 쇼핑몰을 운영합니다.'),
@@ -13,6 +15,7 @@ VALUES
     ('바름에듀 (더미)', '중고등학생을 위한 온라인 학습 플랫폼입니다.'),
     ('새봄모빌리티 (더미)', '전기차 충전소 검색과 예약 서비스를 운영합니다.'),
     ('아라클라우드 (더미)', NULL)
+) AS d (company_name, about)
 ON CONFLICT (company_name) DO NOTHING;
 
 WITH job_data (
@@ -56,11 +59,14 @@ WITH job_data (
 ),
 new_jobs AS (
     INSERT INTO jobs (
-        company_id, job_title, job_description, job_url, applied_status, applied_date, deadline, cover_letter,
+        company_id, job_title, job_description, job_url, applied_status, applied_date, first_response_date, deadline, cover_letter,
         resume_version, source, location, work_type, salary_currency, salary_min, salary_max,
         created_at, updated_at
     )
     SELECT c.id, d.job_title, d.job_description, d.job_url, d.applied_status, CURRENT_DATE - d.applied_days_ago,
+           -- The companies took 3 to 6 days to answer.
+           CASE WHEN d.applied_status IN ('INTERVIEWING', 'OFFER', 'REJECTED')
+               THEN CURRENT_DATE - d.applied_days_ago + 3 + length(d.job_title) % 4 END,
            CURRENT_DATE + d.deadline_in_days + TIME '23:59', d.cover_letter, d.resume_version, d.source, d.location, d.work_type,
            CASE WHEN d.salary_min IS NOT NULL THEN 'KRW' END, d.salary_min, d.salary_max, now() - make_interval(days => d.created_days_ago),
            now() - make_interval(days => d.created_days_ago)
@@ -71,9 +77,10 @@ new_jobs AS (
 ),
 new_interviews AS (
     INSERT INTO interviews (job_id, interview_at, title, type, stage, stage_total, duration_minutes, format, place,
-        prep_note, review, result, result_date)
+        prep_note, review, result, result_date, created_at, updated_at)
     SELECT j.id, CURRENT_DATE + d.in_days + d.at::time, d.title, d.type, d.stage, 4, d.minutes, d.format, d.place,
-        d.prep_note, d.review, d.result, CURRENT_DATE + d.result_in_days
+        d.prep_note, d.review, d.result, CURRENT_DATE + d.result_in_days,
+        now() - make_interval(days => greatest(3, 5 - d.in_days)), now() - make_interval(days => greatest(1, -d.in_days))
     FROM (VALUES
         ('모아페이먼츠 (더미)', '결제 서버 개발자', -8, '10:00', '전화 면접', 'RECRUITER_CALL', 1, 30, 'PHONE', NULL, '지원 동기 1분으로 정리하기', '인사 담당자와 30분 통화. 경력과 이직 사유를 이야기함.', 'PASSED', -6),
         ('모아페이먼츠 (더미)', '결제 서버 개발자', -2, '14:00', '기술 면접', 'TECHNICAL', 2, 60, 'VIDEO', 'https://meet.example.com/dummy-1', NULL, '트랜잭션과 중복 결제 방지를 주로 질문받음.', NULL, NULL),
@@ -105,8 +112,8 @@ new_interviewers AS (
     JOIN new_jobs j ON j.company_id = c.id
     JOIN new_interviews i ON i.job_id = j.id AND i.title = d.title
 )
-INSERT INTO notes (job_id, note, created_at)
-SELECT j.id, d.note, now() - make_interval(days => d.days_ago)
+INSERT INTO notes (job_id, note, created_at, updated_at)
+SELECT j.id, d.note, now() - make_interval(days => d.days_ago), now() - make_interval(days => d.days_ago)
 FROM (VALUES
     ('한빛소프트랩 (더미)', '백엔드 개발자', '오늘 안에 이력서를 마무리하고 지원하기', 1),
     ('모아페이먼츠 (더미)', '정산 시스템 개발자', '배치 처리 경험을 자기소개서에 강조하기', 3),

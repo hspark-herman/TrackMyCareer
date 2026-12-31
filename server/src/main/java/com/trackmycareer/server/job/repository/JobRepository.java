@@ -1,10 +1,13 @@
 package com.trackmycareer.server.job.repository;
 
+import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
 import com.trackmycareer.server.job.domain.ApplicationStatus;
 import com.trackmycareer.server.job.domain.Job;
+import com.trackmycareer.server.job.domain.SalaryCurrency;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
@@ -67,16 +70,51 @@ public interface JobRepository extends JpaRepository<Job, Long> {
 	long countArchived(String pattern);
 
 	/**
-	 * Counts the jobs of each company, with archived ones. Companies without any job are left out.
+	 * Finds what the figures of a company are made of, with archived jobs. Without a company, it reads every job.
 	 */
-	@Query("select j.company.id as companyId, count(j) as count from Job j group by j.company.id")
-	List<CompanyCount> countByCompany();
+	@Query("""
+			select j.company.id as companyId, j.appliedStatus as status, j.archivedAt as archivedAt,
+				j.appliedDate as appliedDate, j.firstResponseDate as firstResponseDate, j.deadline as deadline,
+				j.salaryCurrency as salaryCurrency, j.salaryMin as salaryMin, j.salaryMax as salaryMax,
+				j.updatedAt as updatedAt,
+				(select max(i.updatedAt) from Interview i where i.job = j) as interviewUpdatedAt,
+				(select max(n.updatedAt) from Note n where n.job = j) as noteUpdatedAt
+			from Job j where :companyId is null or j.company.id = :companyId""")
+	List<JobFigures> findFigures(Long companyId);
 
-	interface CompanyCount {
+	/**
+	 * Finds the jobs of a company, newest first, with the archived ones at the end.
+	 */
+	@Query("""
+			select j from Job j join fetch j.company where j.company.id = :companyId
+			order by case when j.archivedAt is null then 0 else 1 end, j.createdAt desc, j.id desc""")
+	List<Job> findAllOfCompany(Long companyId);
+
+	interface JobFigures {
 
 		Long getCompanyId();
 
-		long getCount();
+		ApplicationStatus getStatus();
+
+		Instant getArchivedAt();
+
+		LocalDate getAppliedDate();
+
+		LocalDate getFirstResponseDate();
+
+		LocalDateTime getDeadline();
+
+		SalaryCurrency getSalaryCurrency();
+
+		Long getSalaryMin();
+
+		Long getSalaryMax();
+
+		Instant getUpdatedAt();
+
+		Instant getInterviewUpdatedAt();
+
+		Instant getNoteUpdatedAt();
 	}
 
 	interface StatusCount {

@@ -78,6 +78,14 @@ class InterviewControllerTests {
 	}
 
 	@Test
+	void listsInterviewsOfCompany() {
+		given(interviewService.findAllOfCompany(2L)).willReturn(List.of(RESPONSE));
+
+		assertThat(mvc.get().uri("/api/interviews?companyId=2")).hasStatusOk().bodyJson().extractingPath("$[0].id")
+				.isEqualTo(5);
+	}
+
+	@Test
 	void returnsNotFoundWhenListingForMissingJob() {
 		given(interviewService.findAll(9L)).willThrow(new ResourceNotFoundException("Job 9 was not found"));
 

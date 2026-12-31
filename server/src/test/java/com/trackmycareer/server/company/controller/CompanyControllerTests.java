@@ -1,6 +1,9 @@
 package com.trackmycareer.server.company.controller;
 
+import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 
 import com.trackmycareer.server.common.ConflictException;
 import com.trackmycareer.server.common.ResourceNotFoundException;
@@ -8,6 +11,9 @@ import com.trackmycareer.server.company.dto.CompanyRequest;
 import com.trackmycareer.server.company.dto.CompanyResponse;
 import com.trackmycareer.server.company.dto.CompanySummaryResponse;
 import com.trackmycareer.server.company.service.CompanyService;
+import com.trackmycareer.server.job.domain.ApplicationStatus;
+import com.trackmycareer.server.job.domain.SalaryCurrency;
+import com.trackmycareer.server.job.service.JobService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -28,26 +34,52 @@ import static org.mockito.Mockito.verifyNoInteractions;
 @WebMvcTest(CompanyController.class)
 class CompanyControllerTests {
 
+	private static final CompanySummaryResponse SUMMARY = new CompanySummaryResponse(1L, "Acme", null, "Tools",
+			Instant.parse("2026-12-01T00:00:00Z"), 3, Map.of(ApplicationStatus.APPLIED, 2L), SalaryCurrency.KRW,
+			50_000_000L, null, LocalDateTime.of(2027, 1, 3, 18, 0), Instant.parse("2026-12-30T00:00:00Z"), 2, 9);
+
+	private static final String SUMMARY_JSON = """
+			{"id":1,"companyName":"Acme","industry":null,"about":"Tools","createdAt":"2026-12-01T00:00:00Z",
+			"jobCount":3,"statusCounts":{"APPLIED":2},"salaryCurrency":"KRW","salaryMin":50000000,"salaryMax":null,
+			"nearestDeadline":"2027-01-03T18:00:00","lastActivityAt":"2026-12-30T00:00:00Z",
+			"responseCount":2,"responseDays":9}""";
+
 	@Autowired
 	private MockMvcTester mvc;
 
 	@MockitoBean
 	private CompanyService companyService;
 
+	@MockitoBean
+	private JobService jobService;
+
 	@Test
 	void listsCompanies() {
-		given(companyService.findAll()).willReturn(List.of(new CompanySummaryResponse(1L, "Acme", null, "Tools", 3)));
+		given(companyService.findAll()).willReturn(List.of(SUMMARY));
 
 		assertThat(mvc.get().uri("/api/companies")).hasStatusOk().bodyJson()
-				.isStrictlyEqualTo("[{\"id\":1,\"companyName\":\"Acme\",\"industry\":null,\"about\":\"Tools\",\"jobCount\":3}]");
+				.isStrictlyEqualTo("[" + SUMMARY_JSON + "]");
 	}
 
 	@Test
 	void getsCompany() {
-		given(companyService.findById(1L)).willReturn(new CompanyResponse(1L, "Acme", null, null));
+		given(companyService.findById(1L)).willReturn(SUMMARY);
 
-		assertThat(mvc.get().uri("/api/companies/1")).hasStatusOk().bodyJson()
-				.isStrictlyEqualTo("{\"id\":1,\"companyName\":\"Acme\",\"industry\":null,\"about\":null}");
+		assertThat(mvc.get().uri("/api/companies/1")).hasStatusOk().bodyJson().isStrictlyEqualTo(SUMMARY_JSON);
+	}
+
+	@Test
+	void listsJobsOfCompany() {
+		given(jobService.findByCompany(1L)).willReturn(List.of());
+
+		assertThat(mvc.get().uri("/api/companies/1/jobs")).hasStatusOk().bodyJson().isStrictlyEqualTo("[]");
+	}
+
+	@Test
+	void returnsNotFoundWhenListingJobsOfMissingCompany() {
+		given(jobService.findByCompany(9L)).willThrow(new ResourceNotFoundException("Company 9 was not found"));
+
+		assertThat(mvc.get().uri("/api/companies/9/jobs")).hasStatus(HttpStatus.NOT_FOUND);
 	}
 
 	@Test

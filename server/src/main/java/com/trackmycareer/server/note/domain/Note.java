@@ -15,6 +15,7 @@ import jakarta.persistence.Table;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.OnDelete;
 import org.hibernate.annotations.OnDeleteAction;
+import org.hibernate.annotations.UpdateTimestamp;
 
 @Entity
 @Table(name = "notes")
@@ -35,6 +36,10 @@ public class Note {
 	@CreationTimestamp
 	@Column(nullable = false, updatable = false)
 	private Instant createdAt;
+
+	@UpdateTimestamp
+	@Column(nullable = false)
+	private Instant updatedAt;
 
 	protected Note() {
 		// Required by JPA

@@ -70,4 +70,12 @@ public class Company {
 	public void setAbout(String about) {
 		this.about = about;
 	}
+
+	public Instant getCreatedAt() {
+		return createdAt;
+	}
+
+	public Instant getUpdatedAt() {
+		return updatedAt;
+	}
 }

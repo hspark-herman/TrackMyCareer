@@ -108,6 +108,19 @@ class InterviewQueryTests {
 		assertThat(interviews.getFirst().interviewers()).hasSize(2);
 	}
 
+	@Test
+	void listsInterviewsOfCompanyExceptThoseOfArchivedJobs() {
+		Interview interview = entityManager.persist(new Interview(job, TIME, "면접"));
+		Job archived = new Job(company, "Archived");
+		archived.archive(Instant.now());
+		entityManager.persist(new Interview(entityManager.persist(archived), TIME, "보관한 공고의 면접"));
+		Company other = entityManager.persist(new Company("InterviewQueryTests 2"));
+		entityManager.persist(new Interview(entityManager.persist(new Job(other, "Other")), TIME, "다른 회사의 면접"));
+
+		assertThat(interviewService.findAllOfCompany(company.getId())).extracting(InterviewResponse::id)
+				.containsExactly(interview.getId());
+	}
+
 	private InterviewRequest request(InterviewerDto... interviewers) {
 		return new InterviewRequest(job.getId(), InterviewType.TECHNICAL, "면접", null, null, TIME, SEOUL, 60,
 				InterviewFormat.VIDEO, null, null, List.of(interviewers), null, null, null, null);

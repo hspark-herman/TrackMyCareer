@@ -35,6 +35,11 @@ public class NoteController {
 		return noteService.findAll(jobId);
 	}
 
+	@GetMapping(params = "companyId")
+	public List<NoteResponse> findAllOfCompany(@RequestParam Long companyId) {
+		return noteService.findAllOfCompany(companyId);
+	}
+
 	@GetMapping("/{id}")
 	public NoteResponse findById(@PathVariable Long id) {
 		return noteService.findById(id);

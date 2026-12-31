@@ -1,4 +1,4 @@
-import { Icon } from '@/components/Icon'
+import { Icon, SORT_ICON } from '@/components/Icon'
 import { OptionSelect } from '@/components/OptionSelect'
 
 import { JOB_SORTS, type JobSort } from './useJobListParams'
@@ -20,7 +20,7 @@ export function JobSortSelect({ archived, sort, onSortChange }: JobSortSelectPro
   return (
     <div className="relative w-[164px]">
       <Icon
-        path="M7 20V4M3 8l4-4 4 4M17 4v16M13 16l4 4 4-4"
+        path={SORT_ICON}
         className="pointer-events-none absolute top-2.5 left-3 text-muted-foreground"
       />
       <OptionSelect

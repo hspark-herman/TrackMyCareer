@@ -23,11 +23,21 @@ interface DeleteDialogProps {
   path: string
   /** The dialog stays open until this removes it from the page. */
   onDeleted: () => void | Promise<void>
+  /** Says why it cannot be deleted, instead of asking whether to delete it. */
+  blocked?: {
+    title: string
+    description: ReactNode
+    /** A button that leads to what has to be done first. */
+    action?: ReactNode
+  }
   /** Puts the focus back once the dialog is gone. */
   restoreFocus: () => void
 }
 
-export function DeleteDialog({ isOpen, onClose, restoreFocus, ...content }: DeleteDialogProps) {
+/** What to delete and how to ask for it. */
+export type Deletion = Pick<DeleteDialogProps, 'title' | 'description' | 'path' | 'onDeleted' | 'blocked'>
+
+export function DeleteDialog({ isOpen, onClose, restoreFocus, blocked, ...content }: DeleteDialogProps) {
   return (
     <AlertDialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <AlertDialogContent
@@ -36,9 +46,28 @@ export function DeleteDialog({ isOpen, onClose, restoreFocus, ...content }: Dele
           restoreFocus()
         }}
       >
-        <DeleteDialogBody {...content} />
+        {blocked ? <BlockedBody {...blocked} /> : <DeleteDialogBody {...content} />}
       </AlertDialogContent>
     </AlertDialog>
+  )
+}
+
+function BlockedBody({ title, description, action }: NonNullable<DeleteDialogProps['blocked']>) {
+  return (
+    <>
+      <AlertDialogHeader>
+        <AlertDialogTitle>{title}</AlertDialogTitle>
+        <AlertDialogDescription>{description}</AlertDialogDescription>
+      </AlertDialogHeader>
+      <AlertDialogFooter>
+        <AlertDialogCancel asChild>
+          <Button variant="outline" size="lg">
+            닫기
+          </Button>
+        </AlertDialogCancel>
+        {action}
+      </AlertDialogFooter>
+    </>
   )
 }
 

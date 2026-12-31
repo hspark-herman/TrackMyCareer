@@ -198,6 +198,20 @@ class BackupRestoreTests {
 	}
 
 	@Test
+	void datesOldNotesAndInterviewsOfVersionFour() throws IOException {
+		restoreService.restore(
+				jsonMapper.readValue(new ClassPathResource("backup/v4.json").getInputStream(), BackupFile.class));
+
+		assertThat(jdbc.sql("SELECT updated_at = created_at FROM notes WHERE id = 9").query(Boolean.class).single())
+				.isTrue();
+		// Version 4 dated the interviews from before it to the day of that change, which is no activity.
+		assertThat(jdbc.sql("SELECT updated_at = '2026-12-01 09:00+09' FROM interviews WHERE id = 5")
+				.query(Boolean.class).single()).isTrue();
+		assertThat(jdbc.sql("SELECT updated_at = '2026-12-31 15:00+09' FROM interviews WHERE id = 6")
+				.query(Boolean.class).single()).isTrue();
+	}
+
+	@Test
 	void clearsWhatAnInterruptedRestoreLeftBehind() {
 		jdbc.sql("CREATE SCHEMA " + STAGE).update();
 		jdbc.sql("CREATE TABLE " + STAGE + ".company (id BIGINT)").update();

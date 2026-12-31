@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.trackmycareer.server.common.PageResponse;
+import com.trackmycareer.server.common.ResourceNotFoundException;
 import com.trackmycareer.server.company.domain.Company;
 import com.trackmycareer.server.job.domain.ApplicationStatus;
 import com.trackmycareer.server.job.domain.Job;
@@ -24,6 +25,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
 /**
  * Runs the search query on PostgreSQL. Rows are rolled back, and every search includes a unique word because the
@@ -74,6 +76,23 @@ class JobSearchTests {
 		assertThat(firstPage.totalElements()).isEqualTo(2);
 		assertThat(firstPage.totalPages()).isEqualTo(2);
 		assertThat(ids(search("zqxwv", null, null, 1, 1))).containsExactly(job.getId());
+	}
+
+	@Test
+	void listsJobsOfCompanyWithArchivedOnesLast() {
+		Job first = job("First", null);
+		Job archived = job("Archived", null);
+		archived.archive(Instant.now());
+		Job last = job("Last", null);
+		entityManager.persist(new Job(entityManager.persist(new Company("Other company 7c1f")), "Other"));
+
+		assertThat(jobService.findByCompany(company.getId())).extracting(JobSummaryResponse::id)
+				.containsExactly(last.getId(), first.getId(), archived.getId());
+	}
+
+	@Test
+	void doesNotListJobsOfMissingCompany() {
+		assertThatExceptionOfType(ResourceNotFoundException.class).isThrownBy(() -> jobService.findByCompany(-1L));
 	}
 
 	@Test

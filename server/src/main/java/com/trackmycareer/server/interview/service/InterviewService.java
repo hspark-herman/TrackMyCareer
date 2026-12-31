@@ -41,6 +41,14 @@ public class InterviewService {
 				.map(this::toResponse).toList();
 	}
 
+	/**
+	 * Finds the interviews of a company, except those of archived jobs, earliest first.
+	 */
+	public List<InterviewResponse> findAllOfCompany(Long companyId) {
+		return interviewRepository.findAllByJobCompanyIdAndJobArchivedAtIsNullOrderByInterviewAtAscIdAsc(companyId)
+				.stream().map(this::toResponse).toList();
+	}
+
 	public List<InterviewResponse> findAll(Long jobId) {
 		if (!jobRepository.existsById(jobId)) {
 			throw jobNotFound(jobId);

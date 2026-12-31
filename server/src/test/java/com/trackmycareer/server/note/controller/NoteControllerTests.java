@@ -28,11 +28,11 @@ import static org.mockito.Mockito.verifyNoInteractions;
 @WebMvcTest(NoteController.class)
 class NoteControllerTests {
 
-	private static final NoteResponse RESPONSE = new NoteResponse(5L, 1L, "Call back",
+	private static final NoteResponse RESPONSE = new NoteResponse(5L, 1L, "Developer", "Acme", "Call back",
 			Instant.parse("2026-12-30T00:00:00Z"));
 
 	private static final String JSON = """
-			{"id":5,"jobId":1,"note":"Call back","createdAt":"2026-12-30T00:00:00Z"}""";
+			{"id":5,"jobId":1,"jobTitle":"Developer","companyName":"Acme","note":"Call back","createdAt":"2026-12-30T00:00:00Z"}""";
 
 	@Autowired
 	private MockMvcTester mvc;
@@ -49,7 +49,15 @@ class NoteControllerTests {
 	}
 
 	@Test
-	void requiresJobIdToList() {
+	void listsNotesOfCompany() {
+		given(noteService.findAllOfCompany(2L)).willReturn(List.of(RESPONSE));
+
+		assertThat(mvc.get().uri("/api/notes?companyId=2")).hasStatusOk().bodyJson()
+				.isStrictlyEqualTo("[" + JSON + "]");
+	}
+
+	@Test
+	void requiresJobOrCompanyToList() {
 		assertThat(mvc.get().uri("/api/notes")).hasStatus(HttpStatus.BAD_REQUEST);
 	}
 
