@@ -28,26 +28,49 @@ export function apiGet<T>(path: string, signal?: AbortSignal): Promise<T> {
 }
 
 export function apiPost<T>(path: string, body: unknown): Promise<T> {
-  return send<T>('POST', path, body)
+  return send<T>('POST', path, JSON.stringify(body))
+}
+
+/** Sends text that is JSON already, such as the content of a file. */
+export function apiPostText<T>(path: string, json: string): Promise<T> {
+  return send<T>('POST', path, json)
 }
 
 export function apiPut<T>(path: string, body: unknown): Promise<T> {
-  return send<T>('PUT', path, body)
+  return send<T>('PUT', path, JSON.stringify(body))
 }
 
 export function apiDelete(path: string): Promise<void> {
   return request<void>(path, { method: 'DELETE', headers: { Accept: 'application/json' } })
 }
 
-function send<T>(method: 'POST' | 'PUT', path: string, body: unknown): Promise<T> {
+/** Loads a file, with the name that the server gives it. */
+export async function apiDownload(path: string): Promise<{ blob: Blob; fileName?: string }> {
+  const response = await fetchOk(path, { headers: { Accept: 'application/json' } })
+  const fileName = response.headers.get('Content-Disposition')?.match(/filename="([^"]+)"/)?.[1]
+  try {
+    return { blob: await response.blob(), fileName }
+  } catch {
+    // The connection was lost halfway.
+    throw new ApiError(FALLBACK_MESSAGE)
+  }
+}
+
+function send<T>(method: 'POST' | 'PUT', path: string, body: string): Promise<T> {
   return request<T>(path, {
     method,
     headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
+    body,
   })
 }
 
 async function request<T>(path: string, init: RequestInit): Promise<T> {
+  const response = await fetchOk(path, init)
+  if (response.status === 204) return undefined as T
+  return (await response.json()) as T
+}
+
+async function fetchOk(path: string, init: RequestInit): Promise<Response> {
   let response: Response
   try {
     response = await fetch(path, init)
@@ -63,6 +86,5 @@ async function request<T>(path: string, init: RequestInit): Promise<T> {
     } | null
     throw new ApiError(problem?.detail ?? FALLBACK_MESSAGE, response.status, problem?.errors)
   }
-  if (response.status === 204) return undefined as T
-  return (await response.json()) as T
+  return response
 }
