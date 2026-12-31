@@ -100,14 +100,14 @@ export function formatRelativeDay(value: string, now = new Date()): string {
   return ['오늘', '내일', '모레'][daysUntil(date, now)] ?? formatDate(date)
 }
 
-/** 1일 18시간 55분 남음 */
-export function formatTimeLeft(value: string, now = new Date()): string {
+/** 1일 18시간 55분 남음, or with another word at the end, such as 뒤. */
+export function formatTimeLeft(value: string, now = new Date(), ending = '남음'): string {
   const total = Math.floor((parseDateTime(value).getTime() - now.getTime()) / (60 * 1000))
   if (total < 1) return '곧 시작'
   const days = Math.floor(total / (24 * 60))
   const hours = Math.floor(total / 60) % 24
   const parts = [days > 0 && `${days}일`, hours > 0 && `${hours}시간`, total % 60 > 0 && `${total % 60}분`]
-  return `${parts.filter(Boolean).join(' ')} 남음`
+  return `${parts.filter(Boolean).join(' ')} ${ending}`
 }
 
 /** Whole days from today to an API date. Negative when the date has passed. */

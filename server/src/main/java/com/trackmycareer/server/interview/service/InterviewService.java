@@ -33,6 +33,14 @@ public class InterviewService {
 
 	private final JobRepository jobRepository;
 
+	/**
+	 * Finds the interviews of every job that is not archived, earliest first.
+	 */
+	public List<InterviewResponse> findAll() {
+		return interviewRepository.findAllByJobArchivedAtIsNullOrderByInterviewAtAscIdAsc().stream()
+				.map(this::toResponse).toList();
+	}
+
 	public List<InterviewResponse> findAll(Long jobId) {
 		if (!jobRepository.existsById(jobId)) {
 			throw jobNotFound(jobId);
@@ -127,9 +135,10 @@ public class InterviewService {
 	}
 
 	private InterviewResponse toResponse(Interview interview) {
-		return new InterviewResponse(interview.getId(), interview.getJob().getId(), interview.getInterviewAt(),
-				interview.getEnteredAt(), interview.getTimeZone(), interview.getDurationMinutes(), interview.getTitle(),
-				interview.getType(), interview.getStage(), interview.getStageTotal(), interview.getFormat(),
+		Job job = interview.getJob();
+		return new InterviewResponse(interview.getId(), job.getId(), job.getJobTitle(),
+				job.getCompany().getCompanyName(), job.getTeam(), interview.getInterviewAt(), interview.getEnteredAt(),
+				interview.getTimeZone(), interview.getDurationMinutes(), interview.getTitle(), interview.getType(), interview.getStage(), interview.getStageTotal(), interview.getFormat(),
 				interview.getPlace(), interview.getPrepNote(), interview.getReview(), interview.getResult(),
 				interview.getResultDate(), interview.getInterviewers().stream()
 						.map((interviewer) -> new InterviewerDto(interviewer.getName(), interviewer.getRole())).toList());

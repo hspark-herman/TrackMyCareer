@@ -39,12 +39,14 @@ class InterviewControllerTests {
 			TIME, ZoneId.of("Asia/Singapore"), 60, InterviewFormat.ON_SITE, "서울 성수", null,
 			List.of(new InterviewerDto("김서연", null)), null, null, null, null);
 
-	private static final InterviewResponse RESPONSE = new InterviewResponse(5L, 1L, TIME.plusHours(1), TIME,
+	private static final InterviewResponse RESPONSE = new InterviewResponse(5L, 1L, "백엔드 개발자",
+			"도담페이", "결제·정산", TIME.plusHours(1), TIME,
 			"Asia/Singapore", 60, "최종 면접", InterviewType.ON_SITE_FINAL, 4, 4, InterviewFormat.ON_SITE, "서울 성수", null, null,
 			null, null, List.of(new InterviewerDto("김서연", null)));
 
 	private static final String JSON = """
-			{"id":5,"jobId":1,"interviewAt":"2027-01-10T15:00:00","enteredAt":"2027-01-10T14:00:00",
+			{"id":5,"jobId":1,"jobTitle":"백엔드 개발자","companyName":"도담페이","team":"결제·정산",
+			"interviewAt":"2027-01-10T15:00:00","enteredAt":"2027-01-10T14:00:00",
 			"timeZone":"Asia/Singapore","durationMinutes":60,"title":"최종 면접","type":"ON_SITE_FINAL","stage":4,
 			"stageTotal":4,"format":"ON_SITE","place":"서울 성수","prepNote":null,"review":null,"result":null,
 			"resultDate":null,"interviewers":[{"name":"김서연","role":null}]}""";
@@ -69,8 +71,10 @@ class InterviewControllerTests {
 	}
 
 	@Test
-	void requiresJobIdToList() {
-		assertThat(mvc.get().uri("/api/interviews")).hasStatus(HttpStatus.BAD_REQUEST);
+	void listsInterviewsOfEveryJob() {
+		given(interviewService.findAll()).willReturn(List.of(RESPONSE));
+
+		assertThat(mvc.get().uri("/api/interviews")).hasStatusOk().bodyJson().isStrictlyEqualTo("[" + JSON + "]");
 	}
 
 	@Test

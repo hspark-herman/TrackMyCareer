@@ -20,6 +20,10 @@ export interface Interviewer {
 export interface Interview {
   id: number
   jobId: number
+  jobTitle: string
+  companyName: string
+  /** The area of work. */
+  team: string | null
   /** Local time without a time zone. */
   interviewAt: string
   /** The same moment in `timeZone`. */
@@ -42,7 +46,11 @@ export interface Interview {
 }
 
 /** The body for creating or updating an interview. The server turns `enteredAt` into local time. */
-export interface InterviewRequest extends Omit<Interview, 'id' | 'jobId' | 'interviewAt' | 'enteredAt' | 'durationMinutes'> {
+export interface InterviewRequest
+  extends Omit<
+    Interview,
+    'id' | 'jobId' | 'jobTitle' | 'companyName' | 'team' | 'interviewAt' | 'enteredAt' | 'durationMinutes'
+  > {
   jobId: number | null
   enteredAt: string | null
   durationMinutes: number
@@ -62,4 +70,9 @@ export interface JobOption {
   jobTitle: string
   companyName: string
   appliedStatus: ApplicationStatus
+}
+
+export interface ListedInterview extends Interview {
+  /** Until its date and time have passed. */
+  isUpcoming: boolean
 }

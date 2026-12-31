@@ -2,19 +2,13 @@ import { useRef, useState, type ReactNode, type RefObject } from 'react'
 import { Link } from 'react-router'
 
 import { Card } from '@/components/Card'
-import { DeleteDialog } from '@/components/DeleteDialog'
 import { ErrorNotice } from '@/components/ErrorNotice'
 import { FormDialogContent } from '@/components/FormDialogContent'
 import { Icon, PLUS_ICON } from '@/components/Icon'
 import { Loading } from '@/components/Loading'
+import { RecordMenu } from '@/components/RecordMenu'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogTrigger } from '@/components/ui/dialog'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
 import { Skeleton } from '@/components/ui/skeleton'
 import type { ApiError } from '@/lib/api'
 
@@ -124,89 +118,48 @@ function RecordRow<T extends { id: number }>({
   index,
   addButton,
 }: RecordSectionProps<T> & { record: T; index: number; addButton: RefObject<HTMLElement | null> }) {
-  const [dialog, setDialog] = useState<'edit' | 'delete' | null>(null)
+  const [isEditing, setIsEditing] = useState(false)
   const menuButton = useRef<HTMLButtonElement>(null)
-  const isOpeningDialog = useRef(false)
   const { content, menuLabel, deleteDescription } = describe(record, index)
-
-  function open(next: 'edit' | 'delete') {
-    isOpeningDialog.current = true
-    setDialog(next)
-  }
-
-  // The menu button is gone after its record was deleted.
-  const restoreFocus = () => (menuButton.current ?? addButton.current)?.focus()
 
   return (
     <li className="flex items-start gap-3.5 border-t py-3.5">
       {content}
-      <DropdownMenu modal={false}>
-        <DropdownMenuTrigger asChild>
-          <Button
-            ref={menuButton}
-            variant="ghost"
-            size="icon-sm"
-            aria-label={menuLabel}
-            className="-my-[5px] text-muted-foreground data-[state=open]:bg-accent"
-          >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <circle cx="5" cy="12" r="2" />
-              <circle cx="12" cy="12" r="2" />
-              <circle cx="19" cy="12" r="2" />
-            </svg>
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent
-          align="end"
-          onCloseAutoFocus={(event) => {
-            // Leave the focus to the dialog that is opening.
-            if (isOpeningDialog.current) event.preventDefault()
-            isOpeningDialog.current = false
-          }}
-        >
-          {'editPath' in form ? (
-            <DropdownMenuItem asChild>
-              <Link to={form.editPath(record)}>수정</Link>
-            </DropdownMenuItem>
-          ) : (
-            <DropdownMenuItem onSelect={() => open('edit')}>수정</DropdownMenuItem>
-          )}
-          <DropdownMenuItem onSelect={() => open('delete')} className="text-destructive">
-            삭제
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <RecordMenu
+        label={menuLabel}
+        edit={'editPath' in form ? form.editPath(record) : () => setIsEditing(true)}
+        deletion={{
+          title: `이 ${name}${particle} 삭제할까요?`,
+          description: deleteDescription,
+          path: `${path}/${record.id}`,
+          // Reloading the list removes this row together with the dialog.
+          onDeleted: () => {
+            onDeleted?.(record)
+            records.retry()
+          },
+        }}
+        buttonRef={menuButton}
+        fallbackFocus={addButton}
+        className="-my-[5px]"
+      />
 
       {'render' in form && (
-        <Dialog open={dialog === 'edit'} onOpenChange={(isOpen) => !isOpen && setDialog(null)}>
+        <Dialog open={isEditing} onOpenChange={setIsEditing}>
           <FormDialogContent
             title={`${name} 수정`}
             description={jobName}
             onCloseAutoFocus={(event) => {
               event.preventDefault()
-              restoreFocus()
+              menuButton.current?.focus()
             }}
           >
             {form.render(record, () => {
-              setDialog(null)
+              setIsEditing(false)
               records.retry()
             })}
           </FormDialogContent>
         </Dialog>
       )}
-      <DeleteDialog
-        isOpen={dialog === 'delete'}
-        onClose={() => setDialog(null)}
-        title={`이 ${name}${particle} 삭제할까요?`}
-        description={deleteDescription}
-        path={`${path}/${record.id}`}
-        // Reloading the list removes this row together with the dialog.
-        onDeleted={() => {
-          onDeleted?.(record)
-          records.retry()
-        }}
-        restoreFocus={restoreFocus}
-      />
     </li>
   )
 }

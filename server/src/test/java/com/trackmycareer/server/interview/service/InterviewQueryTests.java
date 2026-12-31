@@ -87,6 +87,27 @@ class InterviewQueryTests {
 				.extracting(InterviewOverlapsResponse.Overlap::id).containsExactly(other.getId());
 	}
 
+	@Test
+	void listsInterviewsOfEveryJobExceptArchivedOnes() {
+		job.setTeam("결제·정산");
+		Job other = entityManager.persist(new Job(company, "Other"));
+		Interview later = entityManager.persist(new Interview(other, TIME.plusDays(1), "나중 면접"));
+		Long id = interviewService.create(request(new InterviewerDto("가", null), new InterviewerDto("나", null))).id();
+		Job archived = new Job(company, "Archived");
+		archived.archive(Instant.now());
+		entityManager.persist(new Interview(entityManager.persist(archived), TIME, "보관한 공고의 면접"));
+		entityManager.flush();
+		entityManager.clear();
+
+		List<InterviewResponse> interviews = interviewService.findAll().stream()
+				.filter((interview) -> interview.companyName().equals("InterviewQueryTests")).toList();
+
+		assertThat(interviews).extracting(InterviewResponse::id).containsExactly(id, later.getId());
+		assertThat(interviews.getFirst().jobTitle()).isEqualTo("Developer");
+		assertThat(interviews.getFirst().team()).isEqualTo("결제·정산");
+		assertThat(interviews.getFirst().interviewers()).hasSize(2);
+	}
+
 	private InterviewRequest request(InterviewerDto... interviewers) {
 		return new InterviewRequest(job.getId(), InterviewType.TECHNICAL, "면접", null, null, TIME, SEOUL, 60,
 				InterviewFormat.VIDEO, null, null, List.of(interviewers), null, null, null, null);

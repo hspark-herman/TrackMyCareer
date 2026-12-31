@@ -23,6 +23,7 @@ describe('adding a job', () => {
     await selectOption(user, field(/^회사/), '도담페이')
     await user.click(status('지원 완료'))
     await selectDate(user, field(/^마감일/), day(3))
+    expect(field(/^담당 업무/)).toHaveAccessibleDescription('면접 일정에 함께 표시됩니다.')
     await user.type(field(/^담당 업무/), '결제·정산')
     await user.type(field('연봉 최소'), '55000000')
     expect(field('연봉 최소')).toHaveValue('55,000,000')

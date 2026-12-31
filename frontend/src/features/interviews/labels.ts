@@ -31,6 +31,9 @@ export const TYPE_LABELS: Record<InterviewType, string> = {
 
 export const RESULT_LABELS: Record<InterviewResult, string> = { PASSED: '통과', FAILED: '탈락' }
 
+/** Shown for a past interview without a result. */
+export const WAITING_LABEL = '결과 대기'
+
 /** The choices for what an interviewer does. It is saved as text, so any other value stays valid. */
 export const ROLES = ['채용 담당', '인사 담당', '개발 리드', '팀장', '동료 개발자', '임원']
 

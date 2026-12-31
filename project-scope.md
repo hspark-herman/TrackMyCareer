@@ -300,7 +300,7 @@ Done: interview date and time, `summary`, `industry`, `archived_at`, the dashboa
 1. Done: backup and restore, and the Settings page with only that part
 2. Done: the database fields for jobs and companies, the All jobs page, and the job form, without drafts, filters, and AI. The database fields for interviews come with step 4
 3. Done: loading, empty, and error states, as shared components that the later pages reuse
-4. In progress: the Interviews page. Done: the database fields for interviews, except reminders (8) and the calendar event (11), and the interview form with results
+4. Done: the database fields for interviews, except reminders (8) and the calendar event (11), the Interviews page, and the interview form with results, without drafts
 5. Companies, company detail, and Notes pages
 6. Drafts of jobs and interviews
 7. Extra filters, column choice, and CSV export

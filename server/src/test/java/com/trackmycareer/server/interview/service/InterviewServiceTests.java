@@ -94,7 +94,7 @@ class InterviewServiceTests {
 				" 기술 면접 2차 ", 2, 4, FUTURE, SEOUL, 90, InterviewFormat.VIDEO, " https://meet.example.com ", " 준비 ",
 				List.of(new InterviewerDto(" 김서연 ", "개발 리드"), new InterviewerDto("장하늘", " ")), null, null, null, null));
 
-		assertThat(response).isEqualTo(new InterviewResponse(null, 1L, FUTURE, FUTURE, "Asia/Seoul", 90, "기술 면접 2차",
+		assertThat(response).isEqualTo(new InterviewResponse(null, 1L, "Developer", "Acme", null, FUTURE, FUTURE, "Asia/Seoul", 90, "기술 면접 2차",
 				InterviewType.TECHNICAL, 2, 4, InterviewFormat.VIDEO, "https://meet.example.com", "준비", null, null, null,
 				List.of(new InterviewerDto("김서연", "개발 리드"), new InterviewerDto("장하늘", null))));
 		assertThat(job.getAppliedStatus()).isEqualTo(ApplicationStatus.APPLIED);
@@ -136,7 +136,7 @@ class InterviewServiceTests {
 
 		InterviewResponse response = interviewService.update(5L, request(2L, FUTURE.plusDays(1), SEOUL));
 
-		assertThat(response).isEqualTo(new InterviewResponse(5L, 2L, FUTURE.plusDays(1), FUTURE.plusDays(1), "Asia/Seoul",
+		assertThat(response).isEqualTo(new InterviewResponse(5L, 2L, "Developer", "Acme", null, FUTURE.plusDays(1), FUTURE.plusDays(1), "Asia/Seoul",
 				60, "면접", InterviewType.TECHNICAL, null, null, InterviewFormat.PHONE, null, null, null, null, null,
 				List.of()));
 	}

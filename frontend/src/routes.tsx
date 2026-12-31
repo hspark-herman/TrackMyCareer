@@ -5,6 +5,7 @@ import { NotFoundPage } from '@/components/layout/NotFoundPage'
 import { DashboardPage } from '@/features/dashboard/DashboardPage'
 import { AddInterviewPage } from '@/features/interviews/AddInterviewPage'
 import { EditInterviewPage } from '@/features/interviews/EditInterviewPage'
+import { InterviewsPage } from '@/features/interviews/InterviewsPage'
 import { AddJobPage } from '@/features/jobs/AddJobPage'
 import { AllJobsPage } from '@/features/jobs/AllJobsPage'
 import { EditJobPage } from '@/features/jobs/EditJobPage'
@@ -18,6 +19,7 @@ export const routes = createRoutesFromElements(
     <Route path="jobs/new" element={<AddJobPage />} />
     <Route path="jobs/:id" element={<JobDetailPage />} />
     <Route path="jobs/:id/edit" element={<EditJobPage />} />
+    <Route path="interviews" element={<InterviewsPage />} />
     <Route path="interviews/new" element={<AddInterviewPage />} />
     <Route path="interviews/:id/edit" element={<EditInterviewPage />} />
     <Route path="settings" element={<SettingsPage />} />

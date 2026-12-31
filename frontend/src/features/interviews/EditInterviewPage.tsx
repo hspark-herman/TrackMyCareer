@@ -25,7 +25,7 @@ export function EditInterviewPage() {
         description="삭제되었거나 주소가 잘못되었습니다."
         actions={
           <Button asChild>
-            <Link to="/jobs">모든 공고 보기</Link>
+            <Link to="/interviews">모든 면접 보기</Link>
           </Button>
         }
       />
