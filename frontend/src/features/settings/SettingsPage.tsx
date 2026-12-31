@@ -20,7 +20,7 @@ export function SettingsPage() {
       <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-1">
         <div className="flex flex-col gap-0.5">
           <h1 className="text-2xl leading-9 font-semibold tracking-[-0.02em]">설정</h1>
-          <p className="text-muted-foreground">자주 쓰는 값과 데이터를 관리합니다.</p>
+          <p className="text-muted-foreground">자주 쓰는 값과 알림, 데이터를 관리합니다.</p>
         </div>
         <span role="status" className="inline-flex items-center gap-2 text-[13px] text-muted-foreground">
           <Icon path={CHECK_ICON} strokeWidth="2.5" className="size-3.5" />

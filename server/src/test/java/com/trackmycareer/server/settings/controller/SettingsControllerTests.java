@@ -2,6 +2,7 @@ package com.trackmycareer.server.settings.controller;
 
 import java.time.ZoneId;
 
+import com.trackmycareer.server.interview.domain.Reminders;
 import com.trackmycareer.server.job.domain.SalaryCurrency;
 import com.trackmycareer.server.settings.domain.StartPage;
 import com.trackmycareer.server.settings.domain.WeekStart;
@@ -27,11 +28,12 @@ import static org.mockito.Mockito.verifyNoInteractions;
 class SettingsControllerTests {
 
 	private static final SettingsResponse RESPONSE = new SettingsResponse(StartPage.JOBS, WeekStart.MONDAY,
-			ZoneId.of("Europe/London"), "backend_v3", SalaryCurrency.USD, 45);
+			ZoneId.of("Europe/London"), "backend_v3", SalaryCurrency.USD, 45, new Reminders(true, false, true), false);
 
 	private static final String JSON = """
 			{"startPage":"JOBS","weekStart":"MONDAY","timeZone":"Europe/London","resumeVersion":"backend_v3",
-			"salaryCurrency":"USD","interviewMinutes":45}""";
+			"salaryCurrency":"USD","interviewMinutes":45,
+			"reminders":{"before24h":true,"before1h":false,"before10m":true},"remindDeadline":false}""";
 
 	@Autowired
 	private MockMvcTester mvc;
@@ -49,7 +51,7 @@ class SettingsControllerTests {
 	@Test
 	void replacesSettings() {
 		given(settingsService.update(new SettingsRequest(StartPage.JOBS, WeekStart.MONDAY, ZoneId.of("Europe/London"),
-				"backend_v3", SalaryCurrency.USD, 45))).willReturn(RESPONSE);
+				"backend_v3", SalaryCurrency.USD, 45, new Reminders(true, false, true), false))).willReturn(RESPONSE);
 
 		assertThat(put(JSON.replace("backend_v3", " backend_v3 "))).hasStatusOk().bodyJson().isStrictlyEqualTo(JSON);
 	}
@@ -65,6 +67,8 @@ class SettingsControllerTests {
 			interviewMinutes | :45             | :null
 			interviewMinutes | :45             | :0
 			interviewMinutes | :45             | :1441
+			reminders        | {"before24h":true,"before1h":false,"before10m":true} | null
+			remindDeadline   | :false}         | :null}
 			""")
 	void rejectsInvalidValue(String field, String value, String invalid) {
 		MvcTestResult result = put(JSON.replace(value, invalid));

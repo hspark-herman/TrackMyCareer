@@ -14,6 +14,8 @@ import { Textarea } from '@/components/ui/textarea'
 import { Toggle } from '@/components/ui/toggle'
 import { AddCompanyDialog } from '@/features/companies/AddCompanyDialog'
 import type { CompanySummary } from '@/features/companies/types'
+import { deadlineReminder } from '@/features/reminders/reminders'
+import { rememberShown } from '@/features/reminders/shownReminders'
 import { formatDateWithWeekday, formatDayDistance, formatDeadlineTime, toApiDate } from '@/lib/date'
 import { toOptions } from '@/lib/options'
 import { unsavedKey } from '@/lib/unsavedInput'
@@ -115,7 +117,12 @@ export function JobForm({ job, initialValues, onSave, draft }: JobFormProps) {
       cancelTo={job ? `/jobs/${job.id}` : '/jobs'}
       draftsTo="/jobs?drafts=true"
       // Replaces the form, so that going back does not open it again.
-      onSaved={(saved) => navigate(`/jobs/${saved.id}`, { replace: true })}
+      onSaved={(saved) => {
+        if (saved.appliedStatus === 'SAVED') {
+          rememberShown(deadlineReminder({ ...saved, companyName: saved.company.companyName }, new Date()))
+        }
+        return navigate(`/jobs/${saved.id}`, { replace: true })
+      }}
     >
       <FormSection title="직무" description="어떤 회사의 어떤 자리인가요?">
         <FormRow>

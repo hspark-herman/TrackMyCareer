@@ -15,6 +15,7 @@ import type { Settings, StartPage, WeekStart } from '@/lib/settings'
 import { useSettings } from '@/lib/useSettings'
 import { useTypedText } from '@/lib/useTypedText'
 
+import { NotificationSection } from './NotificationSection'
 import { SettingsSection } from './SettingsSection'
 
 const START_PAGE_LABELS: Record<StartPage, string> = { DASHBOARD: '대시보드', JOBS: '모든 공고', INTERVIEWS: '면접' }
@@ -22,7 +23,7 @@ const WEEK_START_LABELS: Record<WeekStart, string> = { SUNDAY: '일요일', MOND
 
 const FIELD = 'flex-[1_1_240px]'
 
-/** The sections for the pages and for new entries. Every change is saved at once, and `onSaved` is called after it. */
+/** The sections for the pages, new entries, and reminders. Every change is saved at once, and `onSaved` is called after it. */
 export function PreferenceSections({ onSaved }: { onSaved: () => void }) {
   const { settings, error, reload, save } = useSettings()
 
@@ -84,6 +85,7 @@ export function PreferenceSections({ onSaved }: { onSaved: () => void }) {
         </Fields>
         <p className="text-[13px] leading-5 text-muted-foreground">이미 저장한 공고와 면접은 바뀌지 않습니다.</p>
       </SettingsSection>
+      <NotificationSection onChange={change} />
     </>
   )
 }

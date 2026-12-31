@@ -1,17 +1,16 @@
-import { useRef, useState, type ChangeEvent, type ReactNode } from 'react'
+import { useRef, useState, type ChangeEvent } from 'react'
 
 import { Icon } from '@/components/Icon'
-import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { formatTimestampWithTime } from '@/lib/date'
 import { downloadFile } from '@/lib/download'
 import { useAction } from '@/lib/useAction'
 import { useApiGet } from '@/lib/useApiGet'
 import { useSettings } from '@/lib/useSettings'
-import { cn } from '@/lib/utils'
 
 import { downloadBackup, getLastBackupAt, readBackup, type BackupSummary, type ChosenBackup } from './backup'
 import { RestoreDialog } from './RestoreDialog'
+import { SettingsRow } from './SettingsRow'
 import { SettingsSection } from './SettingsSection'
 
 const DOWNLOAD_ICON = 'M12 4v11M7 11l5 5 5-5M5 20h14'
@@ -63,7 +62,7 @@ export function DataSection({ onDone }: { onDone: (message: string) => void }) {
           : error?.message
       }
     >
-      <Row
+      <SettingsRow
         title="백업"
         description={`모든 데이터를 파일 하나로 받습니다. ${
           lastBackupAt ? `마지막 백업: ${formatTimestampWithTime(lastBackupAt)}` : '아직 백업하지 않았습니다.'
@@ -74,8 +73,8 @@ export function DataSection({ onDone }: { onDone: (message: string) => void }) {
           <Icon path={DOWNLOAD_ICON} className="size-3.5" />
           백업 파일 만들기
         </Button>
-      </Row>
-      <Row
+      </SettingsRow>
+      <SettingsRow
         title="복원"
         description="백업 파일을 불러옵니다. 지금 있는 데이터는 백업 내용으로 바뀝니다."
         error={isUnreadable ? '백업 파일이 아니거나 파일이 손상되었습니다. 다른 파일을 선택해 주세요.' : undefined}
@@ -93,8 +92,8 @@ export function DataSection({ onDone }: { onDone: (message: string) => void }) {
           <Icon path={UPLOAD_ICON} className="size-3.5" />
           파일 선택
         </Button>
-      </Row>
-      <Row
+      </SettingsRow>
+      <SettingsRow
         title="공고 목록 내보내기"
         description="엑셀에서 열 수 있는 CSV 파일로 받습니다."
         error={csv.message}
@@ -104,7 +103,7 @@ export function DataSection({ onDone }: { onDone: (message: string) => void }) {
           <Icon path={DOWNLOAD_ICON} className="size-3.5" />
           CSV 받기
         </Button>
-      </Row>
+      </SettingsRow>
       <RestoreDialog
         key={chosen.id}
         backup={chosen.backup}
@@ -120,26 +119,5 @@ export function DataSection({ onDone }: { onDone: (message: string) => void }) {
         restoreFocus={() => fileButton.current?.focus()}
       />
     </SettingsSection>
-  )
-}
-
-interface RowProps {
-  title: string
-  description: string
-  error?: string
-  className?: string
-  children: ReactNode
-}
-
-function Row({ title, description, error, className, children }: RowProps) {
-  return (
-    <div className={cn('flex flex-wrap items-center justify-between gap-x-6 gap-y-2.5', className)}>
-      <div className="flex min-w-0 flex-[1_1_220px] flex-col gap-0.5">
-        <h3 className="font-medium">{title}</h3>
-        <p className="text-[13px] text-pretty text-muted-foreground">{description}</p>
-        {error && <Alert className="text-[13px]">{error}</Alert>}
-      </div>
-      {children}
-    </div>
   )
 }

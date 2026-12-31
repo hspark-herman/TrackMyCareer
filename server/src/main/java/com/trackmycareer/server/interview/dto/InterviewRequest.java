@@ -8,6 +8,7 @@ import java.util.List;
 import com.trackmycareer.server.interview.domain.InterviewFormat;
 import com.trackmycareer.server.interview.domain.InterviewResult;
 import com.trackmycareer.server.interview.domain.InterviewType;
+import com.trackmycareer.server.interview.domain.Reminders;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -43,7 +44,8 @@ public record InterviewRequest(
 		InterviewResult result,
 		LocalDate resultDate,
 		String review,
-		Boolean rejectJob) {
+		Boolean rejectJob,
+		Reminders reminders) {
 
 	/** One day. Finding overlaps depends on this limit. */
 	public static final int MAX_DURATION = 24 * 60;
@@ -55,5 +57,6 @@ public record InterviewRequest(
 		review = (review != null && !review.isBlank()) ? review.strip() : null;
 		interviewers = (interviewers != null) ? interviewers : List.of();
 		rejectJob = Boolean.TRUE.equals(rejectJob);
+		reminders = (reminders != null) ? reminders : Reminders.NONE;
 	}
 }

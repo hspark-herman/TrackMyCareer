@@ -224,7 +224,7 @@ class CompanyQueryTests {
 	private static InterviewRequest interview(Job job, String interviewer) {
 		return new InterviewRequest(job.getId(), InterviewType.TECHNICAL, "면접", null, null,
 				LocalDateTime.of(2999, 1, 1, 9, 0), ZoneId.of("Asia/Seoul"), 60, InterviewFormat.VIDEO, null, null,
-				List.of(new InterviewerDto(interviewer, null)), null, null, null, null);
+				List.of(new InterviewerDto(interviewer, null)), null, null, null, null, null);
 	}
 
 	private void assertSalary(SalaryCurrency currency, Long min, Long max) {

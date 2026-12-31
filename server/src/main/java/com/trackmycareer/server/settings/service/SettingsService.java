@@ -28,6 +28,8 @@ public class SettingsService {
 		settings.setResumeVersion(request.resumeVersion());
 		settings.setSalaryCurrency(request.salaryCurrency());
 		settings.setInterviewMinutes(request.interviewMinutes());
+		settings.setReminders(request.reminders());
+		settings.setRemindDeadline(request.remindDeadline());
 		return toResponse(settingsRepository.save(settings));
 	}
 
@@ -40,6 +42,7 @@ public class SettingsService {
 
 	private static SettingsResponse toResponse(Settings settings) {
 		return new SettingsResponse(settings.getStartPage(), settings.getWeekStart(), settings.getTimeZone(),
-				settings.getResumeVersion(), settings.getSalaryCurrency(), settings.getInterviewMinutes());
+				settings.getResumeVersion(), settings.getSalaryCurrency(), settings.getInterviewMinutes(),
+				settings.getReminders(), settings.isRemindDeadline());
 	}
 }

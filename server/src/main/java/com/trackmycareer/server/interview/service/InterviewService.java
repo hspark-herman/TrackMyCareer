@@ -130,6 +130,7 @@ public class InterviewService {
 		interview.setPlace(request.place());
 		interview.setPrepNote(request.prepNote());
 		interview.setReview(request.review());
+		interview.setReminders(request.reminders());
 		interview.setInterviewers(
 				request.interviewers().stream().map((dto) -> new Interviewer(dto.name(), dto.role())).toList());
 		// An interview that was moved to a later day has no result yet.
@@ -161,13 +162,15 @@ public class InterviewService {
 				interview.getTimeZone(), interview.getDurationMinutes(), interview.getTitle(), interview.getType(), interview.getStage(), interview.getStageTotal(), interview.getFormat(),
 				interview.getPlace(), interview.getPrepNote(), interview.getReview(), interview.getResult(),
 				interview.getResultDate(), interview.getInterviewers().stream()
-						.map((interviewer) -> new InterviewerDto(interviewer.getName(), interviewer.getRole())).toList());
+						.map((interviewer) -> new InterviewerDto(interviewer.getName(), interviewer.getRole())).toList(),
+				interview.getReminders());
 	}
 
 	private UpcomingInterviewResponse toUpcoming(Interview interview) {
 		Job job = interview.getJob();
 		return new UpcomingInterviewResponse(interview.getId(), interview.getInterviewAt(), interview.getTitle(),
-				job.getId(), job.getJobTitle(), job.getCompany().getCompanyName(), startOf(job.getJobDescription()));
+				job.getId(), job.getJobTitle(), job.getCompany().getCompanyName(), startOf(job.getJobDescription()),
+				interview.getReminders());
 	}
 
 	private static String startOf(String text) {

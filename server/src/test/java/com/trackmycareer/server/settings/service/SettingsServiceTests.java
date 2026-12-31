@@ -2,6 +2,7 @@ package com.trackmycareer.server.settings.service;
 
 import java.time.ZoneId;
 
+import com.trackmycareer.server.interview.domain.Reminders;
 import com.trackmycareer.server.job.domain.SalaryCurrency;
 import com.trackmycareer.server.settings.domain.Settings;
 import com.trackmycareer.server.settings.domain.StartPage;
@@ -42,21 +43,21 @@ class SettingsServiceTests {
 	@Test
 	void hasDefaultsUntilSomethingIsChanged() {
 		assertThat(settingsService.get()).isEqualTo(new SettingsResponse(StartPage.DASHBOARD, WeekStart.SUNDAY,
-				ZoneId.of("Asia/Seoul"), null, SalaryCurrency.KRW, 60));
+				ZoneId.of("Asia/Seoul"), null, SalaryCurrency.KRW, 60, new Reminders(true, true, false), true));
 		assertThat(settingsRepository.count()).isZero();
 	}
 
 	@Test
 	void keepsOnlyTheLatestChange() {
 		settingsService.update(new SettingsRequest(StartPage.JOBS, WeekStart.MONDAY, ZoneId.of("Europe/London"),
-				"backend_v3", SalaryCurrency.USD, 45));
+				"backend_v3", SalaryCurrency.USD, 45, new Reminders(true, true, true), true));
 		reload();
 		settingsService.update(new SettingsRequest(StartPage.INTERVIEWS, WeekStart.MONDAY,
-				ZoneId.of("Europe/London"), " ", SalaryCurrency.USD, 45));
+				ZoneId.of("Europe/London"), " ", SalaryCurrency.USD, 45, new Reminders(false, false, true), false));
 		reload();
 
 		assertThat(settingsService.get()).isEqualTo(new SettingsResponse(StartPage.INTERVIEWS, WeekStart.MONDAY,
-				ZoneId.of("Europe/London"), null, SalaryCurrency.USD, 45));
+				ZoneId.of("Europe/London"), null, SalaryCurrency.USD, 45, new Reminders(false, false, true), false));
 		assertThat(settingsRepository.findAll()).hasSize(1).first().extracting(Settings::getId).isEqualTo(1L);
 	}
 

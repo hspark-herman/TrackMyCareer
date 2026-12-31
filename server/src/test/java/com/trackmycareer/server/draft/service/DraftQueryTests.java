@@ -106,7 +106,7 @@ class DraftQueryTests {
 
 		interviewService.create(new InterviewRequest(job.getId(), InterviewType.TECHNICAL, "면접", null, null,
 				LocalDateTime.of(2999, 1, 10, 14, 0), ZoneId.of("Asia/Seoul"), 60, InterviewFormat.VIDEO, null, null,
-				null, null, null, null, null), draft);
+				null, null, null, null, null, null), draft);
 
 		assertGone(draft);
 	}

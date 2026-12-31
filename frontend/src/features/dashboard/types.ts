@@ -1,3 +1,4 @@
+import type { Reminders } from '@/features/interviews/types'
 import type { JobSummary } from '@/features/jobs/types'
 
 export interface UpcomingInterview {
@@ -10,6 +11,7 @@ export interface UpcomingInterview {
   companyName: string
   /** The first part of the job description, on one line. */
   jobDescriptionStart: string | null
+  reminders: Reminders
 }
 
 export interface Dashboard {

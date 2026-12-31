@@ -14,6 +14,9 @@ import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Toggle } from '@/components/ui/toggle'
 import type { Job } from '@/features/jobs/types'
+import { ReminderChoices } from '@/features/reminders/ReminderChoices'
+import { interviewReminder } from '@/features/reminders/reminders'
+import { rememberShown } from '@/features/reminders/shownReminders'
 import { apiPost, apiPut } from '@/lib/api'
 import { parseDateTime } from '@/lib/date'
 import { fillIn } from '@/lib/formValues'
@@ -74,6 +77,7 @@ export function InterviewForm({ job, interview, draft }: InterviewFormProps) {
             jobId: job ? String(job.id) : '',
             timeZone: settings.timeZone,
             durationMinutes: String(settings.interviewMinutes),
+            reminders: settings.reminders,
           },
     fieldLabels: FIELD_LABELS,
     linkedFields: [['date', 'time']],
@@ -121,6 +125,7 @@ export function InterviewForm({ job, interview, draft }: InterviewFormProps) {
       submitLabel={interview ? '변경 저장' : '면접 일정 저장'}
       cancelTo={jobPath ?? '/interviews'}
       onSaved={(saved) => {
+        rememberShown(interviewReminder(saved, new Date()))
         const isOver = parseDateTime(saved.interviewAt) < new Date()
         const listPath = isOver ? '/interviews?filter=past' : '/interviews'
         return navigate(job ? `/jobs/${saved.jobId}?tab=interviews` : listPath, { replace: true })
@@ -303,6 +308,12 @@ export function InterviewForm({ job, interview, draft }: InterviewFormProps) {
             {values.prepNote.length.toLocaleString('en-US')}자
           </span>
         </Field>
+        {!isPast && (
+          <fieldset>
+            <legend className="mb-2.5 font-medium">미리 알림</legend>
+            <ReminderChoices value={values.reminders} onChange={(reminders) => setValue('reminders', reminders)} />
+          </fieldset>
+        )}
       </FormSection>
     </EditForm>
   )
