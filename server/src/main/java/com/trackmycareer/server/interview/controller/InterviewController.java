@@ -52,9 +52,10 @@ public class InterviewController {
 	}
 
 	@PostMapping
-	public ResponseEntity<InterviewResponse> create(@Valid @RequestBody InterviewRequest request) {
-		InterviewResponse response = interviewService.create(request);
-		URI location = ServletUriComponentsBuilder.fromCurrentRequest().path("/{id}")
+	public ResponseEntity<InterviewResponse> create(@RequestParam(required = false) Long draftId,
+			@Valid @RequestBody InterviewRequest request) {
+		InterviewResponse response = interviewService.create(request, draftId);
+		URI location = ServletUriComponentsBuilder.fromCurrentRequestUri().path("/{id}")
 				.buildAndExpand(response.id()).toUri();
 		return ResponseEntity.created(location).body(response);
 	}

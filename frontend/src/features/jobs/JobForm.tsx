@@ -18,6 +18,7 @@ import { formatDateWithWeekday, formatDayDistance, formatDeadlineTime, toApiDate
 import { toOptions } from '@/lib/options'
 import { unsavedKey } from '@/lib/unsavedInput'
 import { useApiGet } from '@/lib/useApiGet'
+import type { DraftOptions } from '@/lib/useDraft'
 import { useEditForm } from '@/lib/useEditForm'
 
 import { DuplicateUrlWarning } from './DuplicateUrlWarning'
@@ -40,12 +41,14 @@ interface JobFormProps {
   job?: Job
   initialValues: JobFormValues
   /** Saves the job. The form shows the message of an ApiError that this throws. */
-  onSave: (request: JobRequest) => Promise<Job>
+  onSave: (request: JobRequest, draftId?: number) => Promise<Job>
+  /** Only for adding a job. */
+  draft?: DraftOptions
 }
 
 type CompanyChoice = Pick<CompanySummary, 'id' | 'companyName' | 'jobCount'>
 
-export function JobForm({ job, initialValues, onSave }: JobFormProps) {
+export function JobForm({ job, initialValues, onSave, draft }: JobFormProps) {
   const navigate = useNavigate()
   const form = useEditForm({
     storageKey: unsavedKey('Job', job?.id),
@@ -53,7 +56,12 @@ export function JobForm({ job, initialValues, onSave }: JobFormProps) {
     initialValues,
     fieldLabels: FIELD_LABELS,
     linkedFields: [['salaryCurrency', 'salaryMin', 'salaryMax']],
-    onSave: (values) => onSave(toJobRequest(values)),
+    draft,
+    onSave: (values, draftId) => {
+      // The company of a draft may have been deleted since. The list then shows no choice, so none is sent.
+      const isMissing = companies.data && !allCompanies.some(({ id }) => String(id) === values.companyId)
+      return onSave(toJobRequest(isMissing ? { ...values, companyId: '' } : values), draftId)
+    },
   })
   const { values, errors, setValue } = form
 
@@ -105,6 +113,7 @@ export function JobForm({ job, initialValues, onSave }: JobFormProps) {
       isNew={!job}
       submitLabel={job ? '변경 저장' : '공고 저장'}
       cancelTo={job ? `/jobs/${job.id}` : '/jobs'}
+      draftsTo="/jobs?drafts=true"
       // Replaces the form, so that going back does not open it again.
       onSaved={(saved) => navigate(`/jobs/${saved.id}`, { replace: true })}
     >

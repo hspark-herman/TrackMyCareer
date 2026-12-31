@@ -2,7 +2,9 @@ import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent } from '
 import { useBlocker } from 'react-router'
 
 import { ApiError } from './api'
-import { forgetUnsaved, keepUnsaved, readUnsaved } from './unsavedInput'
+import { isDifferent } from './formValues'
+import { forgetUnsaved, keepUnsaved, readUnsaved, unsavedDraftKey } from './unsavedInput'
+import { useDraft, type DraftOptions } from './useDraft'
 
 type Texts<V> = Partial<Record<keyof V, string>>
 
@@ -18,15 +20,17 @@ interface EditFormOptions<V, S> {
   fieldLabels: Texts<V>
   /** Fields that the server checks together, so that a change to one can correct the others. */
   linkedFields?: (keyof V)[][]
-  /** Saves the values. The form shows the message of an ApiError that this throws. */
-  onSave: (values: V) => Promise<S>
+  /** Saves the input as a draft while typing. Then leaving asks nothing, unless that fails. */
+  draft?: DraftOptions
+  /** Saves the values, and removes the draft they come from. The form shows the message of an ApiError that this throws. */
+  onSave: (values: V, draftId?: number) => Promise<S>
   /** Finds the field for each error of the server, when their names differ. */
   toFieldErrors?: (errors: Record<string, string>, values: V) => Texts<V>
 }
 
 /**
- * The state of a form that has its own page: its values and errors, saving, leaving with unsaved changes, and keeping the
- * input in the browser when saving fails. `EditForm` shows it.
+ * The state of a form that has its own page: its values and errors, saving, its draft, leaving with unsaved changes, and
+ * keeping the input in the browser when saving fails. `EditForm` shows it.
  */
 export function useEditForm<V extends object, S>({
   storageKey,
@@ -34,6 +38,7 @@ export function useEditForm<V extends object, S>({
   initialValues,
   fieldLabels,
   linkedFields = [],
+  draft: draftOptions,
   onSave,
   toFieldErrors = (errors) => errors as Texts<V>,
 }: EditFormOptions<V, S>) {
@@ -46,26 +51,49 @@ export function useEditForm<V extends object, S>({
   const fieldNames = Object.keys(fieldLabels) as (keyof V & string)[]
 
   /** What an earlier visit could not save, until it is continued or thrown away. */
+  const openedKey = draftOptions?.saved ? unsavedDraftKey(storageKey, draftOptions.saved.id) : storageKey
   const [unsaved, setUnsaved] = useState(() => {
-    const found = readUnsaved(storageKey, emptyValues)
+    const found = readUnsaved(openedKey, emptyValues)
     // The changes may have been taken back before leaving.
     return found && isDifferent(found.values, initialValues) ? found : null
   })
   /** Set after saving failed. From then on, every change is kept in the browser. */
   const [isKeeping, setIsKeeping] = useState(false)
   const [keptAt, setKeptAt] = useState<string | null>(null)
+  /** Where the input is kept now. */
+  const keptKey = useRef<string>(null)
+
+  const draft = useDraft({
+    draft: draftOptions && { ...draftOptions, onCreated: (id) => !isLeaving.current && draftOptions.onCreated(id) },
+    values,
+    initialValues,
+    isPaused: isSaving,
+    onStored: () => {
+      stopKeeping()
+      setIsKeeping(false)
+      setKeptAt(null)
+    },
+    // The input of an earlier visit is in the same place, until it is continued or thrown away.
+    onFailed: () => setIsKeeping((isKept) => isKept || !unsaved),
+  })
+  const currentKey = draft.saved ? unsavedDraftKey(storageKey, draft.saved.id) : storageKey
+
   // Before the browser paints, so that SaveFailure never says that nothing is kept when it is.
   useLayoutEffect(() => {
-    if (isKeeping) setKeptAt(keepUnsaved(storageKey, values))
-  }, [isKeeping, values, storageKey])
+    if (!isKeeping) return
+    keptKey.current = currentKey
+    setKeptAt(keepUnsaved(currentKey, values))
+  }, [isKeeping, values, currentKey])
 
   /** Leaves the input of an earlier visit alone, unless it was continued here. */
   function stopKeeping() {
-    if (isKeeping) forgetUnsaved(storageKey)
+    if (keptKey.current) forgetUnsaved(keptKey.current)
+    keptKey.current = null
   }
 
   function continueUnsaved() {
     if (!unsaved) return
+    forgetUnsaved(openedKey)
     setValues(unsaved.values)
     setErrors({})
     setIsKeeping(true)
@@ -73,17 +101,45 @@ export function useEditForm<V extends object, S>({
   }
 
   function discardUnsaved() {
-    forgetUnsaved(storageKey)
+    forgetUnsaved(openedKey)
     setUnsaved(null)
   }
 
-  const isChanged = isDifferent(values, savedValues)
+  const isDrafting = draftOptions !== undefined
+  const isChanged = isDrafting ? draft.isChanged : isDifferent(values, savedValues)
   /** Set once the form is saved, when nothing can be lost anymore. */
   const isDone = useRef(false)
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
-      isChanged && !isDone.current && currentLocation.pathname !== nextLocation.pathname,
+      (isChanged || draft.isStoring()) &&
+      !isDone.current &&
+      (currentLocation.pathname !== nextLocation.pathname ||
+        // Another form at the same path, unlike the draft of this one that is put in the address.
+        (isDrafting && nextLocation.state?.formId !== draftOptions.formId)),
   )
+  const isBlocked = blocker.state === 'blocked'
+
+  // Leaving saves the last changes as a draft first. It only asks when that is not possible.
+  const isLeaving = useRef(false)
+  const [isLeaveAsked, setIsLeaveAsked] = useState(false)
+  const latest = useRef({ blocker, store: draft.store })
+  useLayoutEffect(() => {
+    latest.current = { blocker, store: draft.store }
+    isLeaving.current = isBlocked
+  })
+  useEffect(() => {
+    if (!isBlocked || !isDrafting) return
+    let isCurrent = true
+    void latest.current.store().then((isStored) => {
+      if (!isCurrent) return
+      if (isStored) latest.current.blocker.proceed?.()
+      else setIsLeaveAsked(true)
+    })
+    return () => {
+      isCurrent = false
+      setIsLeaveAsked(false)
+    }
+  }, [isBlocked, isDrafting])
 
   // Closing the tab or reloading does not go through the router. The browser asks with its own words.
   useEffect(() => {
@@ -121,23 +177,39 @@ export function useEditForm<V extends object, S>({
     setErrors({})
     setFailure(undefined)
     try {
-      const saved = await onSave(values)
+      // A draft that arrives after the job would stay behind.
+      await draft.settle()
+      const saved = await onSave(values, draft.getId())
       isDone.current = true
       stopKeeping()
       return saved
     } catch (error) {
-      setIsSaving(false)
-      if (!(error instanceof ApiError)) throw error
+      if (!(error instanceof ApiError)) {
+        setIsSaving(false)
+        throw error
+      }
       const fieldErrors = toFieldErrors(error.errors, values)
       setErrors(fieldErrors)
       if (!fieldNames.some((name) => fieldErrors[name])) {
         // The input was not the reason, so it is worth keeping.
+        const isDrafted = isDrafting && (await draft.store(draft.getId() === undefined))
         setFailure(error)
-        setUnsaved(null)
-        setIsKeeping(true)
+        if (!isDrafted) {
+          setUnsaved(null)
+          setIsKeeping(true)
+        }
       }
+      setIsSaving(false)
       setFailedSaves((count) => count + 1)
     }
+  }
+
+  /** Set after the button for it failed. Saving while typing fails silently, because the browser keeps the input. */
+  const [isDraftAsked, setIsDraftAsked] = useState(false)
+  async function saveDraft() {
+    setIsDraftAsked(false)
+    if (await draft.storeNow()) setFailure(undefined)
+    else setIsDraftAsked(true)
   }
 
   /** The props for a Field and for the control inside it, which has the name of the field as its id. */
@@ -180,7 +252,14 @@ export function useEditForm<V extends object, S>({
     discardUnsaved,
     stopKeeping,
     keptAt,
+    isDrafting,
+    /** When the draft was last saved, unless that fails by now. */
+    savedDraft: draft.failure ? undefined : draft.saved,
+    draftFailure: isDraftAsked ? draft.failure : undefined,
+    saveDraft,
     blocker,
+    /** Whether to ask before leaving. */
+    isLeaveAsked: isBlocked && (!isDrafting || isLeaveAsked),
     focusFirstError,
     formRef,
     bind,
@@ -188,7 +267,3 @@ export function useEditForm<V extends object, S>({
 }
 
 export type EditFormState<V extends object, S> = ReturnType<typeof useEditForm<V, S>>
-
-function isDifferent<V extends object>(values: V, others: V): boolean {
-  return (Object.keys(values) as (keyof V)[]).some((name) => JSON.stringify(values[name]) !== JSON.stringify(others[name]))
-}

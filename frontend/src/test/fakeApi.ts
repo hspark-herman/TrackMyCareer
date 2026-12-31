@@ -6,6 +6,7 @@ import type { Interview, InterviewRequest } from '@/features/interviews/types'
 import { APPLICATION_STATUSES, type Job, type JobRequest, type JobSummary } from '@/features/jobs/types'
 import type { Note } from '@/features/notes/types'
 import { parseDate } from '@/lib/date'
+import type { Draft, DraftKind } from '@/lib/draft'
 
 import { dateTime, day, timestamp } from './time'
 
@@ -31,6 +32,7 @@ export const db = {
   jobs: [] as Job[],
   interviews: [] as StoredInterview[],
   notes: [] as StoredNote[],
+  drafts: [] as Draft[],
 }
 
 /** Every request since the test began. */
@@ -43,6 +45,7 @@ export function resetFakeApi() {
   db.jobs = []
   db.interviews = []
   db.notes = []
+  db.drafts = []
   requests.length = 0
 }
 
@@ -149,15 +152,27 @@ export function addNote(job: Job, note: string, createdAt: string): StoredNote {
   return saved
 }
 
+export function addDraft(kind: DraftKind, content: object, savedAt = timestamp(0)): Draft {
+  const draft = { id: nextId++, kind, content, savedAt }
+  db.drafts.push(draft)
+  return draft
+}
+
+/** A saved job or interview takes the place of its draft. */
+function removeDraft(kind: DraftKind, url: string) {
+  const id = Number(new URL(url).searchParams.get('draftId'))
+  db.drafts = db.drafts.filter((draft) => draft.id !== id || draft.kind !== kind)
+}
+
 /** What GET /api/backup returns now. The rows are simplified: the page only counts them. */
 export function backupFile() {
-  const { companies: company, jobs, interviews, notes } = structuredClone(db)
+  const { companies: company, jobs, interviews, notes, drafts } = structuredClone(db)
   return {
     format: 'track-my-career-backup',
     formatVersion: 1,
     schemaVersion: '2',
     createdAt: new Date().toISOString(),
-    tables: { company, jobs, interviews, notes },
+    tables: { company, jobs, interviews, notes, drafts },
   }
 }
 
@@ -348,9 +363,10 @@ export const server = setupServer(
       totalPages: Math.ceil(jobs.length / size),
     })
   }),
-  http.post('/api/jobs', async ({ request }) =>
-    HttpResponse.json(addJob(fromRequest((await request.json()) as JobRequest)), { status: 201 }),
-  ),
+  http.post('/api/jobs', async ({ request }) => {
+    removeDraft('JOB', request.url)
+    return HttpResponse.json(addJob(fromRequest((await request.json()) as JobRequest)), { status: 201 })
+  }),
   http.get('/api/jobs/:id', ({ params }) => {
     if (!/^\d+$/.test(String(params.id))) return problem(400, '잘못된 요청입니다.')
     const job = db.jobs.find(({ id }) => id === Number(params.id))
@@ -409,6 +425,7 @@ export const server = setupServer(
   http.post('/api/interviews', async ({ request }) => {
     const interview = { ...saveInterview((await request.json()) as InterviewRequest), id: nextId++ }
     db.interviews.push(interview)
+    removeDraft('INTERVIEW', request.url)
     return HttpResponse.json(withJob(interview), { status: 201 })
   }),
   http.put('/api/interviews/:id', async ({ params, request }) => {
@@ -418,6 +435,32 @@ export const server = setupServer(
   }),
   http.delete('/api/interviews/:id', ({ params }) => {
     db.interviews = db.interviews.filter(({ id }) => id !== Number(params.id))
+    return noContent()
+  }),
+
+  http.get('/api/drafts', ({ request }) => {
+    const kind = new URL(request.url).searchParams.get('kind')
+    const drafts = db.drafts.filter((draft) => draft.kind === kind)
+    return HttpResponse.json(drafts.sort((a, b) => b.savedAt.localeCompare(a.savedAt)))
+  }),
+  http.get('/api/drafts/:id', ({ params }) => {
+    if (!/^\d+$/.test(String(params.id))) return problem(400, '잘못된 요청입니다.')
+    const draft = db.drafts.find(({ id }) => id === Number(params.id))
+    return draft ? HttpResponse.json(draft) : notFound()
+  }),
+  http.post('/api/drafts', async ({ request }) => {
+    const { kind, content, savedAt } = (await request.json()) as Draft
+    return HttpResponse.json(addDraft(kind, content, savedAt ?? new Date().toISOString()), { status: 201 })
+  }),
+  http.put('/api/drafts/:id', async ({ params, request }) => {
+    const draft = db.drafts.find(({ id }) => id === Number(params.id))
+    if (!draft) return notFound()
+    return HttpResponse.json(Object.assign(draft, await request.json(), { savedAt: new Date().toISOString() }))
+  }),
+  http.delete('/api/drafts/:id', ({ params }) => {
+    const draft = db.drafts.find(({ id }) => id === Number(params.id))
+    if (!draft) return notFound()
+    db.drafts = db.drafts.filter((other) => other !== draft)
     return noContent()
   }),
 

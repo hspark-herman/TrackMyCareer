@@ -8,6 +8,7 @@ import java.util.Optional;
 
 import com.trackmycareer.server.common.ResourceNotFoundException;
 import com.trackmycareer.server.company.domain.Company;
+import com.trackmycareer.server.draft.repository.DraftRepository;
 import com.trackmycareer.server.interview.domain.Interview;
 import com.trackmycareer.server.interview.domain.InterviewFormat;
 import com.trackmycareer.server.interview.domain.InterviewResult;
@@ -55,6 +56,9 @@ class InterviewServiceTests {
 	@Mock
 	private JobRepository jobRepository;
 
+	@Mock
+	private DraftRepository draftRepository;
+
 	@InjectMocks
 	private InterviewService interviewService;
 
@@ -92,7 +96,7 @@ class InterviewServiceTests {
 
 		InterviewResponse response = interviewService.create(new InterviewRequest(1L, InterviewType.TECHNICAL,
 				" 기술 면접 2차 ", 2, 4, FUTURE, SEOUL, 90, InterviewFormat.VIDEO, " https://meet.example.com ", " 준비 ",
-				List.of(new InterviewerDto(" 김서연 ", "개발 리드"), new InterviewerDto("장하늘", " ")), null, null, null, null));
+				List.of(new InterviewerDto(" 김서연 ", "개발 리드"), new InterviewerDto("장하늘", " ")), null, null, null, null), null);
 
 		assertThat(response).isEqualTo(new InterviewResponse(null, 1L, "Developer", "Acme", null, FUTURE, FUTURE, "Asia/Seoul", 90, "기술 면접 2차",
 				InterviewType.TECHNICAL, 2, 4, InterviewFormat.VIDEO, "https://meet.example.com", "준비", null, null, null,
@@ -105,7 +109,7 @@ class InterviewServiceTests {
 		given(jobRepository.findById(1L)).willReturn(Optional.empty());
 
 		assertThatExceptionOfType(ResourceNotFoundException.class)
-				.isThrownBy(() -> interviewService.create(request(1L, FUTURE, SEOUL)));
+				.isThrownBy(() -> interviewService.create(request(1L, FUTURE, SEOUL), null));
 		verify(interviewRepository, never()).saveAndFlush(any());
 	}
 
@@ -118,7 +122,7 @@ class InterviewServiceTests {
 		given(jobRepository.findById(1L)).willReturn(Optional.of(job(1L, ApplicationStatus.APPLIED)));
 		savesInterviews();
 
-		InterviewResponse response = interviewService.create(request(1L, entered, zone));
+		InterviewResponse response = interviewService.create(request(1L, entered, zone), null);
 
 		assertThat(response.interviewAt()).isEqualTo(local);
 		assertThat(response.enteredAt()).isEqualTo(entered);
@@ -148,7 +152,7 @@ class InterviewServiceTests {
 		savesInterviews();
 
 		InterviewResponse response = interviewService
-				.create(withResult(PAST, InterviewResult.FAILED, LocalDate.of(2020, 1, 12), null));
+				.create(withResult(PAST, InterviewResult.FAILED, LocalDate.of(2020, 1, 12), null), null);
 
 		assertThat(response.result()).isEqualTo(InterviewResult.FAILED);
 		assertThat(response.resultDate()).isEqualTo("2020-01-12");
@@ -161,7 +165,7 @@ class InterviewServiceTests {
 		given(jobRepository.findById(1L)).willReturn(Optional.of(job(1L, ApplicationStatus.APPLIED)));
 		savesInterviews();
 
-		assertThat(interviewService.create(withResult(PAST, null, LocalDate.of(2020, 1, 12), true)).resultDate())
+		assertThat(interviewService.create(withResult(PAST, null, LocalDate.of(2020, 1, 12), true), null).resultDate())
 				.isNull();
 	}
 
@@ -172,7 +176,7 @@ class InterviewServiceTests {
 		savesInterviews();
 
 		InterviewResponse response = interviewService
-				.create(withResult(FUTURE, InterviewResult.FAILED, LocalDate.of(2020, 1, 12), true));
+				.create(withResult(FUTURE, InterviewResult.FAILED, LocalDate.of(2020, 1, 12), true), null);
 
 		assertThat(response.result()).isNull();
 		assertThat(response.resultDate()).isNull();
@@ -186,7 +190,7 @@ class InterviewServiceTests {
 		given(jobRepository.findById(1L)).willReturn(Optional.of(job));
 		savesInterviews();
 
-		interviewService.create(withResult(PAST, InterviewResult.FAILED, null, true));
+		interviewService.create(withResult(PAST, InterviewResult.FAILED, null, true), null);
 
 		assertThat(job.getAppliedStatus()).isEqualTo(ApplicationStatus.REJECTED);
 		assertThat(job.getFirstResponseDate()).isEqualTo(LocalDate.now());
@@ -198,7 +202,7 @@ class InterviewServiceTests {
 		given(jobRepository.findById(1L)).willReturn(Optional.of(job));
 		savesInterviews();
 
-		interviewService.create(withResult(PAST, InterviewResult.PASSED, null, true));
+		interviewService.create(withResult(PAST, InterviewResult.PASSED, null, true), null);
 
 		assertThat(job.getAppliedStatus()).isEqualTo(ApplicationStatus.INTERVIEWING);
 	}

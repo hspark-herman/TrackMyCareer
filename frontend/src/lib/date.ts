@@ -44,6 +44,14 @@ export function formatTimestampWithTime(value: string): string {
   return `${formatDateWithWeekday(toApiDate(date))} ${pad(date.getHours())}:${pad(date.getMinutes())}`
 }
 
+/** 오늘 10:40, 어제 21:12, or 12월 26일 13:05, from an API timestamp that has passed. */
+export function formatPastTime(value: string, now = new Date()): string {
+  const date = new Date(value)
+  const day = toApiDate(date)
+  const pad = (part: number) => String(part).padStart(2, '0')
+  return `${['오늘', '어제'][-daysUntil(day, now)] ?? formatDate(day)} ${pad(date.getHours())}:${pad(date.getMinutes())}`
+}
+
 /** 오늘, 어제, or 8일 전, for an API date that has passed. */
 export function formatDaysAgo(value: string, now = new Date()): string {
   const days = -daysUntil(value, now)

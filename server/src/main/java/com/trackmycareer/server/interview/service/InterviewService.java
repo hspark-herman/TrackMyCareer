@@ -5,6 +5,8 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import com.trackmycareer.server.common.ResourceNotFoundException;
+import com.trackmycareer.server.draft.domain.DraftKind;
+import com.trackmycareer.server.draft.repository.DraftRepository;
 import com.trackmycareer.server.interview.domain.Interview;
 import com.trackmycareer.server.interview.domain.InterviewResult;
 import com.trackmycareer.server.interview.domain.Interviewer;
@@ -32,6 +34,8 @@ public class InterviewService {
 	private final InterviewRepository interviewRepository;
 
 	private final JobRepository jobRepository;
+
+	private final DraftRepository draftRepository;
 
 	/**
 	 * Finds the interviews of every job that is not archived, earliest first.
@@ -89,8 +93,16 @@ public class InterviewService {
 		return new InterviewOverlapsResponse(start, overlaps);
 	}
 
+	/**
+	 * Saves a new interview.
+	 *
+	 * @param draftId the draft that becomes this interview and is removed, or null
+	 */
 	@Transactional
-	public InterviewResponse create(InterviewRequest request) {
+	public InterviewResponse create(InterviewRequest request, Long draftId) {
+		if (draftId != null) {
+			draftRepository.deleteByIdAndKind(draftId, DraftKind.INTERVIEW);
+		}
 		Job job = getJob(request.jobId());
 		return save(new Interview(job, request.enteredAt(), request.title()), request);
 	}

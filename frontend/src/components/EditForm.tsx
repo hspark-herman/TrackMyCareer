@@ -1,6 +1,7 @@
 import type { FormEvent, ReactNode } from 'react'
 import { Link } from 'react-router'
 
+import { withObject } from '@/lib/korean'
 import type { EditFormState } from '@/lib/useEditForm'
 import { cn } from '@/lib/utils'
 
@@ -26,6 +27,8 @@ interface EditFormProps<V extends object, S> {
   isNew: boolean
   submitLabel: string
   cancelTo: string
+  /** The list of drafts, to open after saving one. */
+  draftsTo?: string
   onSaved: (saved: S) => void | Promise<void>
   children: ReactNode
 }
@@ -41,10 +44,12 @@ export function EditForm<V extends object, S>({
   isNew,
   submitLabel,
   cancelTo,
+  draftsTo,
   onSaved,
   children,
 }: EditFormProps<V, S>) {
-  const { failure, keptAt, blocker } = form
+  const { failure, keptAt, savedDraft, draftFailure, blocker } = form
+  const shownFailure = failure ?? draftFailure
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
@@ -93,21 +98,34 @@ export function EditForm<V extends object, S>({
       {children}
 
       <div className="sticky bottom-0 z-20 -mb-10">
-        {failure && (
+        {shownFailure && (
           <div className={cn(FULL_WIDTH_ROW, 'before:border-[#ffc9c9] before:bg-[#fef2f2]')}>
-            <SaveFailure noun={noun} error={failure} isKept={keptAt !== null} />
+            <SaveFailure
+              title={failure ? `${withObject(noun)} 저장하지 못했습니다.` : '임시 저장하지 못했습니다.'}
+              error={shownFailure}
+              keptIn={keptAt ? 'browser' : savedDraft ? 'draft' : null}
+            />
           </div>
         )}
         <div
           className={cn(
             FULL_WIDTH_ROW,
             'flex flex-wrap items-center justify-between gap-x-4 gap-y-2 before:bg-background',
-            failure ? 'before:border-[#ffc9c9]' : 'before:border-border',
+            shownFailure ? 'before:border-[#ffc9c9]' : 'before:border-border',
           )}
         >
           <p role="status" className="flex min-w-0 items-center gap-2 text-[13px] text-muted-foreground">
             {keptAt ? (
-              <KeptStatus keptAt={keptAt} />
+              <KeptStatus label="브라우저에 보관됨" at={keptAt} />
+            ) : savedDraft ? (
+              <>
+                <KeptStatus label={savedDraft.isManual ? '임시 저장했습니다' : '자동 저장됨'} at={savedDraft.savedAt} />
+                {savedDraft.isManual && draftsTo && (
+                  <Link to={draftsTo} className="font-medium underline underline-offset-4">
+                    임시 저장 목록 보기
+                  </Link>
+                )}
+              </>
             ) : form.isChanged ? (
               '저장하지 않은 변경이 있습니다'
             ) : (
@@ -123,6 +141,11 @@ export function EditForm<V extends object, S>({
             <Button asChild variant="outline">
               <Link to={cancelTo}>취소</Link>
             </Button>
+            {form.isDrafting && (
+              <Button type="button" variant="outline" disabled={form.isSaving} onClick={() => void form.saveDraft()}>
+                임시 저장
+              </Button>
+            )}
             <Button type="submit" disabled={form.isSaving}>
               {failure && <Icon path={RETRY_ICON} />}
               {failure ? '다시 저장' : submitLabel}
@@ -132,7 +155,7 @@ export function EditForm<V extends object, S>({
       </div>
 
       <LeaveDialog
-        isOpen={blocker.state === 'blocked'}
+        isOpen={form.isLeaveAsked}
         noun={noun}
         name={name}
         isSaving={form.isSaving}

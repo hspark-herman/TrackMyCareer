@@ -10,17 +10,20 @@ import { useAction } from '@/lib/useAction'
 import { useApiGet } from '@/lib/useApiGet'
 import { cn } from '@/lib/utils'
 
+import { JobDraftList } from './JobDraftList'
 import { JobSortSelect } from './JobSortSelect'
 import { JobTable, JobTableLoading } from './JobTable'
 import { NoMatchingJobs } from './NoMatchingJobs'
 import { StatusTabs } from './StatusTabs'
 import type { JobStatusCounts, JobSummary } from './types'
-import { toJobsPath, toStatusCountsPath, useJobListParams } from './useJobListParams'
+import { useJobDrafts } from './useJobDrafts'
+import { toJobsPath, toStatusCountsPath, useJobListParams, viewOf } from './useJobListParams'
 
 export function AllJobsPage() {
   const { params, update } = useJobListParams()
-  const jobs = useApiGet<PageResponse<JobSummary>>(toJobsPath(params))
+  const jobs = useApiGet<PageResponse<JobSummary>>(params.drafts ? null : toJobsPath(params))
   const counts = useApiGet<JobStatusCounts>(toStatusCountsPath(params.search))
+  const drafts = useJobDrafts(params.search)
 
   const heading = useRef<HTMLHeadingElement>(null)
   const { failure, dismissFailure, run } = useAction()
@@ -71,15 +74,24 @@ export function AllJobsPage() {
 
   if (jobs.error) return <LoadError error={jobs.error} onRetry={reload} />
 
+  if (params.drafts && drafts.error) return <LoadError error={drafts.error} onRetry={drafts.reload} />
+
   // An empty list says nothing about the filter that is still loading.
   const page = jobs.isLoading && jobs.data?.content.length === 0 ? undefined : jobs.data
 
   // Archived jobs are not in the list, but they are jobs.
   const hasNoJobs =
     !params.search &&
+    !params.drafts &&
     !counts.data?.archived &&
     ((!counts.isLoading && counts.data?.total === 0) ||
       (!params.status && !params.archived && !jobs.isLoading && jobs.data?.totalElements === 0))
+
+  // The button that was pressed disappears.
+  const focusHeading = () => heading.current?.focus({ preventScroll: true })
+  // The filters lead to the drafts even before the first job is saved.
+  const hasFilters = !hasNoJobs || drafts.hasAny
+  const canSort = params.drafts ? Boolean(drafts.data?.length) : !hasNoJobs
 
   return (
     <div className="flex flex-col gap-4">
@@ -87,19 +99,36 @@ export function AllJobsPage() {
         <h1 ref={heading} tabIndex={-1} className="text-2xl leading-9 font-semibold tracking-[-0.02em] outline-none">
           모든 공고
         </h1>
-        {!hasNoJobs && (
-          <JobSortSelect archived={params.archived} sort={params.sort} onSortChange={(sort) => update({ sort })} />
+        {canSort && (
+          <JobSortSelect view={viewOf(params)} sort={params.sort} onSortChange={(sort) => update({ sort })} />
         )}
       </header>
 
-      {hasNoJobs ? (
+      {hasFilters && (
+        <StatusTabs
+          status={params.status}
+          archived={params.archived}
+          drafts={params.drafts}
+          counts={counts.data}
+          draftCount={drafts.data?.length}
+          onSelect={update}
+        />
+      )}
+
+      {params.drafts ? (
+        <JobDraftList
+          drafts={drafts.data}
+          params={params}
+          onChange={update}
+          onReload={drafts.reload}
+          onButtonGone={focusHeading}
+        />
+      ) : hasNoJobs ? (
         <NoJobsYet
           description="지원한 공고와 나중에 지원할 공고를 모두 모아 두세요. 원본이 내려가도 공고 내용이 남습니다."
         />
       ) : (
         <>
-          <StatusTabs status={params.status} archived={params.archived} counts={counts.data} onSelect={update} />
-
           {!page && <JobTableLoading archived={params.archived} sort={params.sort} />}
 
           {page && !isPastEnd && (
@@ -112,8 +141,7 @@ export function AllJobsPage() {
                     params={params}
                     onChange={(changes) => {
                       update(changes)
-                      // The button that was pressed disappears.
-                      heading.current?.focus({ preventScroll: true })
+                      focusHeading()
                     }}
                   />
                 )

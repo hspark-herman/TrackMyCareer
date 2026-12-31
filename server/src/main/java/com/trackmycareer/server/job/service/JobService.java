@@ -13,6 +13,8 @@ import com.trackmycareer.server.common.ResourceNotFoundException;
 import com.trackmycareer.server.company.domain.Company;
 import com.trackmycareer.server.company.dto.CompanyResponse;
 import com.trackmycareer.server.company.repository.CompanyRepository;
+import com.trackmycareer.server.draft.domain.DraftKind;
+import com.trackmycareer.server.draft.repository.DraftRepository;
 import com.trackmycareer.server.job.domain.ApplicationStatus;
 import com.trackmycareer.server.job.domain.Job;
 import com.trackmycareer.server.job.dto.DuplicateJobResponse;
@@ -41,6 +43,8 @@ public class JobService {
 	private final JobRepository jobRepository;
 
 	private final CompanyRepository companyRepository;
+
+	private final DraftRepository draftRepository;
 
 	public JobResponse findById(Long id) {
 		return toResponse(getJob(id));
@@ -103,8 +107,16 @@ public class JobService {
 				.stream().map(this::toSummary).toList();
 	}
 
+	/**
+	 * Saves a new job.
+	 *
+	 * @param draftId the draft that becomes this job and is removed, or null
+	 */
 	@Transactional
-	public JobResponse create(JobRequest request) {
+	public JobResponse create(JobRequest request, Long draftId) {
+		if (draftId != null) {
+			draftRepository.deleteByIdAndKind(draftId, DraftKind.JOB);
+		}
 		return save(new Job(getCompany(request.companyId()), request.jobTitle()), request);
 	}
 

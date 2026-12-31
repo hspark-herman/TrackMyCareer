@@ -143,18 +143,27 @@ class JobControllerTests {
 
 	@Test
 	void createsJobWithoutStatusOrUrl() {
-		given(jobService.create(any(JobRequest.class))).willReturn(response());
+		given(jobService.create(any(JobRequest.class), any())).willReturn(response());
 
 		MvcTestResult result = post("{\"companyId\":2,\"jobTitle\":\"Developer\",\"jobUrl\":\"\"}");
 
 		assertThat(result).hasStatus(HttpStatus.CREATED).hasHeader("Location", "http://localhost/api/jobs/1");
 		verify(jobService).create(new JobRequest(2L, "Developer", null, null, null, null, null, null, null, null, null,
-				null, null, null, null, null));
+				null, null, null, null, null), null);
+	}
+
+	@Test
+	void passesOnTheDraftThatTheJobComesFrom() {
+		given(jobService.create(any(JobRequest.class), eq(7L))).willReturn(response());
+
+		assertThat(mvc.post().uri("/api/jobs?draftId=7").contentType(MediaType.APPLICATION_JSON)
+				.content("{\"companyId\":2,\"jobTitle\":\"Developer\"}")).hasStatus(HttpStatus.CREATED)
+				.hasHeader("Location", "http://localhost/api/jobs/1");
 	}
 
 	@Test
 	void returnsNotFoundWhenCompanyIsMissing() {
-		given(jobService.create(any(JobRequest.class)))
+		given(jobService.create(any(JobRequest.class), any()))
 				.willThrow(new ResourceNotFoundException("Company 2 was not found"));
 
 		assertThat(post("{\"companyId\":2,\"jobTitle\":\"Developer\"}")).hasStatus(HttpStatus.NOT_FOUND);

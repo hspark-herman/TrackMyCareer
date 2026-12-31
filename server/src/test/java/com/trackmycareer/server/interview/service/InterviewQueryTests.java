@@ -54,7 +54,7 @@ class InterviewQueryTests {
 
 	@Test
 	void replacesInterviewersAndKeepsTheirOrder() {
-		Long id = interviewService.create(request(new InterviewerDto("다", null), new InterviewerDto("가", "팀장"))).id();
+		Long id = interviewService.create(request(new InterviewerDto("다", null), new InterviewerDto("가", "팀장")), null).id();
 		interviewService.update(id, request(new InterviewerDto("나", null), new InterviewerDto("다", "임원")));
 		entityManager.clear();
 
@@ -67,7 +67,7 @@ class InterviewQueryTests {
 
 	@Test
 	void deletesInterviewersWithTheInterview() {
-		Long id = interviewService.create(request(new InterviewerDto("가", null))).id();
+		Long id = interviewService.create(request(new InterviewerDto("가", null)), null).id();
 
 		interviewService.delete(id);
 		entityManager.flush();
@@ -92,7 +92,7 @@ class InterviewQueryTests {
 		job.setTeam("결제·정산");
 		Job other = entityManager.persist(new Job(company, "Other"));
 		Interview later = entityManager.persist(new Interview(other, TIME.plusDays(1), "나중 면접"));
-		Long id = interviewService.create(request(new InterviewerDto("가", null), new InterviewerDto("나", null))).id();
+		Long id = interviewService.create(request(new InterviewerDto("가", null), new InterviewerDto("나", null)), null).id();
 		Job archived = new Job(company, "Archived");
 		archived.archive(Instant.now());
 		entityManager.persist(new Interview(entityManager.persist(archived), TIME, "보관한 공고의 면접"));

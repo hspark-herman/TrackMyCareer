@@ -1,6 +1,5 @@
 import type { ApiError } from '@/lib/api'
-import { formatTimestampWithTime } from '@/lib/date'
-import { withObject } from '@/lib/korean'
+import { formatPastTime, formatTimestampWithTime } from '@/lib/date'
 import { useNow } from '@/lib/useNow'
 
 import { Icon, WARNING_ICON } from './Icon'
@@ -67,32 +66,36 @@ export function UnsavedNotice(props: { keptAt: string; onContinue: () => void; o
 }
 
 /** Says why nothing was saved, and what happens to the input. */
-export function SaveFailure({ noun, error, isKept }: { noun: string; error: ApiError; isKept: boolean }) {
-  const kept = error.isUnreachable
-    ? '입력한 내용은 이 브라우저에 보관했으니, 서버를 켠 뒤 다시 저장하세요.'
-    : '입력한 내용은 이 브라우저에 보관했습니다.'
+export function SaveFailure({ title, error, keptIn }: { title: string; error: ApiError; keptIn: 'browser' | 'draft' | null }) {
+  const kept = !keptIn
+    ? '이 창을 닫으면 입력한 내용이 사라집니다.'
+    : keptIn === 'draft'
+      ? '입력한 내용은 임시 저장했습니다.'
+      : error.isUnreachable
+        ? '입력한 내용은 이 브라우저에 보관했으니, 서버를 켠 뒤 다시 저장하세요.'
+        : '입력한 내용은 이 브라우저에 보관했습니다.'
 
   return (
     <div role="alert" className="flex gap-3">
       <Icon path={WARNING_ICON} className="mt-0.5 size-4.5 text-destructive" />
       <p className="min-w-0 wrap-anywhere">
-        <strong className="font-semibold">{withObject(noun)} 저장하지 못했습니다.</strong>{' '}
+        <strong className="font-semibold">{title}</strong>{' '}
         {error.isUnreachable ? '서버에 연결할 수 없습니다.' : error.message}{' '}
-        {isKept ? kept : '이 창을 닫으면 입력한 내용이 사라집니다.'}
+        {kept}
       </p>
     </div>
   )
 }
 
-/** 브라우저에 보관됨 · 3분 전 */
-export function KeptStatus({ keptAt }: { keptAt: string }) {
+/** 자동 저장됨 · 3분 전, or with the day and the time after an hour. */
+export function KeptStatus({ label, at }: { label: string; at: string }) {
   const now = useNow()
-  const minutes = Math.floor((now.getTime() - new Date(keptAt).getTime()) / (60 * 1000))
+  const minutes = Math.floor((now.getTime() - new Date(at).getTime()) / (60 * 1000))
 
   return (
     <>
       <Icon path="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16M12 8v4l3 2" className="size-3.5" />
-      브라우저에 보관됨 · {minutes < 1 ? '방금 전' : `${minutes}분 전`}
+      {label} · {minutes < 1 ? '방금 전' : minutes < 60 ? `${minutes}분 전` : formatPastTime(at, now)}
     </>
   )
 }
