@@ -220,13 +220,28 @@ function toSummary(job: Job): JobSummary {
 }
 
 /** Archived jobs are only in the archived list. */
-function matching(search: string | null, archived = false): Job[] {
-  const text = search?.toLowerCase() ?? ''
+function matching(filter: URLSearchParams | null, archived = false): Job[] {
+  const text = filter?.get('search')?.toLowerCase() ?? ''
+  const isEqual = (name: string, value: unknown) => !filter?.has(name) || filter.get(name) === String(value)
   return db.jobs.filter(
     (job) =>
       (job.archivedAt !== null) === archived &&
-      `${job.jobTitle} ${job.company.companyName}`.toLowerCase().includes(text),
+      `${job.jobTitle} ${job.company.companyName}`.toLowerCase().includes(text) &&
+      isEqual('companyId', job.company.id) &&
+      isEqual('source', job.source) &&
+      isEqual('workType', job.workType) &&
+      (job.location ?? '').toLowerCase().includes(filter?.get('location')?.toLowerCase() ?? '') &&
+      isDeadlineIn(filter?.get('deadline'), job.deadline),
   )
+}
+
+const DEADLINE_DAYS: Record<string, number> = { TODAY: 0, WITHIN_7_DAYS: 7, WITHIN_30_DAYS: 30 }
+
+function isDeadlineIn(period: string | null | undefined, deadline: string | null): boolean {
+  if (!period) return true
+  if (!deadline) return period === 'NONE'
+  const hasPassed = new Date(deadline) < new Date()
+  return period === 'PASSED' ? hasPassed : !hasPassed && deadline < day(DEADLINE_DAYS[period] + 1)
 }
 
 /** The jobs that are not archived, of one company or of all. */
@@ -330,14 +345,17 @@ export const server = setupServer(
   }),
 
   http.get('/api/jobs/status-counts', ({ request }) => {
-    const search = new URL(request.url).searchParams.get('search')
-    const jobs = matching(search)
+    const filter = new URL(request.url).searchParams
+    const jobs = matching(filter)
     const counts = APPLICATION_STATUSES.map((status) => [
       status,
       jobs.filter((job) => job.appliedStatus === status).length,
     ])
-    return HttpResponse.json({ total: jobs.length, counts: Object.fromEntries(counts), archived: matching(search, true).length })
+    return HttpResponse.json({ total: jobs.length, counts: Object.fromEntries(counts), archived: matching(filter, true).length })
   }),
+  http.get('/api/jobs/sources', () =>
+    HttpResponse.json([...new Set(db.jobs.flatMap(({ source }) => source ?? []))].sort()),
+  ),
   http.get('/api/jobs/options', () => HttpResponse.json(matching(null).map(toSummary))),
   http.get('/api/jobs/duplicates', ({ request }) => {
     const url = new URL(request.url).searchParams.get('url')
@@ -348,7 +366,7 @@ export const server = setupServer(
     const page = Number(query.get('page'))
     const size = Number(query.get('size'))
     const status = query.get('status')
-    const jobs = matching(query.get('search'), query.get('archived') === 'true')
+    const jobs = matching(query, query.get('archived') === 'true')
       .filter((job) => !status || job.appliedStatus === status)
       .sort(
         query.get('sort')?.startsWith('archivedAt')

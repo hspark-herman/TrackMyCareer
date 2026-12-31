@@ -6,6 +6,7 @@ import java.util.List;
 import com.trackmycareer.server.common.PageResponse;
 import com.trackmycareer.server.job.dto.DuplicateJobResponse;
 import com.trackmycareer.server.job.dto.JobArchiveRequest;
+import com.trackmycareer.server.job.dto.JobFilterRequest;
 import com.trackmycareer.server.job.dto.JobOptionResponse;
 import com.trackmycareer.server.job.dto.JobRequest;
 import com.trackmycareer.server.job.dto.JobResponse;
@@ -40,8 +41,9 @@ public class JobController {
 	private final JobService jobService;
 
 	@GetMapping
-	public PageResponse<JobSummaryResponse> search(@Valid @ModelAttribute JobSearchRequest request) {
-		return jobService.search(request);
+	public PageResponse<JobSummaryResponse> search(@Valid @ModelAttribute JobFilterRequest filter,
+			@Valid @ModelAttribute JobSearchRequest request) {
+		return jobService.search(filter, request);
 	}
 
 	@GetMapping("/{id}")
@@ -50,8 +52,13 @@ public class JobController {
 	}
 
 	@GetMapping("/status-counts")
-	public JobStatusCountsResponse countByStatus(@RequestParam(required = false) String search) {
-		return jobService.countByStatus(search);
+	public JobStatusCountsResponse countByStatus(@Valid @ModelAttribute JobFilterRequest filter) {
+		return jobService.countByStatus(filter);
+	}
+
+	@GetMapping("/sources")
+	public List<String> findSources() {
+		return jobService.findSources();
 	}
 
 	@GetMapping("/duplicates")

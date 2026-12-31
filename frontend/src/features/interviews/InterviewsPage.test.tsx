@@ -121,8 +121,9 @@ describe('InterviewsPage', () => {
 
     await user.type(await screen.findByRole('searchbox', { name: '면접 검색' }), text)
     await waitFor(() => expect(currentUrl()).toContain('search='))
+    // The list follows the URL a moment later.
+    await waitFor(() => expect(days().flat()).not.toContain('1차 면접'))
     expect(days().flat()).toContain('2차 면접')
-    expect(days().flat()).not.toContain('1차 면접')
   })
 
   it.each(['결제·정산', '장하늘'])('finds interviews by the area of work or the interviewer: %s', async (text) => {

@@ -43,11 +43,11 @@ Develop a personal job tracking portal where I can store job information, compan
 - Columns: job (avatar, title, location), company, status, source, salary, applied date, deadline, time left
 - Search by job title, company name, and notes
 - Filter by status, with a count for each status
-- Filter by company, source, work type, and deadline (today, within 7 days, within 30 days, passed, none)
+- Filter by company, source (only the ones in use), work type, and deadline (today, within 7 days, within 30 days, passed, none). The deadline filter covers every status, and a deadline earlier today is passed
 - Filter by location as text, because `location` is free text
 - A button resets these filters
 - Sort by deadline, nearest or latest first
-- Choose which columns are visible. The choice is remembered in the browser
+- Choose which columns are visible. The choice is remembered in the browser, and the archived list shares it
 - Export the jobs that match the current search and filters, across all pages, as a CSV file
 - "Archived" filter, next to the status filters, with a count:
     - Lists only archived jobs, most recently archived first, with the archived date instead of the deadline and time left
@@ -312,7 +312,7 @@ Done: interview date and time, `summary`, `industry`, `archived_at`, the dashboa
 4. Done: the database fields for interviews, except reminders (8) and the calendar event (11), the Interviews page, and the interview form with results, without drafts
 5. Done: Companies, company detail, and Notes pages, without the CSV export (7)
 6. Done: drafts of jobs and interviews
-7. Extra filters, column choice, and CSV export
+7. Extra filters and column choice (done), and CSV export
 8. Settings for display, defaults, and notifications, the `.ics` download, and deleting everything
 9. Autofill from a job URL. Many job portals block automated access or require a login, so everything else must work without it
 10. AI: cover letter drafts and topic suggestions. It needs an outside service that costs money

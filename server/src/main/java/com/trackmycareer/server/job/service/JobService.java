@@ -19,6 +19,8 @@ import com.trackmycareer.server.job.domain.ApplicationStatus;
 import com.trackmycareer.server.job.domain.Job;
 import com.trackmycareer.server.job.dto.DuplicateJobResponse;
 import com.trackmycareer.server.job.dto.JobArchiveRequest;
+import com.trackmycareer.server.job.dto.DeadlineFilter;
+import com.trackmycareer.server.job.dto.JobFilterRequest;
 import com.trackmycareer.server.job.dto.JobOptionResponse;
 import com.trackmycareer.server.job.dto.JobRequest;
 import com.trackmycareer.server.job.dto.JobResponse;
@@ -26,6 +28,8 @@ import com.trackmycareer.server.job.dto.JobSearchRequest;
 import com.trackmycareer.server.job.dto.JobStatusCountsResponse;
 import com.trackmycareer.server.job.dto.JobStatusRequest;
 import com.trackmycareer.server.job.dto.JobSummaryResponse;
+import com.trackmycareer.server.job.repository.JobFilter;
+import com.trackmycareer.server.job.repository.JobFilter.DeadlineRange;
 import com.trackmycareer.server.job.repository.JobRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
@@ -50,25 +54,32 @@ public class JobService {
 		return toResponse(getJob(id));
 	}
 
-	public PageResponse<JobSummaryResponse> search(JobSearchRequest request) {
+	public PageResponse<JobSummaryResponse> search(JobFilterRequest filter, JobSearchRequest request) {
 		PageRequest pageable = PageRequest.of(request.page(), request.size(), toSort(request.sort()));
-		return PageResponse.from(jobRepository.search(toPattern(request.search()), request.status(),
-				request.archived(), pageable).map(this::toSummary));
+		return PageResponse.from(jobRepository.search(toFilter(filter), request.status(), request.archived(),
+				pageable).map(this::toSummary));
 	}
 
 	/**
-	 * Counts the jobs matching the search text for every status, including statuses with no jobs. Archived jobs are
+	 * Counts the jobs matching the filter for every status, including statuses with no jobs. Archived jobs are
 	 * counted only on their own.
 	 */
-	public JobStatusCountsResponse countByStatus(String search) {
+	public JobStatusCountsResponse countByStatus(JobFilterRequest request) {
 		Map<ApplicationStatus, Long> counts = new EnumMap<>(ApplicationStatus.class);
 		for (ApplicationStatus status : ApplicationStatus.values()) {
 			counts.put(status, 0L);
 		}
-		String pattern = toPattern((search != null && !search.isBlank()) ? search.strip() : null);
-		jobRepository.countByStatus(pattern).forEach((row) -> counts.put(row.getStatus(), row.getCount()));
+		JobFilter filter = toFilter(request);
+		jobRepository.countByStatus(filter).forEach((row) -> counts.put(row.getStatus(), row.getCount()));
 		return new JobStatusCountsResponse(counts.values().stream().mapToLong(Long::longValue).sum(), counts,
-				jobRepository.countArchived(pattern));
+				jobRepository.countArchived(filter));
+	}
+
+	/**
+	 * Lists every source that a job has, archived jobs included.
+	 */
+	public List<String> findSources() {
+		return jobRepository.findSources();
 	}
 
 	public List<DuplicateJobResponse> findDuplicates(String url) {
@@ -103,7 +114,7 @@ public class JobService {
 	public List<JobSummaryResponse> findUpcomingDeadlines() {
 		// Whole minutes, like Job.isExpired, so that a listed job is never expired.
 		LocalDateTime now = LocalDateTime.now().truncatedTo(ChronoUnit.MINUTES);
-		return jobRepository.findUpcomingDeadlines(now, now.toLocalDate().plusDays(UPCOMING_DAYS + 1).atStartOfDay())
+		return jobRepository.findUpcomingDeadlines(now, endOfDay(now, UPCOMING_DAYS))
 				.stream().map(this::toSummary).toList();
 	}
 
@@ -197,10 +208,33 @@ public class JobService {
 		return Sort.by(order, Sort.Order.desc("id"));
 	}
 
-	private static String toPattern(String search) {
-		if (search == null) {
-			return "%";
+	private static JobFilter toFilter(JobFilterRequest request) {
+		return new JobFilter((request.search() != null) ? toPattern(request.search()) : "%", request.companyId(),
+				request.source(), request.workType(),
+				(request.location() != null) ? toPattern(request.location()) : null, toRange(request.deadline()));
+	}
+
+	private static DeadlineRange toRange(DeadlineFilter deadline) {
+		if (deadline == null) {
+			return null;
 		}
+		// Whole minutes, like Job.isExpired.
+		LocalDateTime now = LocalDateTime.now().truncatedTo(ChronoUnit.MINUTES);
+		return switch (deadline) {
+			case TODAY -> DeadlineRange.between(now, endOfDay(now, 0));
+			case WITHIN_7_DAYS -> DeadlineRange.between(now, endOfDay(now, 7));
+			case WITHIN_30_DAYS -> DeadlineRange.between(now, endOfDay(now, 30));
+			case PASSED -> DeadlineRange.between(LocalDate.EPOCH.atStartOfDay(), now);
+			case NONE -> DeadlineRange.none();
+		};
+	}
+
+	/** The first moment after the day that is this many days from now. */
+	private static LocalDateTime endOfDay(LocalDateTime now, int days) {
+		return now.toLocalDate().plusDays(days + 1).atStartOfDay();
+	}
+
+	private static String toPattern(String search) {
 		return "%" + search.replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
 	}
 
