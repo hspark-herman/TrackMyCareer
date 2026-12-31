@@ -37,10 +37,12 @@ describe('JobDetailPage', () => {
       company: addCompany('도담페이', '핀테크 회사', '결제 인프라'),
       jobUrl: 'https://example.com/jobs/1',
       jobDescription: '첫 줄\n둘째 줄',
-      deadline: day(3),
+      deadline: dateTime(3, '18:00'),
       location: '서울 성수',
       workType: 'HYBRID',
-      salaryRange: '5,500만 원',
+      salaryCurrency: 'KRW',
+      salaryMin: 55_000_000,
+      salaryRange: '예전 글자',
     })
     renderApp(`/jobs/${job.id}`)
 
@@ -50,15 +52,15 @@ describe('JobDetailPage', () => {
     expect(facts).toEqual([
       '상태: 저장',
       '지원일: –',
-      '마감일: D-32027년 1월 2일',
+      '마감일: D-32027년 1월 2일 18:00',
       '공고 URL: example.com/jobs/1',
       '출처: –',
-      '연봉: 5,500만 원',
+      '연봉: 5,500만 원 이상',
     ])
     expect(screen.getByRole('link', { name: 'example.com/jobs/1' })).toHaveAttribute('href', 'https://example.com/jobs/1')
     expect(screen.getByText(/첫 줄/).textContent).toBe('첫 줄\n둘째 줄')
     expect(screen.getByText(/아직 자기소개서가 없습니다/)).toBeInTheDocument()
-    expect(screen.getByText('결제 인프라 · 5,500만 원')).toBeInTheDocument()
+    expect(screen.getByText('결제 인프라 · 5,500만 원 이상')).toBeInTheDocument()
     expect(screen.getByText('핀테크 회사')).toBeInTheDocument()
     expect(await screen.findByText('아직 등록한 면접이 없습니다.')).toBeInTheDocument()
     expect(await screen.findByText('아직 등록한 메모가 없습니다.')).toBeInTheDocument()
@@ -121,8 +123,17 @@ describe('JobDetailPage', () => {
 })
 
 describe('status', () => {
+  it('says that a deadline earlier today has passed', async () => {
+    const job = addJob({ deadline: dateTime(0, '09:00'), expired: true })
+    renderApp(`/jobs/${job.id}`)
+
+    await screen.findByRole('button', { name: '지원 완료로 변경' })
+    expect(steps()[1]).toBe('2지원 완료12월 30일 마감됨')
+    expect(screen.getByText('만료')).toBeInTheDocument()
+  })
+
   it('moves a saved job on step by step, and undoes each step', async () => {
-    const job = addJob({ deadline: day(3) })
+    const job = addJob({ deadline: dateTime(3, '23:59') })
     const user = renderApp(`/jobs/${job.id}`)
 
     await screen.findByRole('button', { name: '지원 완료로 변경' })
@@ -137,16 +148,20 @@ describe('status', () => {
       expect(steps()).toEqual(['저장12월 23일', '지원 완료12월 30일', '면접 진행현재 단계', '4오퍼다음 단계']),
     )
 
+    // The company answered, so the day is kept until the change is undone.
+    expect(db.jobs[0].firstResponseDate).toBe(day(0))
+
     await user.click(screen.getByRole('button', { name: '실행 취소' }))
     await screen.findByRole('button', { name: '면접 진행으로 변경' })
+    expect(db.jobs[0].firstResponseDate).toBeNull()
     await user.click(screen.getByRole('button', { name: '실행 취소' }))
     await screen.findByRole('button', { name: '지원 완료로 변경' })
-    expect(db.jobs[0]).toMatchObject({ appliedStatus: 'SAVED', appliedDate: null })
+    expect(db.jobs[0]).toMatchObject({ appliedStatus: 'SAVED', appliedDate: null, firstResponseDate: null })
     expect(screen.queryByRole('button', { name: '실행 취소' })).not.toBeInTheDocument()
   })
 
   it('shows only the steps an ended job reached, and restores its status', async () => {
-    const job = addJob({ appliedStatus: 'INTERVIEWING', appliedDate: day(-14) })
+    const job = addJob({ appliedStatus: 'INTERVIEWING', appliedDate: day(-14), firstResponseDate: day(-10) })
     addInterview(job, dateTime(-7))
     const user = renderApp(`/jobs/${job.id}`)
 
@@ -156,8 +171,8 @@ describe('status', () => {
     await screen.findByRole('button', { name: '오퍼로 변경' })
 
     expect(requestsTo('PUT', `/api/jobs/${job.id}/status`).map(({ body }) => body)).toEqual([
-      { appliedStatus: 'REJECTED', appliedDate: day(-14) },
-      { appliedStatus: 'INTERVIEWING', appliedDate: day(-14) },
+      { appliedStatus: 'REJECTED', appliedDate: day(-14), firstResponseDate: day(-10) },
+      { appliedStatus: 'INTERVIEWING', appliedDate: day(-14), firstResponseDate: day(-10) },
     ])
   })
 

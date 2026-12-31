@@ -3,14 +3,14 @@ import { describe, expect, it } from 'vitest'
 
 import { addCompany, addJob, requestsTo } from '@/test/fakeApi'
 import { currentUrl, renderApp } from '@/test/renderApp'
-import { day, timestamp } from '@/test/time'
+import { dateTime, day, timestamp } from '@/test/time'
 
 const tab = (name: string | RegExp) => within(screen.getByRole('group', { name: '상태 필터' })).getByRole('button', { name })
 const rows = () => screen.getAllByRole('row').slice(1)
 const searchBox = () => screen.getByRole('searchbox', { name: '공고 검색' })
 
 function addJobs(count: number) {
-  for (let index = 1; index <= count; index++) addJob({ jobTitle: `공고 ${index}`, deadline: day(index) })
+  for (let index = 1; index <= count; index++) addJob({ jobTitle: `공고 ${index}`, deadline: dateTime(index) })
 }
 
 describe('AllJobsPage', () => {
@@ -29,15 +29,17 @@ describe('AllJobsPage', () => {
   })
 
   it('shows the time left only for saved jobs', async () => {
-    addJob({ jobTitle: '만료됨', deadline: day(-1), expired: true })
-    addJob({ jobTitle: '오늘까지', deadline: day(0) })
-    addJob({ jobTitle: '지원함', deadline: day(1), appliedStatus: 'APPLIED', appliedDate: day(-1) })
-    addJob({ jobTitle: '남음', deadline: day(3) })
+    addJob({ jobTitle: '만료됨', deadline: dateTime(-1), expired: true })
+    addJob({ jobTitle: '방금 지남', deadline: dateTime(0, '09:00'), expired: true })
+    addJob({ jobTitle: '오늘까지', deadline: dateTime(0) })
+    addJob({ jobTitle: '지원함', deadline: dateTime(1), appliedStatus: 'APPLIED', appliedDate: day(-1) })
+    addJob({ jobTitle: '남음', deadline: dateTime(3) })
     renderApp('/jobs')
 
     await screen.findByText('만료됨')
     expect(rows().map((row) => row.textContent)).toEqual([
       '만료됨도담페이저장12월 29일만료',
+      '방금 지남도담페이저장12월 30일만료',
       '오늘까지도담페이저장12월 30일오늘',
       '지원함도담페이지원 완료12월 29일12월 31일',
       '남음도담페이저장1월 2일D-3',
@@ -131,7 +133,7 @@ describe('AllJobsPage', () => {
 
   it('lists archived jobs on their own, the last one archived first', async () => {
     addJob({ jobTitle: '남은 공고' })
-    addJob({ jobTitle: '먼저 보관', archivedAt: timestamp(-9), appliedStatus: 'REJECTED', deadline: day(-20) })
+    addJob({ jobTitle: '먼저 보관', archivedAt: timestamp(-9), appliedStatus: 'REJECTED', deadline: dateTime(-20) })
     const last = addJob({ jobTitle: '나중에 보관', archivedAt: timestamp(-1), appliedStatus: 'WITHDRAWN' })
     const user = renderApp('/jobs?status=SAVED')
 

@@ -2,6 +2,8 @@ package com.trackmycareer.server.job.domain;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 
 import com.trackmycareer.server.company.domain.Company;
 import jakarta.persistence.Column;
@@ -33,6 +35,8 @@ public class Job {
 	@Column(nullable = false)
 	private String jobTitle;
 
+	private String team;
+
 	@Column(columnDefinition = "text")
 	private String jobDescription;
 
@@ -45,7 +49,9 @@ public class Job {
 
 	private LocalDate appliedDate;
 
-	private LocalDate deadline;
+	private LocalDate firstResponseDate;
+
+	private LocalDateTime deadline;
 
 	@Column(columnDefinition = "text")
 	private String coverLetter;
@@ -60,6 +66,15 @@ public class Job {
 	@Column(length = 20)
 	private WorkType workType;
 
+	@Enumerated(EnumType.STRING)
+	@Column(length = 3)
+	private SalaryCurrency salaryCurrency;
+
+	private Long salaryMin;
+
+	private Long salaryMax;
+
+	/** Free text from before the amounts above, kept until they replace it. */
 	private String salaryRange;
 
 	private Instant archivedAt;
@@ -101,6 +116,14 @@ public class Job {
 		this.jobTitle = jobTitle;
 	}
 
+	public String getTeam() {
+		return team;
+	}
+
+	public void setTeam(String team) {
+		this.team = team;
+	}
+
 	public String getJobDescription() {
 		return jobDescription;
 	}
@@ -133,11 +156,19 @@ public class Job {
 		this.appliedDate = appliedDate;
 	}
 
-	public LocalDate getDeadline() {
+	public LocalDate getFirstResponseDate() {
+		return firstResponseDate;
+	}
+
+	public void setFirstResponseDate(LocalDate firstResponseDate) {
+		this.firstResponseDate = firstResponseDate;
+	}
+
+	public LocalDateTime getDeadline() {
 		return deadline;
 	}
 
-	public void setDeadline(LocalDate deadline) {
+	public void setDeadline(LocalDateTime deadline) {
 		this.deadline = deadline;
 	}
 
@@ -181,6 +212,27 @@ public class Job {
 		this.workType = workType;
 	}
 
+	public SalaryCurrency getSalaryCurrency() {
+		return salaryCurrency;
+	}
+
+	public Long getSalaryMin() {
+		return salaryMin;
+	}
+
+	public Long getSalaryMax() {
+		return salaryMax;
+	}
+
+	/**
+	 * Amounts are per year. Without any amount, there is no currency either.
+	 */
+	public void setSalary(SalaryCurrency currency, Long min, Long max) {
+		salaryCurrency = (min != null || max != null) ? currency : null;
+		salaryMin = min;
+		salaryMax = max;
+	}
+
 	public String getSalaryRange() {
 		return salaryRange;
 	}
@@ -215,9 +267,10 @@ public class Job {
 	}
 
 	/**
-	 * A saved job expires once its deadline has passed. This is derived, never stored.
+	 * A saved job expires once the minute of its deadline is over. This is derived, never stored.
 	 */
-	public boolean isExpired(LocalDate today) {
-		return appliedStatus == ApplicationStatus.SAVED && deadline != null && deadline.isBefore(today);
+	public boolean isExpired(LocalDateTime now) {
+		return appliedStatus == ApplicationStatus.SAVED && deadline != null
+				&& deadline.isBefore(now.truncatedTo(ChronoUnit.MINUTES));
 	}
 }

@@ -51,16 +51,21 @@ export function addJob(values: Partial<Job> = {}): Job {
     id: nextId++,
     company: values.company ?? db.companies[0] ?? addCompany('도담페이'),
     jobTitle: '백엔드 개발자',
+    team: null,
     jobDescription: null,
     jobUrl: null,
     appliedStatus: 'SAVED',
     appliedDate: null,
+    firstResponseDate: null,
     deadline: null,
     coverLetter: null,
     resumeVersion: null,
     source: null,
     location: null,
     workType: null,
+    salaryCurrency: null,
+    salaryMin: null,
+    salaryMax: null,
     salaryRange: null,
     expired: false,
     archivedAt: null,
@@ -150,7 +155,7 @@ export const server = setupServer(
     const active = matching(null)
     const count = (status: string) => active.filter((job) => job.appliedStatus === status).length
     const upcoming = active
-      .filter(({ appliedStatus, deadline }) => appliedStatus === 'SAVED' && deadline && deadline >= day(0) && deadline <= day(7))
+      .filter(({ appliedStatus, deadline }) => appliedStatus === 'SAVED' && deadline && new Date(deadline) >= new Date() && deadline < day(8))
       .sort(byDeadline(1))
     return HttpResponse.json({
       totalJobs: db.jobs.length,

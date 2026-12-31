@@ -15,12 +15,13 @@ import type { Interview } from '@/features/interviews/types'
 import { NoteSection } from '@/features/notes/NoteSection'
 import type { Note } from '@/features/notes/types'
 import { apiDelete, apiPut } from '@/lib/api'
-import { daysUntil, formatFullDate, toApiDate } from '@/lib/date'
+import { daysUntil, formatDeadlineTime, formatFullDate, toApiDate } from '@/lib/date'
 import { useAction } from '@/lib/useAction'
 import { useApiGet } from '@/lib/useApiGet'
 
 import { JobTabs } from './JobTabs'
 import { STATUS_TARGETS, WORK_TYPE_LABELS } from './labels'
+import { formatSalary } from './salary'
 import { StatusBadge } from './StatusBadge'
 import { StatusPipeline } from './StatusPipeline'
 import type { ApplicationStatus, Job, JobStatus } from './types'
@@ -28,6 +29,9 @@ import { useJobTab } from './useJobTab'
 
 const ARCHIVE_ICON = 'M3 4h18v5H3zM5 9v11h14V9M10 13h4'
 const UNARCHIVE_ICON = 'M3 4h18v5H3zM5 9v11h14V9M12 17v-5M9.5 14l2.5-2.5 2.5 2.5'
+
+/** What a company can answer to an application. */
+const ANSWERS: ApplicationStatus[] = ['INTERVIEWING', 'OFFER', 'REJECTED']
 
 export function JobDetailPage() {
   const { id } = useParams()
@@ -98,9 +102,16 @@ function LoadedJob({ job, interviews, notes, onChanged }: LoadedJobProps) {
   const changeStatus = (appliedStatus: ApplicationStatus) =>
     run(async () => {
       const fillsDate = appliedStatus === 'APPLIED' && !job.appliedDate
-      await saveStatus({ appliedStatus, appliedDate: fillsDate ? toApiDate(new Date()) : job.appliedDate })
+      const today = toApiDate(new Date())
+      const isAnswer = job.appliedStatus === 'APPLIED' && ANSWERS.includes(appliedStatus)
+      await saveStatus({
+        appliedStatus,
+        appliedDate: fillsDate ? today : job.appliedDate,
+        firstResponseDate: job.firstResponseDate ?? (isAnswer ? today : null),
+      })
       const text = `상태를 ${STATUS_TARGETS[appliedStatus]} ${fillsDate ? '바꾸고 지원일을 오늘로 채웠습니다.' : '바꿨습니다.'}`
-      const before = { appliedStatus: job.appliedStatus, appliedDate: job.appliedDate }
+      const { firstResponseDate, appliedDate } = job
+      const before = { appliedStatus: job.appliedStatus, appliedDate, firstResponseDate }
       setChanges((current) => [...current, { before, message: text }])
       onChanged()
     })
@@ -298,7 +309,7 @@ function ApplicationCard({ job }: { job: Job }) {
       ),
     ],
     ['출처', job.source],
-    ['연봉', job.salaryRange],
+    ['연봉', formatSalary(job)],
   ]
 
   return (
@@ -318,18 +329,19 @@ function ApplicationCard({ job }: { job: Job }) {
 /** Time left matters only for saved jobs. The others already have an application. */
 function Deadline({ job, deadline }: { job: Job; deadline: string }) {
   const days = daysUntil(deadline)
-  const timeLeft = job.appliedStatus !== 'SAVED' ? null : days < 0 ? '만료' : days === 0 ? '오늘' : `D-${days}`
+  const timeLeft = job.appliedStatus !== 'SAVED' ? null : job.expired ? '만료' : days === 0 ? '오늘' : `D-${days}`
 
   return (
     <span className="inline-flex flex-wrap items-center justify-end gap-2">
-      {timeLeft && <Badge className={days === 0 ? 'text-destructive' : undefined}>{timeLeft}</Badge>}
-      {formatFullDate(deadline)}
+      {timeLeft && <Badge className={timeLeft === '오늘' ? 'text-destructive' : undefined}>{timeLeft}</Badge>}
+      {formatFullDate(deadline) + formatDeadlineTime(deadline)}
     </span>
   )
 }
 
-function CompanyCard({ job: { company, salaryRange } }: { job: Job }) {
-  const facts = [company.industry, salaryRange].filter(Boolean).join(' · ')
+function CompanyCard({ job }: { job: Job }) {
+  const { company } = job
+  const facts = [company.industry, formatSalary(job)].filter(Boolean).join(' · ')
 
   return (
     <Card title="회사">

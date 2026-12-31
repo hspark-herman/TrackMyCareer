@@ -14,8 +14,8 @@ import { ApiError } from '@/lib/api'
 import { useApiGet } from '@/lib/useApiGet'
 
 import { DuplicateUrlWarning } from './DuplicateUrlWarning'
-import { toJobRequest, type JobFormValues } from './jobFormValues'
-import { STATUS_LABELS, WORK_TYPE_LABELS } from './labels'
+import { formatAmount, toJobRequest, type JobFormValues } from './jobFormValues'
+import { CURRENCY_LABELS, STATUS_LABELS, WORK_TYPE_LABELS } from './labels'
 import type { JobRequest } from './types'
 
 type Errors = Partial<Record<keyof JobFormValues, string>>
@@ -25,12 +25,14 @@ interface JobFormProps {
   initialValues: JobFormValues
   /** The job being edited, whose own URL is not a duplicate. */
   jobId?: number
+  /** What was saved as the salary before it was split into amounts. */
+  salaryText?: string | null
   cancelTo: string
   /** Saves the job. The form shows the message of an ApiError that this throws. */
   onSave: (request: JobRequest) => Promise<void>
 }
 
-export function JobForm({ title, initialValues, jobId, cancelTo, onSave }: JobFormProps) {
+export function JobForm({ title, initialValues, jobId, salaryText, cancelTo, onSave }: JobFormProps) {
   const [values, setValues] = useState(initialValues)
   const [errors, setErrors] = useState<Errors>({})
   const [formError, setFormError] = useState<string>()
@@ -71,6 +73,14 @@ export function JobForm({ title, initialValues, jobId, cancelTo, onSave }: JobFo
       ...shared(name),
       name,
       onChange: (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setValue(name, event.target.value),
+    }
+  }
+
+  function amountControl(name: 'salaryMin' | 'salaryMax') {
+    return {
+      ...control(name),
+      inputMode: 'numeric' as const,
+      onChange: (event: ChangeEvent<HTMLInputElement>) => setValue(name, formatAmount(event.target.value)),
     }
   }
 
@@ -163,6 +173,9 @@ export function JobForm({ title, initialValues, jobId, cancelTo, onSave }: JobFo
             )}
           </Field>
         </Row>
+        <Field id="team" label="업무 분야" error={errors.team}>
+          <Input {...control('team')} maxLength={255} placeholder="결제·정산, 플랫폼 등" />
+        </Field>
         <Field
           id="jobUrl"
           label="공고 URL"
@@ -185,6 +198,9 @@ export function JobForm({ title, initialValues, jobId, cancelTo, onSave }: JobFo
           </Field>
           <Field id="deadline" label="마감일" error={errors.deadline} className="flex-[1_1_180px]">
             <DatePicker {...pickerControl('deadline')} isClearable />
+          </Field>
+          <Field id="deadlineTime" label="마감 시간" className="flex-[1_1_110px]">
+            <Input {...control('deadlineTime')} type="time" />
           </Field>
           <Field id="appliedDate" label="지원일" error={errors.appliedDate} className="flex-[1_1_180px]">
             <DatePicker {...pickerControl('appliedDate')} isClearable />
@@ -213,10 +229,27 @@ export function JobForm({ title, initialValues, jobId, cancelTo, onSave }: JobFo
               isClearable
             />
           </Field>
-          <Field id="salaryRange" label="연봉 범위" error={errors.salaryRange} className="flex-[1_1_200px]">
-            <Input {...control('salaryRange')} maxLength={255} placeholder="5,500만~6,500만 원" />
+        </Row>
+        <Row>
+          <Field id="salaryCurrency" label="통화 단위" error={errors.salaryCurrency} className="flex-[1_1_120px]">
+            <OptionSelect
+              {...pickerControl('salaryCurrency')}
+              options={toOptions(CURRENCY_LABELS)}
+              placeholder="통화 선택"
+            />
+          </Field>
+          <Field id="salaryMin" label="연봉 최소" error={errors.salaryMin} className="flex-[2_1_160px]">
+            <Input {...amountControl('salaryMin')} placeholder="최소" />
+          </Field>
+          <Field id="salaryMax" label="연봉 최대" error={errors.salaryMax} className="flex-[2_1_160px]">
+            <Input {...amountControl('salaryMax')} placeholder="최대" />
           </Field>
         </Row>
+        {salaryText && !values.salaryMin && !values.salaryMax && (
+          <p className="text-[13px] wrap-anywhere text-muted-foreground">
+            이전에 입력한 연봉: {salaryText}. 금액을 입력하면 이 내용 대신 표시됩니다.
+          </p>
+        )}
       </Section>
 
       <Section title="내용">

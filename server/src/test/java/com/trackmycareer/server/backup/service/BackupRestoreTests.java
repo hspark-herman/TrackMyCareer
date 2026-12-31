@@ -164,6 +164,23 @@ class BackupRestoreTests {
 	}
 
 	@Test
+	void upgradesTheJobAndCompanyFieldsOfVersionTwo() throws IOException {
+		restoreService.restore(
+				jsonMapper.readValue(new ClassPathResource("backup/v2.json").getInputStream(), BackupFile.class));
+
+		Map<String, List<Map<String, Object>>> tables = backupService.createBackup().tables();
+		assertThat(tables.get("jobs").getFirst()).containsEntry("deadline", "2026-12-10T23:59:00")
+				.containsEntry("salary_range", "5,500만 원 이상").containsEntry("salary_min", null)
+				.containsEntry("first_response_date", null);
+		assertThat(tables.get("jobs").getLast()).containsEntry("deadline", null);
+		// A company is as old as its oldest job, or as this change when it has none.
+		assertThat(jdbc.sql("SELECT created_at = '2026-10-01 10:00+09' FROM company WHERE id = 3").query(Boolean.class)
+				.single()).isTrue();
+		assertThat(jdbc.sql("SELECT created_at > now() - interval '1 hour' FROM company WHERE id = 4")
+				.query(Boolean.class).single()).isTrue();
+	}
+
+	@Test
 	void clearsWhatAnInterruptedRestoreLeftBehind() {
 		jdbc.sql("CREATE SCHEMA " + STAGE).update();
 		jdbc.sql("CREATE TABLE " + STAGE + ".company (id BIGINT)").update();

@@ -79,7 +79,7 @@ function activeSteps(job: Job, interviews?: Interview[]): Step[] {
   return STEPS.map((step, index) => {
     const label = STATUS_LABELS[step]
     if (index > current) {
-      if (step === 'APPLIED' && job.deadline) return { label, look: 'upcoming', ...deadlineNote(job.deadline) }
+      if (step === 'APPLIED' && job.deadline) return { label, look: 'upcoming', ...deadlineNote(job.deadline, job.expired) }
       return { label, look: 'upcoming', note: index === current + 1 ? '다음 단계' : '–' }
     }
     const date = storedDate(step, job, interviews)
@@ -112,9 +112,9 @@ function storedDate(step: (typeof STEPS)[number], job: Job, interviews?: Intervi
   }
 }
 
-function deadlineNote(deadline: string): Pick<Step, 'note' | 'isUrgent'> {
+function deadlineNote(deadline: string, isExpired: boolean): Pick<Step, 'note' | 'isUrgent'> {
+  if (isExpired) return { note: `${formatDate(deadline)} 마감됨` }
   const days = daysUntil(deadline)
-  if (days < 0) return { note: `${formatDate(deadline)} 마감됨` }
   return { note: days === 0 ? '오늘 마감' : `D-${days} · ${formatDate(deadline)} 마감`, isUrgent: days <= 7 }
 }
 

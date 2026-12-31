@@ -5,9 +5,9 @@ const shortFormat = new Intl.DateTimeFormat('ko-KR', { month: 'long', day: 'nume
 const fullFormat = new Intl.DateTimeFormat('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' })
 const weekdayFormat = new Intl.DateTimeFormat('ko-KR', { weekday: 'short' })
 
-/** Reads an API date (yyyy-MM-dd) as local time. `new Date(value)` would read it as UTC. */
+/** Reads an API date (yyyy-MM-dd), or the day of an API date and time, as local time. `new Date(value)` would read a date as UTC. */
 export function parseDate(value: string): Date {
-  const [year, month, day] = value.split('-').map(Number)
+  const [year, month, day] = value.slice(0, 10).split('-').map(Number)
   return new Date(year, month - 1, day)
 }
 
@@ -67,6 +67,12 @@ export function parseDateTime(value: string): Date {
 /** 14:00 */
 export function formatTime(value: string): string {
   return value.slice(11, 16)
+}
+
+/** " 18:00", to put after the day of a deadline. Empty for 23:59, which only means the end of the day. */
+export function formatDeadlineTime(value: string): string {
+  const time = formatTime(value)
+  return time === '23:59' ? '' : ` ${time}`
 }
 
 /** 12월 30일 (수) 14:00 */

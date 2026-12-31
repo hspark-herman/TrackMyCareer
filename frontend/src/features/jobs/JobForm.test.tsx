@@ -6,7 +6,7 @@ import { addCompany, addJob, problem, requestsTo, server } from '@/test/fakeApi'
 import { currentUrl, renderApp } from '@/test/renderApp'
 import { selectDate } from '@/test/selectDate'
 import { selectOption } from '@/test/selectOption'
-import { day } from '@/test/time'
+import { dateTime, day } from '@/test/time'
 
 const field = (name: string | RegExp) => screen.getByLabelText(name)
 const save = () => screen.getByRole('button', { name: '저장' })
@@ -20,6 +20,9 @@ describe('adding a job', () => {
     await selectOption(user, field(/^회사/), '도담페이')
     await selectOption(user, field(/^상태/), '지원 완료')
     await selectDate(user, field('마감일'), day(3))
+    await user.type(field('업무 분야'), '결제·정산')
+    await user.type(field('연봉 최소'), '55000000')
+    expect(field('연봉 최소')).toHaveValue('55,000,000')
     await selectOption(user, field('근무 형태'), '원격')
     await user.type(field('출처'), '   ')
     await user.type(field('공고 내용'), '첫 줄{Enter}둘째 줄')
@@ -31,17 +34,20 @@ describe('adding a job', () => {
       {
         companyId: company.id,
         jobTitle: '백엔드 개발자',
+        team: '결제·정산',
         jobDescription: '첫 줄\n둘째 줄',
         jobUrl: null,
         appliedStatus: 'APPLIED',
         appliedDate: null,
-        deadline: day(3),
+        deadline: `${day(3)}T23:59`,
         coverLetter: null,
         resumeVersion: null,
         source: null,
         location: null,
         workType: 'REMOTE',
-        salaryRange: null,
+        salaryCurrency: 'KRW',
+        salaryMin: 55_000_000,
+        salaryMax: null,
       },
     ])
   })
@@ -155,7 +161,11 @@ describe('editing a job', () => {
       appliedStatus: 'INTERVIEWING',
       appliedDate: day(-5),
       workType: 'HYBRID',
-      salaryRange: '5,000만 원',
+      deadline: dateTime(3, '18:00'),
+      team: '결제',
+      salaryCurrency: 'USD',
+      salaryMin: 100_000,
+      salaryMax: 120_000,
     })
     const user = renderApp(`/jobs/${job.id}/edit`)
 
@@ -179,12 +189,29 @@ describe('editing a job', () => {
       appliedStatus: 'INTERVIEWING',
       appliedDate: day(-5),
       workType: 'HYBRID',
-      salaryRange: '5,000만 원',
+      deadline: dateTime(3, '18:00').slice(0, 16),
+      team: '결제',
+      salaryCurrency: 'USD',
+      salaryMin: 100_000,
+      salaryMax: 120_000,
     })
   })
 
+  it('changes the time of the deadline, and shows a salary saved as text', async () => {
+    const job = addJob({ deadline: dateTime(3, '23:59'), salaryRange: '회사 내규에 따름' })
+    const user = renderApp(`/jobs/${job.id}/edit`)
+
+    expect(await screen.findByText(/이전에 입력한 연봉: 회사 내규에 따름/)).toBeInTheDocument()
+    await user.clear(field('마감 시간'))
+    await user.type(field('마감 시간'), '10:30')
+    await user.click(save())
+
+    await screen.findByRole('heading', { level: 1 })
+    expect(requestsTo('PUT', `/api/jobs/${job.id}`)[0].body).toMatchObject({ deadline: `${day(3)}T10:30`, salaryCurrency: null })
+  })
+
   it('shows the saved dates, and sends null for one that was cleared', async () => {
-    const job = addJob({ deadline: day(-1), appliedDate: day(-5) })
+    const job = addJob({ deadline: dateTime(-1), appliedDate: day(-5) })
     const user = renderApp(`/jobs/${job.id}/edit`)
 
     const deadline = await screen.findByRole('button', { name: '마감일 2026년 12월 29일' })
@@ -200,7 +227,7 @@ describe('editing a job', () => {
   })
 
   it('keeps a date that is picked again', async () => {
-    const job = addJob({ deadline: day(2) })
+    const job = addJob({ deadline: dateTime(2) })
     const user = renderApp(`/jobs/${job.id}/edit`)
 
     await selectDate(user, await screen.findByLabelText('마감일'), day(2))

@@ -2,6 +2,7 @@ package com.trackmycareer.server.job.service;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -12,6 +13,7 @@ import com.trackmycareer.server.company.dto.CompanyResponse;
 import com.trackmycareer.server.company.repository.CompanyRepository;
 import com.trackmycareer.server.job.domain.ApplicationStatus;
 import com.trackmycareer.server.job.domain.Job;
+import com.trackmycareer.server.job.domain.SalaryCurrency;
 import com.trackmycareer.server.job.domain.WorkType;
 import com.trackmycareer.server.job.dto.DuplicateJobResponse;
 import com.trackmycareer.server.job.dto.JobRequest;
@@ -22,6 +24,8 @@ import com.trackmycareer.server.job.dto.JobSummaryResponse;
 import com.trackmycareer.server.job.repository.JobRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -42,7 +46,9 @@ class JobServiceTests {
 
 	private static final LocalDate APPLIED = LocalDate.of(2026, 12, 1);
 
-	private static final LocalDate DEADLINE = LocalDate.of(2026, 12, 31);
+	private static final LocalDateTime DEADLINE = LocalDateTime.of(2026, 12, 31, 18, 0);
+
+	private static final LocalDate RESPONSE = LocalDate.of(2026, 12, 9);
 
 	@Mock
 	private JobRepository jobRepository;
@@ -56,7 +62,7 @@ class JobServiceTests {
 	@Test
 	void findByIdReturnsJobWithCompanyAndExpiry() {
 		Job job = job(1L, company(2L, "Acme"));
-		job.setDeadline(LocalDate.now().minusDays(1));
+		job.setDeadline(LocalDateTime.now().minusMinutes(2));
 		given(jobRepository.findById(1L)).willReturn(Optional.of(job));
 
 		JobResponse response = jobService.findById(1L);
@@ -85,11 +91,13 @@ class JobServiceTests {
 	@Test
 	void searchReturnsSummaries() {
 		Job job = job(1L, company(2L, "Acme"));
-		job.setDeadline(LocalDate.now().minusDays(1));
+		LocalDateTime deadline = LocalDateTime.now().minusDays(1);
+		job.setDeadline(deadline);
 		job.setLocation("Seoul");
 		job.setWorkType(WorkType.REMOTE);
 		job.setSource("LinkedIn");
 		job.setSalaryRange("50M");
+		job.setSalary(SalaryCurrency.USD, 100L, 200L);
 		given(jobRepository.search(eq("%acme%"), eq(ApplicationStatus.SAVED), eq(false), any(Pageable.class)))
 				.willAnswer((invocation) -> new PageImpl<>(List.of(job), invocation.getArgument(3), 11));
 
@@ -97,16 +105,15 @@ class JobServiceTests {
 				.search(new JobSearchRequest(" acme ", ApplicationStatus.SAVED, null, null, null, null));
 
 		assertThat(page).isEqualTo(new PageResponse<>(List.of(new JobSummaryResponse(1L, "Developer", 2L, "Acme",
-				ApplicationStatus.SAVED, null, LocalDate.now().minusDays(1), true, "Seoul", WorkType.REMOTE,
-				"LinkedIn", "50M", null)), 0, 10, 11, 2));
+				ApplicationStatus.SAVED, null, deadline, true, "Seoul", WorkType.REMOTE,
+				"LinkedIn", SalaryCurrency.USD, 100L, 200L, "50M", null)), 0, 10, 11, 2));
 	}
 
 	@Test
-	void findUpcomingDeadlinesCoversTodayThroughSevenDays() {
+	void findUpcomingDeadlinesCoversNowThroughTheEndOfTheSeventhDay() {
 		Job job = job(1L, company(2L, "Acme"));
 		LocalDate today = LocalDate.now();
-		given(jobRepository.findAllByAppliedStatusAndArchivedAtIsNullAndDeadlineBetweenOrderByDeadlineAscIdAsc(
-				ApplicationStatus.SAVED, today, today.plusDays(7))).willReturn(List.of(job));
+		given(jobRepository.findUpcomingDeadlines(any(), eq(today.plusDays(8).atStartOfDay()))).willReturn(List.of(job));
 
 		assertThat(jobService.findUpcomingDeadlines()).extracting(JobSummaryResponse::id).containsExactly(1L);
 	}
@@ -127,11 +134,14 @@ class JobServiceTests {
 		given(companyRepository.findById(2L)).willReturn(Optional.of(company(2L, "Acme")));
 		givenSaveReturnsArgument();
 
-		JobResponse response = jobService.create(new JobRequest(2L, " Developer ", null, "  ", null, null, null,
-				null, null, null, null, null, null));
+		JobResponse response = jobService.create(new JobRequest(2L, " Developer ", " ", null, "  ", null, null,
+				null, null, null, null, null, null, SalaryCurrency.USD, null, null));
 
 		assertThat(response.jobTitle()).isEqualTo("Developer");
+		assertThat(response.team()).isNull();
 		assertThat(response.jobUrl()).isNull();
+		// A currency says nothing without an amount.
+		assertThat(response.salaryCurrency()).isNull();
 		assertThat(response.appliedStatus()).isEqualTo(ApplicationStatus.SAVED);
 		assertThat(response.appliedDate()).isNull();
 	}
@@ -184,21 +194,70 @@ class JobServiceTests {
 				.isEqualTo(LocalDate.now());
 	}
 
+	@ParameterizedTest
+	@EnumSource(ApplicationStatus.class)
+	void leavingAppliedForAnAnswerSetsTheFirstResponseDate(ApplicationStatus status) {
+		Job job = job(1L, company(2L, "Acme"));
+		job.setAppliedStatus(ApplicationStatus.APPLIED);
+		givenJobCanBeUpdated(job);
+
+		LocalDate date = jobService.update(1L, requestWithoutAppliedDate(status)).firstResponseDate();
+
+		boolean isAnswer = status == ApplicationStatus.INTERVIEWING || status == ApplicationStatus.OFFER
+				|| status == ApplicationStatus.REJECTED;
+		assertThat(date).isEqualTo(isAnswer ? LocalDate.now() : null);
+	}
+
 	@Test
-	void updateStatusSavesBothValuesAsGivenAndNothingElse() {
+	void keepsTheFirstResponseDateOnceItIsSet() {
+		Job job = job(1L, company(2L, "Acme"));
+		job.setAppliedStatus(ApplicationStatus.APPLIED);
+		job.setFirstResponseDate(RESPONSE);
+		givenJobCanBeUpdated(job);
+
+		assertThat(jobService.update(1L, requestWithoutAppliedDate(ApplicationStatus.OFFER)).firstResponseDate())
+				.isEqualTo(RESPONSE);
+	}
+
+	@Test
+	void setsNoFirstResponseDateWithoutAnApplicationToAnswer() {
+		givenJobCanBeUpdated(job(1L, company(2L, "Acme")));
+
+		assertThat(jobService.update(1L, requestWithoutAppliedDate(ApplicationStatus.INTERVIEWING)).firstResponseDate())
+				.isNull();
+	}
+
+	@Test
+	void usesWonForAnAmountWithoutACurrencyAndKeepsTheOldSalaryText() {
+		Job job = job(1L, company(2L, "Acme"));
+		job.setSalaryRange("50-60M");
+		givenJobCanBeUpdated(job);
+
+		JobResponse response = jobService.update(1L, new JobRequest(2L, "Developer", null, null, null,
+				ApplicationStatus.SAVED, null, null, null, null, null, null, null, null, 50_000_000L, null));
+
+		assertThat(response.salaryCurrency()).isEqualTo(SalaryCurrency.KRW);
+		assertThat(response.salaryMin()).isEqualTo(50_000_000L);
+		assertThat(response.salaryRange()).isEqualTo("50-60M");
+	}
+
+	@Test
+	void updateStatusSavesEveryValueAsGivenAndNothingElse() {
 		Job job = job(1L, company(2L, "Acme"));
 		job.setDeadline(DEADLINE);
 		given(jobRepository.findById(1L)).willReturn(Optional.of(job));
 		givenSaveReturnsArgument();
 
-		JobResponse applied = jobService.updateStatus(1L, new JobStatusRequest(ApplicationStatus.APPLIED, APPLIED));
-		assertThat(applied.appliedStatus()).isEqualTo(ApplicationStatus.APPLIED);
-		assertThat(applied.appliedDate()).isEqualTo(APPLIED);
-		assertThat(applied.deadline()).isEqualTo(DEADLINE);
+		JobResponse rejected = jobService.updateStatus(1L, new JobStatusRequest(ApplicationStatus.REJECTED, APPLIED, RESPONSE));
+		assertThat(rejected.appliedStatus()).isEqualTo(ApplicationStatus.REJECTED);
+		assertThat(rejected.appliedDate()).isEqualTo(APPLIED);
+		assertThat(rejected.firstResponseDate()).isEqualTo(RESPONSE);
+		assertThat(rejected.deadline()).isEqualTo(DEADLINE);
 
-		JobResponse undone = jobService.updateStatus(1L, new JobStatusRequest(ApplicationStatus.SAVED, null));
+		JobResponse undone = jobService.updateStatus(1L, new JobStatusRequest(ApplicationStatus.SAVED, null, null));
 		assertThat(undone.appliedStatus()).isEqualTo(ApplicationStatus.SAVED);
 		assertThat(undone.appliedDate()).isNull();
+		assertThat(undone.firstResponseDate()).isNull();
 	}
 
 	@Test
@@ -245,6 +304,12 @@ class JobServiceTests {
 		assertThatExceptionOfType(ResourceNotFoundException.class).isThrownBy(() -> jobService.delete(1L));
 	}
 
+	private void givenJobCanBeUpdated(Job job) {
+		given(jobRepository.findById(1L)).willReturn(Optional.of(job));
+		given(companyRepository.findById(2L)).willReturn(Optional.of(job.getCompany()));
+		givenSaveReturnsArgument();
+	}
+
 	private void givenSaveReturnsArgument() {
 		given(jobRepository.saveAndFlush(any(Job.class))).willAnswer((invocation) -> invocation.getArgument(0));
 	}
@@ -261,16 +326,21 @@ class JobServiceTests {
 		assertThat(response.source()).isEqualTo("LinkedIn");
 		assertThat(response.location()).isEqualTo("Seoul");
 		assertThat(response.workType()).isEqualTo(WorkType.HYBRID);
-		assertThat(response.salaryRange()).isEqualTo("50-60M");
+		assertThat(response.team()).isEqualTo("Payments");
+		assertThat(response.salaryCurrency()).isEqualTo(SalaryCurrency.EUR);
+		assertThat(response.salaryMin()).isEqualTo(50_000L);
+		assertThat(response.salaryMax()).isEqualTo(60_000L);
 	}
 
 	private static JobRequest fullRequest(Long companyId, ApplicationStatus status) {
-		return new JobRequest(companyId, "Backend Developer", "Full posting", "https://example.com/1", status, APPLIED,
-				DEADLINE, "Dear team", "v2", "LinkedIn", "Seoul", WorkType.HYBRID, "50-60M");
+		return new JobRequest(companyId, "Backend Developer", " Payments ", "Full posting", "https://example.com/1", status,
+				APPLIED, DEADLINE, "Dear team", "v2", "LinkedIn", "Seoul", WorkType.HYBRID, SalaryCurrency.EUR, 50_000L,
+				60_000L);
 	}
 
 	private static JobRequest requestWithoutAppliedDate(ApplicationStatus status) {
-		return new JobRequest(2L, "Developer", null, null, status, null, null, null, null, null, null, null, null);
+		return new JobRequest(2L, "Developer", null, null, null, status, null, null, null, null, null, null, null, null, null,
+				null);
 	}
 
 	private static Company company(Long id, String name) {

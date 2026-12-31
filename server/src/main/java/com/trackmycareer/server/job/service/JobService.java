@@ -1,9 +1,13 @@
 package com.trackmycareer.server.job.service;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import com.trackmycareer.server.common.PageResponse;
 import com.trackmycareer.server.common.ResourceNotFoundException;
@@ -32,6 +36,12 @@ import org.springframework.transaction.annotation.Transactional;
 public class JobService {
 
 	private static final int UPCOMING_DAYS = 7;
+
+	/**
+	 * What a company can answer to an application.
+	 */
+	private static final Set<ApplicationStatus> ANSWERS = EnumSet.of(ApplicationStatus.INTERVIEWING,
+			ApplicationStatus.OFFER, ApplicationStatus.REJECTED);
 
 	private final JobRepository jobRepository;
 
@@ -70,13 +80,13 @@ public class JobService {
 	}
 
 	/**
-	 * Finds saved jobs, except archived ones, whose deadline is from today through the next 7 days, nearest first.
+	 * Finds saved jobs, except archived ones, whose deadline is between now and the end of the seventh
+	 * day from today, nearest first.
 	 */
 	public List<JobSummaryResponse> findUpcomingDeadlines() {
-		LocalDate today = LocalDate.now();
-		return jobRepository
-				.findAllByAppliedStatusAndArchivedAtIsNullAndDeadlineBetweenOrderByDeadlineAscIdAsc(
-						ApplicationStatus.SAVED, today, today.plusDays(UPCOMING_DAYS))
+		// Whole minutes, like Job.isExpired, so that a listed job is never expired.
+		LocalDateTime now = LocalDateTime.now().truncatedTo(ChronoUnit.MINUTES);
+		return jobRepository.findUpcomingDeadlines(now, now.toLocalDate().plusDays(UPCOMING_DAYS + 1).atStartOfDay())
 				.stream().map(this::toSummary).toList();
 	}
 
@@ -98,6 +108,7 @@ public class JobService {
 		Job job = getJob(id);
 		job.setAppliedStatus(request.appliedStatus());
 		job.setAppliedDate(request.appliedDate());
+		job.setFirstResponseDate(request.firstResponseDate());
 		return toResponse(jobRepository.saveAndFlush(job));
 	}
 
@@ -125,9 +136,14 @@ public class JobService {
 	}
 
 	private JobResponse save(Job job, JobRequest request) {
+		job.setTeam(request.team());
 		job.setJobDescription(request.jobDescription());
 		job.setJobUrl(request.jobUrl());
 		ApplicationStatus status = (request.appliedStatus() != null) ? request.appliedStatus() : ApplicationStatus.SAVED;
+		if (job.getAppliedStatus() == ApplicationStatus.APPLIED && ANSWERS.contains(status)
+				&& job.getFirstResponseDate() == null) {
+			job.setFirstResponseDate(LocalDate.now());
+		}
 		boolean becomesApplied = status == ApplicationStatus.APPLIED && job.getAppliedStatus() != status;
 		job.setAppliedStatus(status);
 		// Without a date, the job would be missing from the total of applied jobs.
@@ -138,7 +154,7 @@ public class JobService {
 		job.setSource(request.source());
 		job.setLocation(request.location());
 		job.setWorkType(request.workType());
-		job.setSalaryRange(request.salaryRange());
+		job.setSalary(request.salaryCurrency(), request.salaryMin(), request.salaryMax());
 		// Flush so that the response has the new updatedAt.
 		return toResponse(jobRepository.saveAndFlush(job));
 	}
@@ -170,17 +186,18 @@ public class JobService {
 	private JobSummaryResponse toSummary(Job job) {
 		Company company = job.getCompany();
 		return new JobSummaryResponse(job.getId(), job.getJobTitle(), company.getId(), company.getCompanyName(),
-				job.getAppliedStatus(), job.getAppliedDate(), job.getDeadline(), job.isExpired(LocalDate.now()),
-				job.getLocation(), job.getWorkType(), job.getSource(), job.getSalaryRange(), job.getArchivedAt());
+				job.getAppliedStatus(), job.getAppliedDate(), job.getDeadline(), job.isExpired(LocalDateTime.now()),
+				job.getLocation(), job.getWorkType(), job.getSource(), job.getSalaryCurrency(),
+				job.getSalaryMin(), job.getSalaryMax(), job.getSalaryRange(), job.getArchivedAt());
 	}
 
 	private JobResponse toResponse(Job job) {
 		Company company = job.getCompany();
 		return new JobResponse(job.getId(),
 				new CompanyResponse(company.getId(), company.getCompanyName(), company.getIndustry(), company.getAbout()),
-				job.getJobTitle(), job.getJobDescription(), job.getJobUrl(), job.getAppliedStatus(), job.getAppliedDate(),
-				job.getDeadline(), job.getCoverLetter(), job.getResumeVersion(), job.getSource(), job.getLocation(),
-				job.getWorkType(), job.getSalaryRange(), job.isExpired(LocalDate.now()), job.getArchivedAt(),
+				job.getJobTitle(), job.getTeam(), job.getJobDescription(), job.getJobUrl(), job.getAppliedStatus(),
+				job.getAppliedDate(), job.getFirstResponseDate(), job.getDeadline(), job.getCoverLetter(), job.getResumeVersion(), job.getSource(), job.getLocation(),
+				job.getWorkType(), job.getSalaryCurrency(), job.getSalaryMin(), job.getSalaryMax(), job.getSalaryRange(), job.isExpired(LocalDateTime.now()), job.getArchivedAt(),
 				job.getCreatedAt(), job.getUpdatedAt());
 	}
 }

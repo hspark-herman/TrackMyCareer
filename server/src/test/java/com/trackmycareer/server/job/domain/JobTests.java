@@ -1,6 +1,6 @@
 package com.trackmycareer.server.job.domain;
 
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 import com.trackmycareer.server.company.domain.Company;
 import org.junit.jupiter.api.Test;
@@ -11,30 +11,31 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class JobTests {
 
-	private static final LocalDate TODAY = LocalDate.of(2026, 12, 30);
+	private static final LocalDateTime NOW = LocalDateTime.of(2026, 12, 30, 18, 0, 30);
 
 	private final Job job = new Job(new Company("Acme"), "Developer");
 
 	@Test
 	void savedJobIsExpiredOnlyAfterItsDeadline() {
-		job.setDeadline(TODAY.minusDays(1));
-		assertThat(job.isExpired(TODAY)).isTrue();
+		job.setDeadline(LocalDateTime.of(2026, 12, 30, 17, 59));
+		assertThat(job.isExpired(NOW)).isTrue();
 
-		job.setDeadline(TODAY);
-		assertThat(job.isExpired(TODAY)).isFalse();
+		// The minute of the deadline still counts, so 23:59 means until midnight.
+		job.setDeadline(LocalDateTime.of(2026, 12, 30, 18, 0));
+		assertThat(job.isExpired(NOW)).isFalse();
 	}
 
 	@Test
 	void jobWithoutDeadlineIsNotExpired() {
-		assertThat(job.isExpired(TODAY)).isFalse();
+		assertThat(job.isExpired(NOW)).isFalse();
 	}
 
 	@ParameterizedTest
 	@EnumSource(value = ApplicationStatus.class, names = "SAVED", mode = EnumSource.Mode.EXCLUDE)
 	void onlySavedJobsExpire(ApplicationStatus status) {
 		job.setAppliedStatus(status);
-		job.setDeadline(TODAY.minusDays(1));
+		job.setDeadline(NOW.minusDays(1));
 
-		assertThat(job.isExpired(TODAY)).isFalse();
+		assertThat(job.isExpired(NOW)).isFalse();
 	}
 }

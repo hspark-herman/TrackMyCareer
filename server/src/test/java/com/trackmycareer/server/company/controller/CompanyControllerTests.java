@@ -6,6 +6,7 @@ import com.trackmycareer.server.common.ConflictException;
 import com.trackmycareer.server.common.ResourceNotFoundException;
 import com.trackmycareer.server.company.dto.CompanyRequest;
 import com.trackmycareer.server.company.dto.CompanyResponse;
+import com.trackmycareer.server.company.dto.CompanySummaryResponse;
 import com.trackmycareer.server.company.service.CompanyService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -35,10 +36,10 @@ class CompanyControllerTests {
 
 	@Test
 	void listsCompanies() {
-		given(companyService.findAll()).willReturn(List.of(new CompanyResponse(1L, "Acme", null, "Tools")));
+		given(companyService.findAll()).willReturn(List.of(new CompanySummaryResponse(1L, "Acme", null, "Tools", 3)));
 
 		assertThat(mvc.get().uri("/api/companies")).hasStatusOk().bodyJson()
-				.isStrictlyEqualTo("[{\"id\":1,\"companyName\":\"Acme\",\"industry\":null,\"about\":\"Tools\"}]");
+				.isStrictlyEqualTo("[{\"id\":1,\"companyName\":\"Acme\",\"industry\":null,\"about\":\"Tools\",\"jobCount\":3}]");
 	}
 
 	@Test

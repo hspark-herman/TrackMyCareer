@@ -8,8 +8,8 @@ import jakarta.validation.constraints.Pattern;
 public record JobSearchRequest(
 		String search,
 		ApplicationStatus status,
-		@Pattern(regexp = "createdAt,desc|deadline,asc|deadline,desc|archivedAt,desc",
-				message = "정렬은 createdAt,desc / deadline,asc / deadline,desc / archivedAt,desc 중 하나여야 합니다.")
+		@Pattern(regexp = "createdAt,desc|deadline,asc|deadline,desc|archivedAt,asc|archivedAt,desc",
+				message = "정렬은 createdAt,desc / deadline,asc / deadline,desc / archivedAt,asc / archivedAt,desc 중 하나여야 합니다.")
 		String sort,
 		@Min(value = 0, message = "페이지 번호는 0 이상이어야 합니다.")
 		@Max(value = 1_000_000, message = "페이지 번호가 너무 큽니다.")
