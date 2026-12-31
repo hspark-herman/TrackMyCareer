@@ -26,6 +26,8 @@ describe('changing settings', () => {
       resumeVersion: 'backend_v3',
       salaryCurrency: 'USD',
       interviewMinutes: 45,
+      reminders: { before24h: false, before1h: false, before10m: true },
+      remindDeadline: false,
     }
     await openSettings()
 
@@ -35,6 +37,9 @@ describe('changing settings', () => {
     expect(field('이력서 버전')).toHaveValue('backend_v3')
     expect(field('연봉 통화')).toHaveTextContent('달러 ($)')
     expect(field('면접 소요 시간')).toHaveTextContent('45분')
+    expect(screen.getByRole('checkbox', { name: '24시간 전' })).not.toBeChecked()
+    expect(screen.getByRole('checkbox', { name: '10분 전' })).toBeChecked()
+    expect(screen.getByRole('switch', { name: '공고 마감 알림' })).not.toBeChecked()
     expect(screen.getByRole('status')).toHaveTextContent('바꾸면 바로 저장됩니다')
   })
 
@@ -50,6 +55,17 @@ describe('changing settings', () => {
     )
     expect(saved()).toHaveLength(3)
     expect(screen.getByRole('status')).toHaveTextContent('저장했습니다 · 방금 전')
+  })
+
+  it('saves the reminders', async () => {
+    const user = await openSettings()
+
+    await user.click(screen.getByRole('checkbox', { name: '24시간 전' }))
+    await user.click(screen.getByRole('checkbox', { name: '10분 전' }))
+    await user.click(screen.getByRole('switch', { name: '공고 마감 알림' }))
+
+    await waitFor(() => expect(db.settings.remindDeadline).toBe(false))
+    expect(db.settings.reminders).toEqual({ before24h: false, before1h: true, before10m: true })
   })
 
   it('saves the resume version when typing stops, or when the field is left', async () => {

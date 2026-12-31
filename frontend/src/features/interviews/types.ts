@@ -17,6 +17,15 @@ export interface Interviewer {
   role: string | null
 }
 
+/** How long before an interview the browser reminds of it. */
+export interface Reminders {
+  before24h: boolean
+  before1h: boolean
+  before10m: boolean
+}
+
+export const NO_REMINDERS: Reminders = { before24h: false, before1h: false, before10m: false }
+
 export interface Interview {
   id: number
   jobId: number
@@ -43,6 +52,7 @@ export interface Interview {
   result: InterviewResult | null
   resultDate: string | null
   interviewers: Interviewer[]
+  reminders: Reminders
 }
 
 /** The body for creating or updating an interview. The server turns `enteredAt` into local time. */

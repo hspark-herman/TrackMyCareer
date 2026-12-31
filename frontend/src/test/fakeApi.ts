@@ -2,7 +2,7 @@ import { http, HttpResponse } from 'msw'
 import { setupServer } from 'msw/node'
 
 import type { Company, CompanySummary } from '@/features/companies/types'
-import type { Interview, InterviewRequest } from '@/features/interviews/types'
+import { NO_REMINDERS, type Interview, type InterviewRequest } from '@/features/interviews/types'
 import { APPLICATION_STATUSES, type Job, type JobRequest, type JobSummary } from '@/features/jobs/types'
 import type { Note } from '@/features/notes/types'
 import { parseDate } from '@/lib/date'
@@ -116,6 +116,7 @@ export function addInterview(job: Job, interviewAt: string, values: Partial<Stor
     result: null,
     resultDate: null,
     interviewers: [],
+    reminders: NO_REMINDERS,
     ...values,
   }
   db.interviews.push(interview)
@@ -303,11 +304,12 @@ export const server = setupServer(
       rejected: count('REJECTED'),
       deadlinesComingSoon: upcoming.length,
       upcomingDeadlines: upcoming.map(toSummary),
-      upcomingInterviews: db.interviews.flatMap(({ id, jobId, interviewAt, title }) => {
+      upcomingInterviews: db.interviews.flatMap(({ id, jobId, interviewAt, title, reminders }) => {
         const job = active.find((other) => other.id === jobId)
         if (!job || new Date(interviewAt) < new Date()) return []
         const { jobTitle, company, jobDescription } = job
-        return { id, interviewAt, title, jobId, jobTitle, companyName: company.companyName, jobDescriptionStart: jobDescription }
+        const { companyName } = company
+        return { id, interviewAt, title, jobId, jobTitle, companyName, jobDescriptionStart: jobDescription, reminders }
       }).sort((a, b) => a.interviewAt.localeCompare(b.interviewAt)),
     })
   }),

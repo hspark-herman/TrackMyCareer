@@ -7,6 +7,7 @@ import java.util.List;
 import com.trackmycareer.server.interview.domain.InterviewFormat;
 import com.trackmycareer.server.interview.domain.InterviewResult;
 import com.trackmycareer.server.interview.domain.InterviewType;
+import com.trackmycareer.server.interview.domain.Reminders;
 
 /**
  * @param team the area of work, which is empty for many jobs
@@ -34,5 +35,6 @@ public record InterviewResponse(
 		String review,
 		InterviewResult result,
 		LocalDate resultDate,
-		List<InterviewerDto> interviewers) {
+		List<InterviewerDto> interviewers,
+		Reminders reminders) {
 }

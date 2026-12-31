@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet } from 'react-router'
 
 import { Icon, PLUS_ICON } from '@/components/Icon'
 import { Button } from '@/components/ui/button'
+import { ReminderWatch } from '@/features/reminders/ReminderWatch'
 import { cn } from '@/lib/utils'
 
 import { rememberAppOpened } from './appOpened'
@@ -75,6 +76,7 @@ export function AppLayout() {
       </header>
       <main className="mx-auto w-full max-w-[1328px] min-w-0 flex-1 px-6 pt-6 pb-10">
         <SettingsProvider>
+          <ReminderWatch />
           <Outlet />
         </SettingsProvider>
       </main>

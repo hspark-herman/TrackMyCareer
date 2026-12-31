@@ -10,6 +10,7 @@ import java.util.List;
 import com.trackmycareer.server.job.domain.Job;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
+import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -95,6 +96,9 @@ public class Interview {
 
 	@Setter(AccessLevel.NONE)
 	private LocalDate resultDate;
+
+	@Embedded
+	private Reminders reminders = Reminders.NONE;
 
 	@OneToMany(mappedBy = "interview", cascade = CascadeType.ALL, orphanRemoval = true)
 	@OrderBy("id")

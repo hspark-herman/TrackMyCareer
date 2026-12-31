@@ -1,7 +1,15 @@
 import { formatTime } from '@/lib/date'
 
 import { LOCAL_ZONE } from './timeZones'
-import type { Interview, InterviewFormat, InterviewRequest, InterviewResult, InterviewType } from './types'
+import {
+  NO_REMINDERS,
+  type Interview,
+  type InterviewFormat,
+  type InterviewRequest,
+  type InterviewResult,
+  type InterviewType,
+  type Reminders,
+} from './types'
 
 /** What the form's controls hold. An empty string means the field is not filled in. */
 export interface InterviewFormValues {
@@ -20,6 +28,7 @@ export interface InterviewFormValues {
   /** The role is empty when it is not known. */
   interviewers: { name: string; role: string }[]
   prepNote: string
+  reminders: Reminders
   /** Empty while waiting for the result. */
   result: InterviewResult | ''
   resultDate: string
@@ -40,6 +49,7 @@ export const EMPTY_INTERVIEW: InterviewFormValues = {
   place: '',
   interviewers: [],
   prepNote: '',
+  reminders: NO_REMINDERS,
   result: '',
   resultDate: '',
   review: '',
@@ -60,6 +70,7 @@ export function toFormValues(interview: Interview): InterviewFormValues {
     place: interview.place ?? '',
     interviewers: interview.interviewers.map(({ name, role }) => ({ name, role: role ?? '' })),
     prepNote: interview.prepNote ?? '',
+    reminders: interview.reminders,
     result: interview.result ?? '',
     resultDate: interview.resultDate ?? '',
     review: interview.review ?? '',
@@ -87,6 +98,7 @@ export function toInterviewRequest(values: InterviewFormValues): InterviewReques
     place: values.place.trim() || null,
     interviewers: values.interviewers.map(({ name, role }) => ({ name, role: role || null })),
     prepNote: values.prepNote.trim() || null,
+    reminders: values.reminders,
     result: values.result || null,
     resultDate: (values.result && values.resultDate) || null,
     review: values.review.trim() || null,

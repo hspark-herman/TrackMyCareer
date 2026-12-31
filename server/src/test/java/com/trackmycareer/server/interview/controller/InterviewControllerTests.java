@@ -7,6 +7,7 @@ import java.util.List;
 import com.trackmycareer.server.common.ResourceNotFoundException;
 import com.trackmycareer.server.interview.domain.InterviewFormat;
 import com.trackmycareer.server.interview.domain.InterviewType;
+import com.trackmycareer.server.interview.domain.Reminders;
 import com.trackmycareer.server.interview.dto.InterviewOverlapRequest;
 import com.trackmycareer.server.interview.dto.InterviewOverlapsResponse;
 import com.trackmycareer.server.interview.dto.InterviewRequest;
@@ -37,24 +38,26 @@ class InterviewControllerTests {
 
 	private static final InterviewRequest REQUEST = new InterviewRequest(1L, InterviewType.ON_SITE_FINAL, "최종 면접", 4, 4,
 			TIME, ZoneId.of("Asia/Singapore"), 60, InterviewFormat.ON_SITE, "서울 성수", null,
-			List.of(new InterviewerDto("김서연", null)), null, null, null, null);
+			List.of(new InterviewerDto("김서연", null)), null, null, null, null, new Reminders(true, true, false));
 
 	private static final InterviewResponse RESPONSE = new InterviewResponse(5L, 1L, "백엔드 개발자",
 			"도담페이", "결제·정산", TIME.plusHours(1), TIME,
 			"Asia/Singapore", 60, "최종 면접", InterviewType.ON_SITE_FINAL, 4, 4, InterviewFormat.ON_SITE, "서울 성수", null, null,
-			null, null, List.of(new InterviewerDto("김서연", null)));
+			null, null, List.of(new InterviewerDto("김서연", null)), new Reminders(true, true, false));
 
 	private static final String JSON = """
 			{"id":5,"jobId":1,"jobTitle":"백엔드 개발자","companyName":"도담페이","team":"결제·정산",
 			"interviewAt":"2027-01-10T15:00:00","enteredAt":"2027-01-10T14:00:00",
 			"timeZone":"Asia/Singapore","durationMinutes":60,"title":"최종 면접","type":"ON_SITE_FINAL","stage":4,
 			"stageTotal":4,"format":"ON_SITE","place":"서울 성수","prepNote":null,"review":null,"result":null,
-			"resultDate":null,"interviewers":[{"name":"김서연","role":null}]}""";
+			"resultDate":null,"interviewers":[{"name":"김서연","role":null}],
+			"reminders":{"before24h":true,"before1h":true,"before10m":false}}""";
 
 	private static final String BODY = """
 			{"jobId":1,"type":"ON_SITE_FINAL","title":" 최종 면접 ","stage":4,"stageTotal":4,"enteredAt":"2027-01-10T14:00",
 			"timeZone":"Asia/Singapore","durationMinutes":60,"format":"ON_SITE","place":" 서울 성수 ","prepNote":" ",
-			"interviewers":[{"name":" 김서연 ","role":" "}]}""";
+			"interviewers":[{"name":" 김서연 ","role":" "}],
+			"reminders":{"before24h":true,"before1h":true,"before10m":false}}""";
 
 	@Autowired
 	private MockMvcTester mvc;

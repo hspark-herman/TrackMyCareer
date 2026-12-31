@@ -2,6 +2,8 @@ package com.trackmycareer.server.interview.dto;
 
 import java.time.LocalDateTime;
 
+import com.trackmycareer.server.interview.domain.Reminders;
+
 /**
  * An interview that has not started yet, with the job it belongs to.
  *
@@ -14,5 +16,6 @@ public record UpcomingInterviewResponse(
 		Long jobId,
 		String jobTitle,
 		String companyName,
-		String jobDescriptionStart) {
+		String jobDescriptionStart,
+		Reminders reminders) {
 }

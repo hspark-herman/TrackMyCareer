@@ -253,6 +253,27 @@ class BackupRestoreTests {
 		assertThat(startPages()).containsExactly("JOBS");
 	}
 
+	/** Reminders came with V8. Interviews that were planned without them must not start to remind. */
+	@Test
+	void turnsRemindersOffInABackupThatIsOlderThanThem() {
+		BackupFile current = change((tables) -> {
+			tables.get("interviews").forEach(BackupRestoreTests::removeReminders);
+			tables.get("settings").forEach(BackupRestoreTests::removeReminders);
+		});
+
+		restoreService.restore(new BackupFile(current.format(), current.formatVersion(), "7", current.createdAt(),
+				current.tables()));
+
+		assertThat(jdbc.sql("SELECT count(*) FROM interviews WHERE remind_24h OR remind_1h OR remind_10m")
+				.query(Long.class).single()).isZero();
+		assertThat(jdbc.sql("SELECT remind_24h AND remind_1h AND NOT remind_10m AND remind_deadline FROM settings")
+				.query(Boolean.class).single()).isTrue();
+	}
+
+	private static void removeReminders(Map<String, Object> row) {
+		row.keySet().removeIf((column) -> column.startsWith("remind_"));
+	}
+
 	private List<String> startPages() {
 		return jdbc.sql("SELECT start_page FROM settings").query(String.class).list();
 	}

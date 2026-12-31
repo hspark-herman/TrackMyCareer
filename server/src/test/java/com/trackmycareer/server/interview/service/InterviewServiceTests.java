@@ -14,6 +14,7 @@ import com.trackmycareer.server.interview.domain.InterviewFormat;
 import com.trackmycareer.server.interview.domain.InterviewResult;
 import com.trackmycareer.server.interview.domain.InterviewType;
 import com.trackmycareer.server.interview.domain.Interviewer;
+import com.trackmycareer.server.interview.domain.Reminders;
 import com.trackmycareer.server.interview.dto.InterviewOverlapRequest;
 import com.trackmycareer.server.interview.dto.InterviewOverlapsResponse;
 import com.trackmycareer.server.interview.dto.InterviewRequest;
@@ -49,6 +50,8 @@ class InterviewServiceTests {
 	private static final LocalDateTime PAST = LocalDateTime.of(2020, 1, 10, 14, 0);
 
 	private static final LocalDateTime FUTURE = LocalDateTime.of(2999, 1, 10, 14, 0);
+
+	private static final Reminders REMINDERS = new Reminders(true, false, true);
 
 	@Mock
 	private InterviewRepository interviewRepository;
@@ -96,11 +99,12 @@ class InterviewServiceTests {
 
 		InterviewResponse response = interviewService.create(new InterviewRequest(1L, InterviewType.TECHNICAL,
 				" 기술 면접 2차 ", 2, 4, FUTURE, SEOUL, 90, InterviewFormat.VIDEO, " https://meet.example.com ", " 준비 ",
-				List.of(new InterviewerDto(" 김서연 ", "개발 리드"), new InterviewerDto("장하늘", " ")), null, null, null, null), null);
+				List.of(new InterviewerDto(" 김서연 ", "개발 리드"), new InterviewerDto("장하늘", " ")), null, null, null, null,
+				REMINDERS), null);
 
 		assertThat(response).isEqualTo(new InterviewResponse(null, 1L, "Developer", "Acme", null, FUTURE, FUTURE, "Asia/Seoul", 90, "기술 면접 2차",
 				InterviewType.TECHNICAL, 2, 4, InterviewFormat.VIDEO, "https://meet.example.com", "준비", null, null, null,
-				List.of(new InterviewerDto("김서연", "개발 리드"), new InterviewerDto("장하늘", null))));
+				List.of(new InterviewerDto("김서연", "개발 리드"), new InterviewerDto("장하늘", null)), REMINDERS));
 		assertThat(job.getAppliedStatus()).isEqualTo(ApplicationStatus.APPLIED);
 	}
 
@@ -134,6 +138,7 @@ class InterviewServiceTests {
 		Interview interview = interview(5L, "전화 면접", FUTURE);
 		interview.setInterviewers(List.of(new Interviewer("김서연", null)));
 		interview.setPlace("서울");
+		interview.setReminders(REMINDERS);
 		given(interviewRepository.findById(5L)).willReturn(Optional.of(interview));
 		given(jobRepository.findById(2L)).willReturn(Optional.of(job(2L, ApplicationStatus.APPLIED)));
 		savesInterviews();
@@ -142,7 +147,7 @@ class InterviewServiceTests {
 
 		assertThat(response).isEqualTo(new InterviewResponse(5L, 2L, "Developer", "Acme", null, FUTURE.plusDays(1), FUTURE.plusDays(1), "Asia/Seoul",
 				60, "면접", InterviewType.TECHNICAL, null, null, InterviewFormat.PHONE, null, null, null, null, null,
-				List.of()));
+				List.of(), Reminders.NONE));
 	}
 
 	@Test
@@ -252,16 +257,18 @@ class InterviewServiceTests {
 
 	@Test
 	void findUpcomingPutsTheStartOfTheDescriptionOnOneLine() {
+		Interview withReminders = interview(6L, "면접", FUTURE);
+		withReminders.setReminders(REMINDERS);
 		Interview withDescription = interview(5L, "전화 면접", FUTURE);
 		withDescription.getJob().setJobDescription("\n Tasks\n- " + "a".repeat(300));
 		given(interviewRepository.findAllByInterviewAtGreaterThanEqualAndJobArchivedAtIsNullOrderByInterviewAtAscIdAsc(
-				any(LocalDateTime.class))).willReturn(List.of(withDescription, interview(6L, "면접", FUTURE)));
+				any(LocalDateTime.class))).willReturn(List.of(withDescription, withReminders));
 
 		List<UpcomingInterviewResponse> upcoming = interviewService.findUpcoming();
 
 		assertThat(upcoming.get(0).jobDescriptionStart()).startsWith("Tasks - aaa").hasSize(200);
 		assertThat(upcoming.get(1))
-				.isEqualTo(new UpcomingInterviewResponse(6L, FUTURE, "면접", 1L, "Developer", "Acme", null));
+				.isEqualTo(new UpcomingInterviewResponse(6L, FUTURE, "면접", 1L, "Developer", "Acme", null, REMINDERS));
 	}
 
 	private void savesInterviews() {
@@ -271,13 +278,13 @@ class InterviewServiceTests {
 
 	private static InterviewRequest request(Long jobId, LocalDateTime enteredAt, ZoneId zone) {
 		return new InterviewRequest(jobId, InterviewType.TECHNICAL, "면접", null, null, enteredAt, zone, 60,
-				InterviewFormat.PHONE, " ", " ", null, null, null, " ", null);
+				InterviewFormat.PHONE, " ", " ", null, null, null, " ", null, null);
 	}
 
 	private static InterviewRequest withResult(LocalDateTime time, InterviewResult result, LocalDate date,
 			Boolean rejectJob) {
 		return new InterviewRequest(1L, InterviewType.TECHNICAL, "면접", null, null, time, SEOUL, 60,
-				InterviewFormat.PHONE, null, null, List.of(), result, date, "후기", rejectJob);
+				InterviewFormat.PHONE, null, null, List.of(), result, date, "후기", rejectJob, null);
 	}
 
 	private static Job job(Long id, ApplicationStatus status) {

@@ -9,6 +9,7 @@ import com.trackmycareer.server.company.domain.Company;
 import com.trackmycareer.server.interview.domain.Interview;
 import com.trackmycareer.server.interview.domain.InterviewFormat;
 import com.trackmycareer.server.interview.domain.InterviewType;
+import com.trackmycareer.server.interview.domain.Reminders;
 import com.trackmycareer.server.interview.dto.InterviewOverlapRequest;
 import com.trackmycareer.server.interview.dto.InterviewOverlapsResponse;
 import com.trackmycareer.server.interview.dto.InterviewRequest;
@@ -50,6 +51,14 @@ class InterviewQueryTests {
 	void addJob() {
 		company = entityManager.persist(new Company("InterviewQueryTests"));
 		job = entityManager.persist(new Job(company, "Developer"));
+	}
+
+	@Test
+	void keepsTheReminders() {
+		Long id = interviewService.create(request(), null).id();
+		entityManager.clear();
+
+		assertThat(interviewService.findById(id).reminders()).isEqualTo(new Reminders(true, false, true));
 	}
 
 	@Test
@@ -123,6 +132,7 @@ class InterviewQueryTests {
 
 	private InterviewRequest request(InterviewerDto... interviewers) {
 		return new InterviewRequest(job.getId(), InterviewType.TECHNICAL, "면접", null, null, TIME, SEOUL, 60,
-				InterviewFormat.VIDEO, null, null, List.of(interviewers), null, null, null, null);
+				InterviewFormat.VIDEO, null, null, List.of(interviewers), null, null, null, null,
+				new Reminders(true, false, true));
 	}
 }

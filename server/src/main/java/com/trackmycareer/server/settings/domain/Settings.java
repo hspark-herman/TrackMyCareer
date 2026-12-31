@@ -2,8 +2,10 @@ package com.trackmycareer.server.settings.domain;
 
 import java.time.ZoneId;
 
+import com.trackmycareer.server.interview.domain.Reminders;
 import com.trackmycareer.server.job.domain.SalaryCurrency;
 import jakarta.persistence.Column;
+import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -44,6 +46,14 @@ public class Settings {
 	/** How long a new interview takes. */
 	@Column(nullable = false)
 	private int interviewMinutes = 60;
+
+	/** What a new interview starts with. */
+	@Embedded
+	private Reminders reminders = new Reminders(true, true, false);
+
+	/** Whether the browser reminds of a saved job one day before its deadline. */
+	@Column(nullable = false)
+	private boolean remindDeadline = true;
 
 	public Long getId() {
 		return id;
@@ -95,5 +105,21 @@ public class Settings {
 
 	public void setInterviewMinutes(int interviewMinutes) {
 		this.interviewMinutes = interviewMinutes;
+	}
+
+	public Reminders getReminders() {
+		return reminders;
+	}
+
+	public void setReminders(Reminders reminders) {
+		this.reminders = reminders;
+	}
+
+	public boolean isRemindDeadline() {
+		return remindDeadline;
+	}
+
+	public void setRemindDeadline(boolean remindDeadline) {
+		this.remindDeadline = remindDeadline;
 	}
 }

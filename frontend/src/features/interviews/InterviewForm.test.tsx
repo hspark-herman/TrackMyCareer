@@ -38,6 +38,8 @@ describe('adding an interview', () => {
     await selectOption(user, screen.getByRole('combobox', { name: '김서연 역할' }), '개발 리드')
     await user.type(field(/^준비 메모/), '복습할 것')
     expect(screen.getByText('5자')).toBeInTheDocument()
+    // The first two come from the settings.
+    await user.click(within(screen.getByRole('group', { name: '미리 알림' })).getByLabelText('1시간 전'))
     await user.click(save())
 
     await screen.findByText('1월 8일 (금) 16:30')
@@ -62,6 +64,7 @@ describe('adding an interview', () => {
         { name: 'Gil Dong Hong', role: null },
       ],
       rejectJob: false,
+      reminders: { before24h: true, before1h: false, before10m: false },
     })
   })
 
@@ -237,6 +240,7 @@ describe('editing an interview', () => {
     const user = renderApp(`/interviews/${interview.id}/edit`)
 
     const results = within(await screen.findByRole('group', { name: '면접 결과' }))
+    expect(screen.queryByRole('group', { name: '미리 알림' })).not.toBeInTheDocument()
     expect(results.getByRole('button', { name: '대기' })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByText(/^아직 결과를 받지 못한 면접입니다/)).toBeInTheDocument()
     expect(screen.queryByLabelText(/^결과 받은 날/)).not.toBeInTheDocument()
