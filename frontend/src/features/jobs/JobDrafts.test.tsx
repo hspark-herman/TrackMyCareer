@@ -356,6 +356,6 @@ describe('the list of job drafts', () => {
     addDraft('JOB', { jobTitle: '서버' })
     renderApp('/jobs')
     expect(await screen.findByRole('heading', { name: '아직 등록한 공고가 없습니다' })).toBeInTheDocument()
-    expect(tab()).toHaveTextContent('임시 저장 1')
+    expect(await screen.findByRole('button', { name: '임시 저장 1' })).toBeInTheDocument()
   })
 })

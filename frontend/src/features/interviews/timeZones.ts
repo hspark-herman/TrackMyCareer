@@ -11,12 +11,15 @@ const CITIES: Record<string, string> = {
   'America/Los_Angeles': '샌프란시스코',
 }
 
+/** 런던 */
+export const cityOf = (zone: string) => CITIES[zone] ?? zone
+
 /** The zones to choose from. Their offsets are those of the given day, because summer time changes them. */
 export function timeZoneOptions(day: string, selected: string) {
   const date = day ? parseDate(day) : new Date()
   return [...new Set([...Object.keys(CITIES), selected])].map((zone) => ({
     value: zone,
-    label: `${CITIES[zone] ?? zone} (${offsetOf(zone, date)})`,
+    label: `${cityOf(zone)} (${offsetOf(zone, date)})`,
   }))
 }
 

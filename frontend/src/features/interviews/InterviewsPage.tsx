@@ -1,24 +1,29 @@
 import { useCallback, useRef, type RefObject } from 'react'
 import { Link } from 'react-router'
 
+import { FailureToast } from '@/components/FailureToast'
 import { CALENDAR_ICON, Icon, PLUS_ICON, SEARCH_ICON } from '@/components/Icon'
 import { LoadError } from '@/components/LoadError'
 import { Loading } from '@/components/Loading'
 import { SearchBox } from '@/components/SearchBox'
 import { StatePanel } from '@/components/StatePanel'
+import { UndoToast } from '@/components/UndoToast'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Toggle } from '@/components/ui/toggle'
 import { parseDateTime } from '@/lib/date'
 import { withAnd } from '@/lib/korean'
 import { useApiGet } from '@/lib/useApiGet'
+import { useDraftDeletion } from '@/lib/useDraftDeletion'
 import { useNow } from '@/lib/useNow'
 
 import { InterviewCalendar } from './InterviewCalendar'
+import { InterviewDrafts } from './InterviewDrafts'
 import { InterviewList } from './InterviewList'
 import { TYPE_LABELS } from './labels'
 import { NextInterview } from './NextInterview'
 import type { Interview, ListedInterview } from './types'
+import { draftTitle, matchesDraft, useInterviewDrafts, type InterviewDraft } from './useInterviewDrafts'
 import {
   INTERVIEW_FILTERS,
   useInterviewListParams,
@@ -33,14 +38,43 @@ const SEGMENTS = 'flex max-w-full gap-0.5 overflow-x-auto rounded-[9px] bg-muted
 /** Every interview is loaded at once, so filters, search, and the calendar need no request. */
 export function InterviewsPage() {
   const { params, update } = useInterviewListParams()
-  const { data, error, retry } = useApiGet<Interview[]>('/api/interviews')
+  const { data, error: interviewsError, retry } = useApiGet<Interview[]>('/api/interviews')
+  const drafts = useInterviewDrafts()
   const now = useNow()
   const heading = useRef<HTMLHeadingElement>(null)
   const search = useCallback((text: string) => update({ search: text }, { replace: true }), [update])
 
-  if (error) return <LoadError error={error} onRetry={retry} />
+  // The button that was pressed disappears.
+  const focusHeading = () => heading.current?.focus({ preventScroll: true })
+  const deletion = useDraftDeletion<InterviewDraft>({
+    failures: {
+      remove: (item) => ({
+        title: '작성 중인 면접을 삭제하지 못했습니다',
+        description: `${draftTitle(item)}: 아직 목록에 있습니다.`,
+      }),
+      undo: (item) => ({ title: '되돌리지 못했습니다', description: `${draftTitle(item)}: 삭제되어 있습니다.` }),
+    },
+    onReload: drafts.reload,
+    onButtonGone: focusHeading,
+  })
 
-  const interviews = data?.map((interview) => ({ ...interview, isUpcoming: parseDateTime(interview.interviewAt) >= now }))
+  const error = interviewsError ?? drafts.error
+  if (error) {
+    return (
+      <LoadError
+        error={error}
+        onRetry={() => {
+          retry()
+          drafts.reload()
+        }}
+      />
+    )
+  }
+
+  // Both at once, so that the drafts do not push the list down after it was shown.
+  const loaded = drafts.data && data
+  const hasEntries = loaded !== undefined && (loaded.length > 0 || drafts.data!.length > 0)
+  const interviews = loaded?.map((interview) => ({ ...interview, isUpcoming: parseDateTime(interview.interviewAt) >= now }))
   const next = interviews?.find(({ isUpcoming }) => isUpcoming)
 
   return (
@@ -66,7 +100,7 @@ export function InterviewsPage() {
       </header>
 
       {!interviews && <InterviewsLoading />}
-      {interviews?.length === 0 && (
+      {interviews && !hasEntries && (
         <StatePanel
           level={2}
           icon={CALENDAR_ICON}
@@ -75,8 +109,10 @@ export function InterviewsPage() {
         />
       )}
       {next && <NextInterview interview={next} now={now} />}
-      {interviews && interviews.length > 0 && (
+      {interviews && hasEntries && (
         <Interviews
+          drafts={drafts.data!}
+          onDeleteDraft={deletion.remove}
           interviews={interviews}
           now={now}
           params={params}
@@ -84,19 +120,23 @@ export function InterviewsPage() {
           onChange={update}
           onReset={(changes) => {
             update(changes)
-            // The button that was pressed disappears.
-            heading.current?.focus({ preventScroll: true })
+            focusHeading()
           }}
           onDeleted={retry}
           fallbackFocus={heading}
         />
       )}
+
+      <UndoToast message={deletion.lastDeleted && '작성 중인 면접을 삭제했습니다.'} onUndo={deletion.undo} />
+      <FailureToast failure={deletion.failure} onClose={deletion.dismissFailure} />
     </div>
   )
 }
 
 interface InterviewsProps {
   interviews: ListedInterview[]
+  drafts: InterviewDraft[]
+  onDeleteDraft: (item: InterviewDraft) => void
   now: Date
   params: InterviewListParams
   onSearch: (search: string) => void
@@ -107,9 +147,22 @@ interface InterviewsProps {
   fallbackFocus: RefObject<HTMLElement | null>
 }
 
-function Interviews({ interviews, now, params, onSearch, onChange, onReset, onDeleted, fallbackFocus }: InterviewsProps) {
+function Interviews({
+  interviews,
+  drafts,
+  onDeleteDraft,
+  now,
+  params,
+  onSearch,
+  onChange,
+  onReset,
+  onDeleted,
+  fallbackFocus,
+}: InterviewsProps) {
   const matching = interviews.filter((interview) => matches(interview, params.search))
   const shown = filterInterviews(matching, params.filter)
+  const shownDrafts =
+    params.view === 'list' && params.filter !== 'past' ? drafts.filter((item) => matchesDraft(item, params.search)) : []
 
   return (
     <>
@@ -161,6 +214,8 @@ function Interviews({ interviews, now, params, onSearch, onChange, onReset, onDe
         </div>
       </div>
 
+      {shownDrafts.length > 0 && <InterviewDrafts drafts={shownDrafts} now={now} onDelete={onDeleteDraft} />}
+
       {params.view === 'calendar' ? (
         <InterviewCalendar
           interviews={shown}
@@ -170,7 +225,7 @@ function Interviews({ interviews, now, params, onSearch, onChange, onReset, onDe
         />
       ) : shown.length > 0 ? (
         <InterviewList interviews={shown} now={now} onDeleted={onDeleted} fallbackFocus={fallbackFocus} />
-      ) : (
+      ) : shownDrafts.length > 0 ? null : (
         <NothingShown params={params} hasOthers={matching.length > 0} onReset={onReset} />
       )}
     </>

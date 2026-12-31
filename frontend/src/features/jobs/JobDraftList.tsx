@@ -1,8 +1,8 @@
-import { useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 
 import { FailureToast } from '@/components/FailureToast'
-import { Icon, PEN_ICON, SEARCH_ICON } from '@/components/Icon'
+import { SEARCH_ICON } from '@/components/Icon'
 import { JobAvatar } from '@/components/JobAvatar'
 import { Loading } from '@/components/Loading'
 import { Pagination } from '@/components/Pagination'
@@ -11,10 +11,9 @@ import { UndoToast } from '@/components/UndoToast'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHeader, TableRow, TableRowHead } from '@/components/ui/table'
-import { apiDelete, apiPost } from '@/lib/api'
 import { formatPastTime } from '@/lib/date'
 import { withAnd } from '@/lib/korean'
-import { useAction } from '@/lib/useAction'
+import { useDraftDeletion } from '@/lib/useDraftDeletion'
 import { useNow } from '@/lib/useNow'
 import { cn } from '@/lib/utils'
 
@@ -37,33 +36,20 @@ interface JobDraftListProps {
 
 /** The drafts of jobs, with buttons to go on with one and to delete it. */
 export function JobDraftList({ drafts, params, onChange, onReload, onButtonGone }: JobDraftListProps) {
-  const { failure, dismissFailure, run } = useAction()
-  /** The drafts deleted on this page, for undoing them one by one. */
-  const [deleted, setDeleted] = useState<JobDraft[]>([])
-  const lastDeleted = deleted[deleted.length - 1]
-
-  const remove = (item: JobDraft) =>
-    run(
-      async () => {
-        await apiDelete(`/api/drafts/${item.draft.id}`)
-        setDeleted((current) => [...current, item])
-        onReload()
-        onButtonGone()
-      },
-      { title: '임시 저장을 삭제하지 못했습니다', description: `${titleOf(item)} 공고는 아직 임시 저장되어 있습니다.` },
-    )
-
-  const undo = () =>
-    run(
-      async () => {
-        const { kind, content, savedAt } = lastDeleted.draft
-        // With its earlier time, the draft goes back to the same place in the list.
-        await apiPost('/api/drafts', { kind, content, savedAt })
-        setDeleted((current) => current.slice(0, -1))
-        onReload()
-      },
-      { title: '되돌리지 못했습니다', description: `${titleOf(lastDeleted)} 공고의 임시 저장은 삭제되어 있습니다.` },
-    )
+  const { remove, undo, lastDeleted, failure, dismissFailure } = useDraftDeletion<JobDraft>({
+    failures: {
+      remove: (item) => ({
+        title: '임시 저장을 삭제하지 못했습니다',
+        description: `${titleOf(item)} 공고는 아직 임시 저장되어 있습니다.`,
+      }),
+      undo: (item) => ({
+        title: '되돌리지 못했습니다',
+        description: `${titleOf(item)} 공고의 임시 저장은 삭제되어 있습니다.`,
+      }),
+    },
+    onReload,
+    onButtonGone,
+  })
 
   const sorted = params.sort === 'savedAt,asc' ? drafts && [...drafts].reverse() : drafts
   const totalPages = Math.ceil((drafts?.length ?? 0) / PAGE_SIZE)
@@ -112,7 +98,7 @@ export function JobDraftList({ drafts, params, onChange, onReload, onButtonGone 
       )}
 
       <UndoToast
-        message={lastDeleted && !failure ? `임시 저장한 공고를 삭제했습니다: ${titleOf(lastDeleted)}` : undefined}
+        message={lastDeleted ? `임시 저장한 공고를 삭제했습니다: ${titleOf(lastDeleted)}` : undefined}
         onUndo={undo}
       />
       <FailureToast failure={failure} onClose={dismissFailure} />
@@ -130,13 +116,7 @@ function DraftRow({ item, onDelete }: { item: JobDraft; onDelete: () => void }) 
     <TableRow className="hover:bg-[#fafafa]">
       <TableRowHead className={cn(CELL, 'pl-6')}>
         <div className="flex items-center gap-3">
-          {title ? (
-            <JobAvatar id={draft.id} title={title} />
-          ) : (
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-[#f0f0f0] text-[#5c5c5c]">
-              <Icon path={PEN_ICON} />
-            </span>
-          )}
+          <JobAvatar id={draft.id} title={title} />
           <Link to={path} className={cn('min-w-0 wrap-anywhere hover:underline', !title && 'text-muted-foreground')}>
             {name}
           </Link>

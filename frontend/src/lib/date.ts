@@ -52,6 +52,13 @@ export function formatPastTime(value: string, now = new Date()): string {
   return `${['오늘', '어제'][-daysUntil(day, now)] ?? formatDate(day)} ${pad(date.getHours())}:${pad(date.getMinutes())}`
 }
 
+/** 방금 전, 20분 전, or the day and the time after an hour, from an API timestamp. */
+export function formatSavedTime(value: string, now = new Date()): string {
+  const minutes = Math.floor((now.getTime() - new Date(value).getTime()) / (60 * 1000))
+  if (minutes < 1) return '방금 전'
+  return minutes < 60 ? `${minutes}분 전` : formatPastTime(value, now)
+}
+
 /** 오늘, 어제, or 8일 전, for an API date that has passed. */
 export function formatDaysAgo(value: string, now = new Date()): string {
   const days = -daysUntil(value, now)

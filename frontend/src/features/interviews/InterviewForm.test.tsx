@@ -109,7 +109,8 @@ describe('adding an interview', () => {
 
   it('keeps the input when saving fails, with the interviewers', async () => {
     const job = addJob()
-    server.use(http.post('/api/interviews', () => HttpResponse.error(), { once: true }))
+    // Nothing reaches the server, not even a draft.
+    server.use(...['/api/interviews', '/api/drafts'].map((path) => http.post(path, () => HttpResponse.error())))
     let user = renderApp(`/interviews/new?jobId=${job.id}`)
     await fillIn(user)
     await user.type(field(/^면접관/), '김서연{Enter}')
@@ -117,6 +118,7 @@ describe('adding an interview', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('면접 일정을 저장하지 못했습니다.')
 
     cleanup()
+    server.resetHandlers()
     user = renderApp(`/interviews/new?jobId=${job.id}`)
     await user.click(await screen.findByRole('button', { name: '이어서 작성' }))
     expect(field(/^제목/)).toHaveValue('기술 면접')
@@ -126,8 +128,9 @@ describe('adding an interview', () => {
     expect(localStorage).toHaveLength(0)
   })
 
-  it('asks before leaving', async () => {
+  it('asks before leaving when not even a draft can be saved', async () => {
     const job = addJob()
+    server.use(http.post('/api/drafts', () => HttpResponse.error()))
     const user = renderApp(`/interviews/new?jobId=${job.id}`)
     await user.type(await screen.findByLabelText(/^제목/), '기술 면접')
     await user.click(screen.getByRole('link', { name: '취소' }))

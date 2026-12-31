@@ -1,5 +1,5 @@
 import type { ApiError } from '@/lib/api'
-import { formatPastTime, formatTimestampWithTime } from '@/lib/date'
+import { formatSavedTime, formatTimestampWithTime } from '@/lib/date'
 import { useNow } from '@/lib/useNow'
 
 import { Icon, WARNING_ICON } from './Icon'
@@ -90,12 +90,11 @@ export function SaveFailure({ title, error, keptIn }: { title: string; error: Ap
 /** 자동 저장됨 · 3분 전, or with the day and the time after an hour. */
 export function KeptStatus({ label, at }: { label: string; at: string }) {
   const now = useNow()
-  const minutes = Math.floor((now.getTime() - new Date(at).getTime()) / (60 * 1000))
 
   return (
     <>
       <Icon path="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16M12 8v4l3 2" className="size-3.5" />
-      {label} · {minutes < 1 ? '방금 전' : minutes < 60 ? `${minutes}분 전` : formatPastTime(at, now)}
+      {label} · {formatSavedTime(at, now)}
     </>
   )
 }

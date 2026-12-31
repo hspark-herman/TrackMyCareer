@@ -152,7 +152,7 @@ Develop a personal job tracking portal where I can store job information, compan
 - Deleting a draft needs no confirmation. Show a message with an undo button instead
 - Opening the form saves nothing. The first change does, or the "Save as draft" button
 - Leaving the form asks nothing, because the draft is kept. Only when the draft cannot be saved does it ask, and keep the input in the browser
-- A draft does not stop me from deleting its company or job. That field is then empty again
+- A draft does not stop me from deleting its company, or from deleting or archiving its job. That field is then empty again
 - Restoring a backup from before drafts existed removes all drafts, like everything else that is not in it
 
 ### Settings page
@@ -311,7 +311,7 @@ Done: interview date and time, `summary`, `industry`, `archived_at`, the dashboa
 3. Done: loading, empty, and error states, as shared components that the later pages reuse
 4. Done: the database fields for interviews, except reminders (8) and the calendar event (11), the Interviews page, and the interview form with results, without drafts
 5. Done: Companies, company detail, and Notes pages, without the CSV export (7)
-6. Drafts of jobs and interviews. Done: the table and the drafts of jobs. Drafts of interviews are still to build
+6. Done: drafts of jobs and interviews
 7. Extra filters, column choice, and CSV export
 8. Settings for display, defaults, and notifications, the `.ics` download, and deleting everything
 9. Autofill from a job URL. Many job portals block automated access or require a login, so everything else must work without it

@@ -147,3 +147,16 @@ FROM (VALUES
 ) AS d (company_name, content, age)
 LEFT JOIN company c ON c.company_name = d.company_name
 WHERE NOT EXISTS (SELECT 1 FROM drafts o WHERE o.kind = 'JOB' AND o.content @> d.content);
+
+
+-- The same for interviews. The first one has everything but its time.
+INSERT INTO drafts (kind, content, created_at, updated_at)
+SELECT 'INTERVIEW', d.content || jsonb_build_object('jobId', j.id::text, 'date', to_char(current_date + d.in_days, 'YYYY-MM-DD')),
+    now() - d.age, now() - d.age
+FROM (VALUES
+    ('모아페이먼츠 (더미)', '결제 서버 개발자', '{"title": "임원 면접 (더미 초안)", "type": "ON_SITE_FINAL", "format": "ON_SITE"}'::jsonb, 15, INTERVAL '20 minutes'),
+    ('아라클라우드 (더미)', '클라우드 백엔드 개발자', '{"title": "실무 면접 (더미 초안)", "type": "HIRING_MANAGER", "time": "14:00"}'::jsonb, 8, INTERVAL '1 day')
+) AS d (company_name, job_title, content, in_days, age)
+JOIN company c ON c.company_name = d.company_name
+JOIN jobs j ON j.company_id = c.id AND j.job_title = d.job_title
+WHERE NOT EXISTS (SELECT 1 FROM drafts o WHERE o.kind = 'INTERVIEW' AND o.content @> d.content);

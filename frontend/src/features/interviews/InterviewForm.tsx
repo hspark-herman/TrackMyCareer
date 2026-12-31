@@ -16,8 +16,10 @@ import { Toggle } from '@/components/ui/toggle'
 import type { Job } from '@/features/jobs/types'
 import { apiPost, apiPut } from '@/lib/api'
 import { parseDateTime } from '@/lib/date'
+import { fillIn } from '@/lib/formValues'
 import { unsavedKey } from '@/lib/unsavedInput'
 import { useApiGet } from '@/lib/useApiGet'
+import type { DraftOptions } from '@/lib/useDraft'
 import { useEditForm } from '@/lib/useEditForm'
 import { useNow } from '@/lib/useNow'
 
@@ -51,24 +53,32 @@ interface InterviewFormProps {
   job?: Job
   /** The interview being edited. Left out when adding one. */
   interview?: Interview
+  /** Only for adding an interview. */
+  draft?: DraftOptions
 }
 
-export function InterviewForm({ job, interview }: InterviewFormProps) {
+export function InterviewForm({ job, interview, draft }: InterviewFormProps) {
   const navigate = useNavigate()
   const now = useNow()
 
   const form = useEditForm({
     storageKey: unsavedKey('Interview', interview?.id),
     emptyValues: EMPTY_INTERVIEW,
-    initialValues: interview ? toFormValues(interview) : { ...EMPTY_INTERVIEW, jobId: job ? String(job.id) : '' },
+    initialValues: interview
+      ? toFormValues(interview)
+      : draft?.saved
+        ? fillIn(EMPTY_INTERVIEW, draft.saved.content)
+        : { ...EMPTY_INTERVIEW, jobId: job ? String(job.id) : '' },
     fieldLabels: FIELD_LABELS,
     linkedFields: [['date', 'time']],
     toFieldErrors,
-    onSave: (values) => {
-      const request = toInterviewRequest(values)
-      return interview
-        ? apiPut<Interview>(`/api/interviews/${interview.id}`, request)
-        : apiPost<Interview>('/api/interviews', request)
+    draft,
+    onSave: (values, draftId) => {
+      // The job of a draft may have been deleted or archived since. The list then shows no choice, so none is sent.
+      const isMissing = options.data && !jobs.some(({ id }) => String(id) === values.jobId)
+      const request = toInterviewRequest(isMissing ? { ...values, jobId: '' } : values)
+      if (interview) return apiPut<Interview>(`/api/interviews/${interview.id}`, request)
+      return apiPost<Interview>(draftId === undefined ? '/api/interviews' : `/api/interviews?draftId=${draftId}`, request)
     },
   })
   const { values, savedValues, errors, setValue } = form
