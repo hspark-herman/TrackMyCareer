@@ -5,7 +5,7 @@ import { apiGet, ApiError } from './api'
 interface Result<T> {
   key: string
   data?: T
-  error?: string
+  error?: ApiError
 }
 
 /**
@@ -26,7 +26,7 @@ export function useApiGet<T>(path: string | null) {
       })
       .catch((error: unknown) => {
         if (controller.signal.aborted) return
-        setResult({ key, error: error instanceof ApiError ? error.message : '데이터를 불러오지 못했습니다.' })
+        setResult({ key, error: error instanceof ApiError ? error : new ApiError('데이터를 불러오지 못했습니다.') })
       })
     return () => controller.abort()
   }, [key, path])

@@ -11,6 +11,7 @@ export interface PageResponse<T> {
 
 /** Carries a Korean message that can be shown to the user as is. */
 export class ApiError extends Error {
+  /** Missing when the server could not be reached. */
   readonly status?: number
   /** Messages by field name, when the server rejected specific fields. */
   readonly errors: Record<string, string>
@@ -20,6 +21,10 @@ export class ApiError extends Error {
     this.name = 'ApiError'
     this.status = status
     this.errors = errors
+  }
+
+  get isUnreachable(): boolean {
+    return this.status === undefined
   }
 }
 
@@ -67,7 +72,13 @@ function send<T>(method: 'POST' | 'PUT', path: string, body: string): Promise<T>
 async function request<T>(path: string, init: RequestInit): Promise<T> {
   const response = await fetchOk(path, init)
   if (response.status === 204) return undefined as T
-  return (await response.json()) as T
+  try {
+    return (await response.json()) as T
+  } catch (error) {
+    if (init.signal?.aborted) throw error
+    // The connection was lost halfway.
+    throw new ApiError(FALLBACK_MESSAGE)
+  }
 }
 
 async function fetchOk(path: string, init: RequestInit): Promise<Response> {
@@ -79,11 +90,13 @@ async function fetchOk(path: string, init: RequestInit): Promise<Response> {
     throw new ApiError(FALLBACK_MESSAGE)
   }
   if (!response.ok) {
-    // The server sends errors as ProblemDetail. The body is empty when only the dev proxy answered.
+    // The server sends errors as ProblemDetail.
     const problem = (await response.json().catch(() => null)) as {
       detail?: string
       errors?: Record<string, string>
     } | null
+    // Without a body, only the dev proxy answered.
+    if (!problem && response.status >= 500) throw new ApiError(FALLBACK_MESSAGE)
     throw new ApiError(problem?.detail ?? FALLBACK_MESSAGE, response.status, problem?.errors)
   }
   return response

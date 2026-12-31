@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 
-import { ErrorNotice } from '@/components/ErrorNotice'
+import { LoadError } from '@/components/LoadError'
 import { NoJobsYet } from '@/components/NoJobsYet'
 import { Pagination } from '@/components/Pagination'
 import { Alert } from '@/components/ui/alert'
@@ -11,7 +11,8 @@ import { useApiGet } from '@/lib/useApiGet'
 import { cn } from '@/lib/utils'
 
 import { JobSortSelect } from './JobSortSelect'
-import { JobTable } from './JobTable'
+import { JobTable, JobTableLoading } from './JobTable'
+import { NoMatchingJobs } from './NoMatchingJobs'
 import { StatusTabs } from './StatusTabs'
 import type { JobStatusCounts, JobSummary } from './types'
 import { toJobsPath, toStatusCountsPath, useJobListParams } from './useJobListParams'
@@ -56,6 +57,11 @@ export function AllJobsPage() {
     if (isPastEnd) update({ page: Math.max(lastPage, 1) }, { replace: true })
   }, [isPastEnd, lastPage, update])
 
+  if (jobs.error) return <LoadError error={jobs.error} onRetry={reload} />
+
+  // An empty list says nothing about the filter that is still loading.
+  const page = jobs.isLoading && jobs.data?.content.length === 0 ? undefined : jobs.data
+
   // Archived jobs are not in the list, but they are jobs.
   const hasNoJobs =
     !params.search &&
@@ -83,38 +89,32 @@ export function AllJobsPage() {
           <StatusTabs status={params.status} archived={params.archived} counts={counts.data} onSelect={update} />
 
           {message && <Alert>{message}</Alert>}
-          {jobs.error && (
-            <ErrorNotice
-              message={jobs.error}
-              onRetry={reload}
-            />
-          )}
+          {!page && <JobTableLoading archived={params.archived} sort={params.sort} />}
 
-          {!jobs.error && !jobs.data && (
-            <p role="status" className="text-muted-foreground">
-              공고를 불러오는 중입니다.
-            </p>
-          )}
-
-          {jobs.data && !isPastEnd && (
+          {page && !isPastEnd && (
             <div aria-busy={jobs.isLoading} className={cn('flex flex-col gap-4', jobs.isLoading && 'opacity-60')}>
-              {jobs.data.content.length === 0 ? (
+              {page.content.length === 0 ? (
                 params.archived && !params.search ? (
                   <EmptyArchive />
                 ) : (
-                  <p role="status" className="text-muted-foreground">
-                    {params.search ? '검색 조건에 맞는 공고가 없습니다.' : '이 상태의 공고가 없습니다.'}
-                  </p>
+                  <NoMatchingJobs
+                    params={params}
+                    onChange={(changes) => {
+                      update(changes)
+                      // The button that was pressed disappears.
+                      heading.current?.focus({ preventScroll: true })
+                    }}
+                  />
                 )
               ) : (
                 <>
                   <JobTable
-                    jobs={jobs.data.content}
+                    jobs={page.content}
                     archived={params.archived}
                     sort={params.sort}
                     onUnarchive={unarchive}
                   />
-                  <Pagination page={jobs.data} onPageChange={(page) => update({ page })} />
+                  <Pagination page={page} onPageChange={(page) => update({ page })} />
                 </>
               )}
             </div>

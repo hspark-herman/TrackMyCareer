@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Current state
 
-Both applications are scaffolded. On the server, the `company`, `job`, `interview`, and `note` CRUD APIs, the job list (search, status filter, sort, pagination), the dashboard, and backup and restore are implemented; use them as the pattern for new features. On the frontend, the top bar, the dashboard, all jobs, the job form, job detail (tabs, status pipeline, archiving), and the 데이터 section of the settings page (backup and restore only) follow the current mockups. Parts of them that belong to a later step are left out instead of being shown without a function: filters, column choice, and export (step 7), drafts (6), autofill (9), and cover letter drafts (10). The hint below 담당 업무 in the job form (면접 일정에 함께 표시됩니다.) comes with the interviews page. `project-scope.md` is the source of truth for features, rules, data model, and what is out of scope for v1. Read it before designing or implementing anything.
+Both applications are scaffolded. On the server, the `company`, `job`, `interview`, and `note` CRUD APIs, the job list (search, status filter, sort, pagination), the dashboard, and backup and restore are implemented; use them as the pattern for new features. On the frontend, the top bar, the dashboard, all jobs, the job form, job detail (tabs, status pipeline, archiving), and the 데이터 section of the settings page (backup and restore only) follow the current mockups. Parts of them that belong to a later step are left out instead of being shown without a function: filters, column choice, and export (step 7), drafts (6), autofill (9), and cover letter drafts (10). The hint below 담당 업무 in the job form (면접 일정에 함께 표시됩니다.) and the button to add an interview on the quiet dashboard come with the interviews page and form (4). `project-scope.md` is the source of truth for features, rules, data model, and what is out of scope for v1. Read it before designing or implementing anything.
 
 The mockups are ahead of the code. "Build order" in `project-scope.md` lists what is still to build and in which order, and its "Data" section marks the fields that are not in the database yet with (new). Until a step is built, the code follows the older rules: interviews are added in a dialog and have a free-text `type` and a `summary`. Add a page to the top bar (`AppLayout`) together with the page itself, and link the dashboard's 예정된 면접 card to the Interviews page when that exists.
 
@@ -147,7 +147,7 @@ Status filter tab counts come from `GET /api/jobs/status-counts`. Pass it the sa
 
 If a mockup needs data the API does not return, extend the API; do not hardcode values or silently drop the element.
 
-The loading, error, and no-content mockups show one page each. Build them as shared components and reuse them on every page with other wording. There are no mockups for mobile or dark mode.
+The loading, error, and no-content mockups show one page each. Reuse the shared components on every page with other wording: `components/Loading` around `ui/skeleton` placeholders (it waits 0.3 seconds), `LoadError` for a page and `ErrorNotice` for a part of one, and `StatePanel` for not found and no results. `useApiGet` returns an `ApiError`, whose `isUnreachable` tells a missing server from an error that the server sent. The states after saving or changing something (`AddJobErrors`, `AddJobSaveFailed`, `ActionFailed`) are not built yet. There are no mockups for mobile or dark mode.
 
 ## Domain rules that are easy to get wrong
 

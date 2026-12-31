@@ -42,7 +42,7 @@ export function UpcomingDeadlines({ jobs }: { jobs: JobSummary[] }) {
     <ListCard
       title="마감 임박 공고"
       description={
-        jobs.length > 0 ? `저장해 둔 공고 중 7일 안에 마감되는 ${jobs.length}건` : '저장해 둔 공고 중 7일 안에 마감'
+        jobs.length > 0 ? `저장해 둔 공고 중 7일 안에 마감되는 ${jobs.length}건` : '저장해 둔 공고 중 7일 안에 마감되는 공고'
       }
       actions={
         <>
@@ -69,7 +69,16 @@ export function UpcomingDeadlines({ jobs }: { jobs: JobSummary[] }) {
       }
       order={sort}
       items={sortJobs(jobs, sort)}
-      emptyMessage="7일 안에 마감되는 공고가 없습니다."
+      empty={{
+        icon: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16M12 8v4l3 2',
+        title: '급한 마감이 없습니다',
+        description: '저장한 공고의 마감일이 7일 안으로 다가오면 여기에 표시합니다.',
+        action: (
+          <Button asChild variant="outline">
+            <Link to="/jobs?status=SAVED">저장한 공고 보기</Link>
+          </Button>
+        ),
+      }}
       renderItem={(job) => <DeadlineRow key={job.id} job={job} />}
     />
   )

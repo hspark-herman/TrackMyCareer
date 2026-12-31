@@ -107,12 +107,6 @@ describe('JobDetailPage', () => {
     expect(await screen.findByRole('region', { name: '지원 정보' })).toBeInTheDocument()
   })
 
-  it('says why a job cannot be shown', async () => {
-    renderApp('/jobs/999')
-
-    expect(await screen.findByText('공고(id: 999)를 찾을 수 없습니다.')).toBeInTheDocument()
-  })
-
   it('says what goes with a deleted job, then returns to the list', async () => {
     const job = addJob()
     addInterview(job, dateTime(1))

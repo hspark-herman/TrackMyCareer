@@ -1,10 +1,12 @@
-import type { ComponentProps } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 import { Link, useLocation } from 'react-router'
 
 import { Icon, UNARCHIVE_ICON } from '@/components/Icon'
 import { JobAvatar } from '@/components/JobAvatar'
+import { Loading } from '@/components/Loading'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableRowHead } from '@/components/ui/table'
 import { daysUntil, formatDate, formatTimestamp } from '@/lib/date'
 import { cn } from '@/lib/utils'
@@ -27,6 +29,94 @@ interface JobTableProps {
 export function JobTable({ jobs, archived, sort, onUnarchive }: JobTableProps) {
   const { search } = useLocation()
 
+  return (
+    <JobTableFrame archived={archived} sort={sort}>
+      {jobs.map((job) => (
+        <TableRow key={job.id} className="hover:bg-[#fafafa]">
+          <TableRowHead className={cn(CELL, 'pl-6')}>
+            <div className="flex items-center gap-3">
+              <JobAvatar id={job.id} title={job.jobTitle} />
+              <div className="flex min-w-0 flex-col gap-0.5 leading-5 wrap-anywhere">
+                <Link to={`/jobs/${job.id}`} state={{ listSearch: search }} className="hover:underline">
+                  {job.jobTitle}
+                </Link>
+                {job.location && (
+                  <span className="text-[13px] font-normal text-muted-foreground">{job.location}</span>
+                )}
+              </div>
+            </div>
+          </TableRowHead>
+          <TableCell className={cn(CELL, 'wrap-anywhere')}>{job.companyName}</TableCell>
+          <TableCell className={CELL}>
+            <StatusBadge status={job.appliedStatus} inList />
+          </TableCell>
+          <TableCell className={cn(CELL, 'wrap-anywhere text-muted-foreground')}>{job.source ?? '–'}</TableCell>
+          <TableCell className={cn(CELL, 'tabular-nums')}>{formatSalary(job) ?? '–'}</TableCell>
+          <TableCell className={cn(CELL, 'text-muted-foreground')}>
+            {job.appliedDate ? formatDate(job.appliedDate) : '–'}
+          </TableCell>
+          {archived ? (
+            <>
+              <TableCell className={cn(CELL, 'text-muted-foreground')}>
+                {job.archivedAt && formatTimestamp(job.archivedAt)}
+              </TableCell>
+              <TableCell className={cn(CELL, 'pr-6 text-right')}>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="gap-1.5"
+                  aria-label={`${job.companyName} ${job.jobTitle} 보관 해제`}
+                  onClick={() => onUnarchive(job)}
+                >
+                  <Icon path={UNARCHIVE_ICON} className="size-3.5" />
+                  보관 해제
+                </Button>
+              </TableCell>
+            </>
+          ) : (
+            <DeadlineCells job={job} />
+          )}
+        </TableRow>
+      ))}
+    </JobTableFrame>
+  )
+}
+
+export function JobTableLoading({ archived, sort }: Pick<JobTableProps, 'archived' | 'sort'>) {
+  return (
+    <Loading className="flex flex-col gap-4">
+      <JobTableFrame archived={archived} sort={sort}>
+        {Array.from({ length: 10 }, (_, row) => (
+          <TableRow key={row}>
+            <TableCell className={cn(CELL, 'pl-6')}>
+              <div className="flex items-center gap-3">
+                <Skeleton className="size-10 shrink-0 rounded-lg" />
+                <div className="flex flex-col gap-3 py-1">
+                  <Skeleton className={row % 2 ? 'w-30' : 'w-24'} />
+                  <Skeleton className="h-3 w-14" />
+                </div>
+              </div>
+            </TableCell>
+            {['w-16', 'w-18', 'w-15', 'w-29', 'w-14', 'w-14'].map((width, index) => (
+              <TableCell key={index} className={CELL}>
+                <Skeleton className={width} />
+              </TableCell>
+            ))}
+            <TableCell className={cn(CELL, 'pr-6')}>
+              <Skeleton className="ml-auto w-9" />
+            </TableCell>
+          </TableRow>
+        ))}
+      </JobTableFrame>
+      <div className="flex h-9 items-center">
+        <Skeleton className="w-24" />
+      </div>
+    </Loading>
+  )
+}
+
+/** The box, the column names, and the widths, which the placeholders share. */
+function JobTableFrame({ archived, sort, children }: Pick<JobTableProps, 'archived' | 'sort'> & { children: ReactNode }) {
   return (
     <section
       aria-label={archived ? '보관한 공고 목록' : '공고 목록'}
@@ -51,55 +141,7 @@ export function JobTable({ jobs, archived, sort, onUnarchive }: JobTableProps) {
             )}
           </TableRow>
         </TableHeader>
-        <TableBody>
-          {jobs.map((job) => (
-            <TableRow key={job.id} className="hover:bg-[#fafafa]">
-              <TableRowHead className={cn(CELL, 'pl-6')}>
-                <div className="flex items-center gap-3">
-                  <JobAvatar id={job.id} title={job.jobTitle} />
-                  <div className="flex min-w-0 flex-col gap-0.5 leading-5 wrap-anywhere">
-                    <Link to={`/jobs/${job.id}`} state={{ listSearch: search }} className="hover:underline">
-                      {job.jobTitle}
-                    </Link>
-                    {job.location && (
-                      <span className="text-[13px] font-normal text-muted-foreground">{job.location}</span>
-                    )}
-                  </div>
-                </div>
-              </TableRowHead>
-              <TableCell className={cn(CELL, 'wrap-anywhere')}>{job.companyName}</TableCell>
-              <TableCell className={CELL}>
-                <StatusBadge status={job.appliedStatus} inList />
-              </TableCell>
-              <TableCell className={cn(CELL, 'wrap-anywhere text-muted-foreground')}>{job.source ?? '–'}</TableCell>
-              <TableCell className={cn(CELL, 'tabular-nums')}>{formatSalary(job) ?? '–'}</TableCell>
-              <TableCell className={cn(CELL, 'text-muted-foreground')}>
-                {job.appliedDate ? formatDate(job.appliedDate) : '–'}
-              </TableCell>
-              {archived ? (
-                <>
-                  <TableCell className={cn(CELL, 'text-muted-foreground')}>
-                    {job.archivedAt && formatTimestamp(job.archivedAt)}
-                  </TableCell>
-                  <TableCell className={cn(CELL, 'pr-6 text-right')}>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="gap-1.5"
-                      aria-label={`${job.companyName} ${job.jobTitle} 보관 해제`}
-                      onClick={() => onUnarchive(job)}
-                    >
-                      <Icon path={UNARCHIVE_ICON} className="size-3.5" />
-                      보관 해제
-                    </Button>
-                  </TableCell>
-                </>
-              ) : (
-                <DeadlineCells job={job} />
-              )}
-            </TableRow>
-          ))}
-        </TableBody>
+        <TableBody>{children}</TableBody>
       </Table>
     </section>
   )

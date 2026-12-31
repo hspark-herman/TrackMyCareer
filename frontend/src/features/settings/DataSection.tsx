@@ -57,7 +57,7 @@ export function DataSection({ onDone }: { onDone: (message: string) => void }) {
         <p className="text-[13px] text-pretty text-muted-foreground">
           {summary
             ? `공고 ${summary.jobs}건, 회사 ${summary.companies}곳, 면접 ${summary.interviews}건, 메모 ${summary.notes}건`
-            : error}
+            : error?.message}
         </p>
       </div>
       <div className="flex min-w-0 flex-[5_1_420px] flex-col gap-5">
