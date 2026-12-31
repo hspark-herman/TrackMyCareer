@@ -20,6 +20,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Import(NoteService.class)
 class NoteQueryTests {
 
+	private static final String COMPANY = "NoteQueryTests";
+
 	@Autowired
 	private NoteService noteService;
 
@@ -28,7 +30,7 @@ class NoteQueryTests {
 
 	@Test
 	void listsNotesOfCompanyNewestFirstExceptThoseOfArchivedJobs() {
-		Company company = entityManager.persist(new Company("NoteQueryTests"));
+		Company company = entityManager.persist(new Company(COMPANY));
 		Job job = entityManager.persist(new Job(company, "Developer"));
 		Note older = entityManager.persist(new Note(job, "older"));
 		Note newer = entityManager.persist(new Note(entityManager.persist(new Job(company, "Designer")), "newer"));
@@ -40,5 +42,22 @@ class NoteQueryTests {
 
 		assertThat(noteService.findAllOfCompany(company.getId())).extracting(NoteResponse::id)
 				.containsExactly(newer.getId(), older.getId());
+	}
+
+	@Test
+	void listsNotesOfEveryJobNewestFirstExceptArchivedOnes() {
+		Company company = entityManager.persist(new Company(COMPANY));
+		Company other = entityManager.persist(new Company(COMPANY + " 2"));
+		Note older = entityManager.persist(new Note(entityManager.persist(new Job(company, "Developer")), "older"));
+		Note newer = entityManager.persist(new Note(entityManager.persist(new Job(other, "Designer")), "newer"));
+		Job archived = new Job(company, "Archived");
+		archived.archive(Instant.now());
+		entityManager.persist(new Note(entityManager.persist(archived), "archived"));
+		entityManager.flush();
+		entityManager.clear();
+
+		// The table may already hold real notes.
+		assertThat(noteService.findAll()).filteredOn((note) -> note.companyName().startsWith(COMPANY))
+				.extracting(NoteResponse::id).containsExactly(newer.getId(), older.getId());
 	}
 }

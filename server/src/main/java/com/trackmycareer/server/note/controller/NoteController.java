@@ -31,13 +31,12 @@ public class NoteController {
 	private final NoteService noteService;
 
 	@GetMapping
-	public List<NoteResponse> findAll(@RequestParam Long jobId) {
-		return noteService.findAll(jobId);
-	}
-
-	@GetMapping(params = "companyId")
-	public List<NoteResponse> findAllOfCompany(@RequestParam Long companyId) {
-		return noteService.findAllOfCompany(companyId);
+	public List<NoteResponse> findAll(@RequestParam(required = false) Long jobId,
+			@RequestParam(required = false) Long companyId) {
+		if (companyId != null) {
+			return noteService.findAllOfCompany(companyId);
+		}
+		return (jobId != null) ? noteService.findAll(jobId) : noteService.findAll();
 	}
 
 	@GetMapping("/{id}")

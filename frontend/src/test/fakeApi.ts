@@ -423,7 +423,7 @@ export const server = setupServer(
 
   http.get('/api/notes', ({ request }) => {
     const query = new URL(request.url).searchParams
-    const jobs = query.has('companyId') ? activeJobIds(query.get('companyId')) : [Number(query.get('jobId'))]
+    const jobs = query.has('jobId') ? [Number(query.get('jobId'))] : activeJobIds(query.get('companyId'))
     const notes = db.notes.filter((note) => jobs.includes(note.jobId))
     return HttpResponse.json(notes.map(withJobName).sort((a, b) => b.createdAt.localeCompare(a.createdAt)))
   }),

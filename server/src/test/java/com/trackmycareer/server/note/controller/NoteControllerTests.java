@@ -57,8 +57,10 @@ class NoteControllerTests {
 	}
 
 	@Test
-	void requiresJobOrCompanyToList() {
-		assertThat(mvc.get().uri("/api/notes")).hasStatus(HttpStatus.BAD_REQUEST);
+	void listsNotesOfEveryJob() {
+		given(noteService.findAll()).willReturn(List.of(RESPONSE));
+
+		assertThat(mvc.get().uri("/api/notes")).hasStatusOk().bodyJson().isStrictlyEqualTo("[" + JSON + "]");
 	}
 
 	@Test

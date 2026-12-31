@@ -11,5 +11,8 @@ public interface NoteRepository extends JpaRepository<Note, Long> {
 	List<Note> findAllByJobIdOrderByCreatedAtDescIdDesc(Long jobId);
 
 	@EntityGraph(attributePaths = { "job", "job.company" })
+	List<Note> findAllByJobArchivedAtIsNullOrderByCreatedAtDescIdDesc();
+
+	@EntityGraph(attributePaths = { "job", "job.company" })
 	List<Note> findAllByJobCompanyIdAndJobArchivedAtIsNullOrderByCreatedAtDescIdDesc(Long companyId);
 }

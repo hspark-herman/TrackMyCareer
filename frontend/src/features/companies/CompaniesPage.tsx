@@ -1,11 +1,11 @@
 import { useCallback, useRef, type RefObject } from 'react'
 
-import { CLOCK_ICON, COMPANY_ICON, Icon, INTERVIEW_ICON, SEARCH_ICON, SORT_ICON } from '@/components/Icon'
+import { CLOCK_ICON, COMPANY_ICON, Icon, INTERVIEW_ICON, SEARCH_ICON } from '@/components/Icon'
 import { LoadError } from '@/components/LoadError'
 import { Loading } from '@/components/Loading'
-import { OptionSelect } from '@/components/OptionSelect'
 import { Pagination } from '@/components/Pagination'
 import { SearchBox } from '@/components/SearchBox'
+import { SortSelect } from '@/components/SortSelect'
 import { StatePanel } from '@/components/StatePanel'
 import { SummaryCard } from '@/components/SummaryCard'
 import { Button } from '@/components/ui/button'
@@ -170,17 +170,11 @@ function CompanyList({ companies, onChanged, heading }: CompanyListProps) {
           className="max-w-90 flex-[1_1_240px]"
         />
         <div className="flex flex-auto flex-wrap justify-end gap-2">
-          <div className="relative w-[164px]">
-            <Icon path={SORT_ICON} className="pointer-events-none absolute top-2.5 left-3 text-muted-foreground" />
-            <OptionSelect
-              aria-label="정렬 기준"
-              className="border-button-border pl-9 font-medium"
-              value={params.sort}
-              onValueChange={(sort) => update({ sort: sort as CompanySort })}
-              options={COMPANY_SORTS.map((value) => ({ value, label: SORT_LABELS[value] }))}
-              placeholder="정렬 기준"
-            />
-          </div>
+          <SortSelect
+            value={params.sort}
+            onChange={(sort) => update({ sort })}
+            options={COMPANY_SORTS.map((value) => ({ value, label: SORT_LABELS[value] }))}
+          />
           <FilterMenu filters={params.filters} onChange={(filters) => update({ filters })} />
           <div role="group" aria-label="보기 방식" className="flex gap-0.5 rounded-[9px] bg-muted p-[3px]">
             <Toggle

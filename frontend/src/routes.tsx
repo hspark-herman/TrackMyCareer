@@ -12,6 +12,7 @@ import { AddJobPage } from '@/features/jobs/AddJobPage'
 import { AllJobsPage } from '@/features/jobs/AllJobsPage'
 import { EditJobPage } from '@/features/jobs/EditJobPage'
 import { JobDetailPage } from '@/features/jobs/JobDetailPage'
+import { NotesPage } from '@/features/notes/NotesPage'
 import { SettingsPage } from '@/features/settings/SettingsPage'
 
 export const routes = createRoutesFromElements(
@@ -26,6 +27,7 @@ export const routes = createRoutesFromElements(
     <Route path="interviews" element={<InterviewsPage />} />
     <Route path="interviews/new" element={<AddInterviewPage />} />
     <Route path="interviews/:id/edit" element={<EditInterviewPage />} />
+    <Route path="notes" element={<NotesPage />} />
     <Route path="settings" element={<SettingsPage />} />
     <Route path="*" element={<NotFoundPage />} />
   </Route>,
