@@ -1,5 +1,5 @@
-import { Icon } from '@/components/Icon'
-import { Skeleton } from '@/components/ui/skeleton'
+import { CLOCK_ICON, INTERVIEW_ICON } from '@/components/Icon'
+import { SummaryCard } from '@/components/SummaryCard'
 
 import type { Dashboard } from './types'
 
@@ -22,7 +22,7 @@ export function SummaryCards({ dashboard }: { dashboard?: Dashboard }) {
         label="면접 진행"
         value={dashboard?.interviews}
         description="현재 상태 기준"
-        icon="M20 4H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h3v4l5-4h8a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1"
+        icon={INTERVIEW_ICON}
       />
       <SummaryCard
         label="오퍼"
@@ -40,34 +40,8 @@ export function SummaryCards({ dashboard }: { dashboard?: Dashboard }) {
         label="마감 임박"
         value={dashboard?.deadlinesComingSoon}
         description="7일 안에 마감"
-        icon={`${CIRCLE}M12 7v5l3 2`}
+        icon={CLOCK_ICON}
       />
     </section>
-  )
-}
-
-interface SummaryCardProps {
-  label: string
-  value?: number
-  description: string
-  icon: string
-}
-
-function SummaryCard({ label, value, description, icon }: SummaryCardProps) {
-  return (
-    <div className="flex flex-col gap-1.5 rounded-xl border bg-card p-5 shadow-xs">
-      <div className="flex items-center justify-between">
-        <h2 className="font-medium">{label}</h2>
-        <Icon path={icon} className="text-muted-foreground" />
-      </div>
-      {value === undefined ? (
-        <span className="flex h-[37.5px] items-center">
-          <Skeleton className="h-7 w-14" />
-        </span>
-      ) : (
-        <span className="text-3xl leading-tight font-semibold tracking-[-0.025em] tabular-nums">{value}</span>
-      )}
-      <span className="text-[13px] text-muted-foreground">{description}</span>
-    </div>
   )
 }

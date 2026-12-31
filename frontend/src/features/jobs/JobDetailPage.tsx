@@ -189,7 +189,9 @@ function LoadedJob({ job, interviews, notes, onChanged }: LoadedJobProps) {
             {job.jobTitle}
           </h1>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <span>{job.company.companyName}</span>
+            <Link to={`/companies/${job.company.id}`} className="wrap-anywhere hover:underline">
+              {job.company.companyName}
+            </Link>
             <StatusBadge status={job.appliedStatus} />
             {place && <span className="text-muted-foreground">{place}</span>}
           </div>
@@ -365,7 +367,9 @@ function CompanyCard({ job }: { job: Job }) {
       <div className="flex items-center gap-3">
         <JobAvatar id={company.id} title={company.companyName} />
         <div className="flex min-w-0 flex-col leading-5">
-          <span className="font-semibold wrap-anywhere">{company.companyName}</span>
+          <Link to={`/companies/${company.id}`} className="font-semibold wrap-anywhere hover:underline">
+            {company.companyName}
+          </Link>
           {facts && <span className="text-[13px] wrap-anywhere text-muted-foreground">{facts}</span>}
         </div>
       </div>

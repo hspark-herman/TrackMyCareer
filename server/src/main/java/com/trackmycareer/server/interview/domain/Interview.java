@@ -167,5 +167,7 @@ public class Interview {
 			interviewer.joinInterview(this);
 			this.interviewers.add(interviewer);
 		});
+		// A change to the interviewers alone would not update the interview.
+		updatedAt = Instant.now();
 	}
 }

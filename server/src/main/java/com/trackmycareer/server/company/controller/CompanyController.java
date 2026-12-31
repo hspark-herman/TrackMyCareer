@@ -7,6 +7,8 @@ import com.trackmycareer.server.company.dto.CompanyRequest;
 import com.trackmycareer.server.company.dto.CompanyResponse;
 import com.trackmycareer.server.company.dto.CompanySummaryResponse;
 import com.trackmycareer.server.company.service.CompanyService;
+import com.trackmycareer.server.job.dto.JobSummaryResponse;
+import com.trackmycareer.server.job.service.JobService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -29,14 +31,21 @@ public class CompanyController {
 
 	private final CompanyService companyService;
 
+	private final JobService jobService;
+
 	@GetMapping
 	public List<CompanySummaryResponse> findAll() {
 		return companyService.findAll();
 	}
 
 	@GetMapping("/{id}")
-	public CompanyResponse findById(@PathVariable Long id) {
+	public CompanySummaryResponse findById(@PathVariable Long id) {
 		return companyService.findById(id);
+	}
+
+	@GetMapping("/{id}/jobs")
+	public List<JobSummaryResponse> findJobs(@PathVariable Long id) {
+		return jobService.findByCompany(id);
 	}
 
 	@PostMapping

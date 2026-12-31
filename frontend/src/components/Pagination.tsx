@@ -12,11 +12,13 @@ interface PaginationProps {
   page: Omit<PageResponse<unknown>, 'content'>
   /** Tells the page buttons apart when a screen has several lists. */
   label?: string
+  /** What counts the elements. */
+  unit?: string
   /** Receives a page number that starts at 1. */
   onPageChange: (page: number) => void
 }
 
-export function Pagination({ page: { page, size, totalElements, totalPages }, label = '페이지', onPageChange }: PaginationProps) {
+export function Pagination({ page: { page, size, totalElements, totalPages }, label = '페이지', unit = '건', onPageChange }: PaginationProps) {
   const current = page + 1
   const first = page * size + 1
   const last = Math.min(current * size, totalElements)
@@ -24,7 +26,8 @@ export function Pagination({ page: { page, size, totalElements, totalPages }, la
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
       <span role="status" className="text-muted-foreground">
-        {totalElements}건 중 {first}–{last}
+        {totalElements}
+        {unit} 중 {first}–{last}
       </span>
       {totalPages > 1 && (
         <PaginationNav aria-label={label}>

@@ -33,7 +33,11 @@ public class InterviewController {
 	private final InterviewService interviewService;
 
 	@GetMapping
-	public List<InterviewResponse> findAll(@RequestParam(required = false) Long jobId) {
+	public List<InterviewResponse> findAll(@RequestParam(required = false) Long jobId,
+			@RequestParam(required = false) Long companyId) {
+		if (companyId != null) {
+			return interviewService.findAllOfCompany(companyId);
+		}
 		return (jobId != null) ? interviewService.findAll(jobId) : interviewService.findAll();
 	}
 

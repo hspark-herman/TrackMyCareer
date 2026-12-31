@@ -46,7 +46,11 @@ export function JobTable({ jobs, archived, sort, onUnarchive }: JobTableProps) {
               </div>
             </div>
           </TableRowHead>
-          <TableCell className={cn(CELL, 'wrap-anywhere')}>{job.companyName}</TableCell>
+          <TableCell className={cn(CELL, 'wrap-anywhere')}>
+            <Link to={`/companies/${job.companyId}`} className="hover:underline">
+              {job.companyName}
+            </Link>
+          </TableCell>
           <TableCell className={CELL}>
             <StatusBadge status={job.appliedStatus} inList />
           </TableCell>

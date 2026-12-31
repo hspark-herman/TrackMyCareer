@@ -75,6 +75,14 @@ public class JobService {
 	}
 
 	/**
+	 * Lists every job of a company, with the archived ones at the end.
+	 */
+	public List<JobSummaryResponse> findByCompany(Long companyId) {
+		getCompany(companyId);
+		return jobRepository.findAllOfCompany(companyId).stream().map(this::toSummary).toList();
+	}
+
+	/**
 	 * Lists the jobs that are not archived, for choosing one.
 	 */
 	public List<JobOptionResponse> findOptions() {

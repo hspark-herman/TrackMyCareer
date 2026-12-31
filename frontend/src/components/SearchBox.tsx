@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 
 import { Icon, SEARCH_ICON } from '@/components/Icon'
 import { Input } from '@/components/ui/input'
+import { cn } from '@/lib/utils'
 
 const DELAY_MS = 300
 
@@ -12,9 +13,10 @@ interface SearchBoxProps {
   onSearch: (search: string) => void
   /** Searches shortly after the user stops typing. Otherwise only Enter searches. */
   isLive: boolean
+  className?: string
 }
 
-export function SearchBox({ label, placeholder, search, onSearch, isLive }: SearchBoxProps) {
+export function SearchBox({ label, placeholder, search, onSearch, isLive, className }: SearchBoxProps) {
   const [value, setValue] = useState(search)
   const lastSearch = useRef(search)
 
@@ -44,7 +46,7 @@ export function SearchBox({ label, placeholder, search, onSearch, isLive }: Sear
   return (
     <form
       role="search"
-      className="relative min-w-0 flex-[0_1_280px]"
+      className={cn('relative min-w-0 flex-[0_1_280px]', className)}
       onSubmit={(event) => {
         event.preventDefault()
         lastSearch.current = value.trim()

@@ -1,7 +1,7 @@
-import { useRef, useState, type ReactNode, type RefObject } from 'react'
+import { useRef, useState, type RefObject } from 'react'
 import { Link } from 'react-router'
 
-import { DeleteDialog } from '@/components/DeleteDialog'
+import { DeleteDialog, type Deletion } from '@/components/DeleteDialog'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -14,21 +14,14 @@ interface RecordMenuProps {
   label: string
   /** The address of the form, or what opens it in a dialog. That dialog takes the focus. */
   edit: string | (() => void)
-  deletion: {
-    title: string
-    description: ReactNode
-    /** The API path to delete. */
-    path: string
-    /** The dialog stays open until this removes the record from the page. */
-    onDeleted: () => void
-  }
+  deletion: Deletion
   buttonRef?: RefObject<HTMLButtonElement | null>
   /** Gets the focus after the record was deleted, together with this menu. */
   fallbackFocus: RefObject<HTMLElement | null>
   className?: string
 }
 
-/** The menu of an interview or a note in a list, with ways to edit and delete it. */
+/** The menu of an interview, a note, or a company in a list, with ways to edit and delete it. */
 export function RecordMenu({ label, edit, deletion, buttonRef, fallbackFocus, className }: RecordMenuProps) {
   const [isDeleting, setIsDeleting] = useState(false)
   const ownRef = useRef<HTMLButtonElement>(null)

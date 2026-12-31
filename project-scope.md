@@ -83,7 +83,7 @@ Develop a personal job tracking portal where I can store job information, compan
 - Summary cards:
     - Companies: all companies, with how many were added this month
     - Active: companies with at least one job in progress (`Applied`, `Interviewing`, or `Offer`)
-    - Interviewing: jobs with status `Interviewing`, and how many jobs that is across companies
+    - Interviewing: companies with a job in status `Interviewing`, and how many jobs that is
     - Average response: average days from `applied_date` to `first_response_date`, over the jobs that have both. "–" when there are none
 - Search by company name
 - Sort by recent activity (default), name, number of jobs, or nearest deadline
@@ -199,7 +199,8 @@ Develop a personal job tracking portal where I can store job information, compan
 - "Within the next 7 days" is counted in days: from now until the end of the seventh day.
 - `first_response_date` is filled in with today's date when a job first moves from `Applied` to `Interviewing`, `Offer`, or `Rejected`. Undoing the change clears it. Jobs from before this field have none and are left out of the average.
 - Salary is stored as numbers. Text from the old `salary_range` is kept and shown until a minimum or maximum is entered.
-- A company's salary is not stored. It is the range of its jobs' salaries, for jobs in the same currency.
+- A company's salary is not stored. It is the range of its jobs' salaries in the currency that most of these jobs use, and in KRW when there is a tie. The old `salary_range` text is not used.
+- A company's nearest deadline is that of a `Saved` job whose deadline has not passed.
 - A company's last activity is the latest change to the company, its jobs, interviews, or notes.
 - Company names stay unique. A different company with the same name needs a distinguishing name, such as "라온마켓 (판교)".
 - When the status changes to `Applied` and `applied_date` is empty, fill it with today's date, so the job is counted in "Total applied".
@@ -209,7 +210,9 @@ Develop a personal job tracking portal where I can store job information, compan
 - Archiving does not change a job's status, notes, or interviews. Restoring a job brings it back as it was.
 - Archived jobs are hidden from the dashboard lists, the All jobs list and its status counts, and the Interviews and Notes pages.
 - "Total applied" still counts archived jobs, so cleaning up never shrinks my application record. The other dashboard cards leave them out.
-- A company's job count includes archived jobs, so a company with only archived jobs cannot be deleted.
+- A company's job count includes archived jobs, so a company with only archived jobs cannot be deleted. The average response and the salary include them, too. The jobs in progress, the interviewing jobs, and the nearest deadline leave them out, and the bar shows them as "other".
+- The company detail page lists archived jobs at the end with a mark, but not their interviews and notes.
+- Until the All jobs page has its company filter (step 7), the number of jobs of a company and "see jobs" lead to the company detail page.
 - The duplicate URL warning also checks archived jobs.
 - Interview times are stored in local time (Asia/Seoul). A time entered in another time zone is converted when saving, and the chosen zone is kept so that the form can show it again.
 - An interview is upcoming until `interview_at` passes, then past. This is calculated, not stored. A past interview without a result is shown as waiting.
@@ -264,7 +267,7 @@ INTERVIEWS (one job can have many interviews):
 - result (passed, failed; empty means waiting) and result_date (optional)
 - remind_24h, remind_1h, remind_10m (new)
 - calendar_event_id (only when added to Google Calendar) (new)
-- created_at, updated_at (existing interviews are set to the day of the migration)
+- created_at, updated_at (existing interviews: the day of the migration, and the `updated_at` of their job)
 
 INTERVIEWERS (one interview can have many):
 - id
@@ -276,7 +279,7 @@ NOTES (one job can have many notes):
 - id
 - job_id
 - note
-- created_at
+- created_at, updated_at (existing notes: their `created_at`)
 
 DRAFTS (new):
 - id
@@ -301,7 +304,7 @@ Done: interview date and time, `summary`, `industry`, `archived_at`, the dashboa
 2. Done: the database fields for jobs and companies, the All jobs page, and the job form, without drafts, filters, and AI. The database fields for interviews come with step 4
 3. Done: loading, empty, and error states, as shared components that the later pages reuse
 4. Done: the database fields for interviews, except reminders (8) and the calendar event (11), the Interviews page, and the interview form with results, without drafts
-5. Companies, company detail, and Notes pages
+5. Companies, company detail, and Notes pages. Done: Companies and company detail, without the CSV export (7)
 6. Drafts of jobs and interviews
 7. Extra filters, column choice, and CSV export
 8. Settings for display, defaults, and notifications, the `.ics` download, and deleting everything

@@ -19,12 +19,18 @@ interface RecordedRequest {
 /** Interviews are stored without what the API adds from their job. */
 type StoredInterview = Omit<Interview, 'jobTitle' | 'companyName' | 'team'>
 
+/** Notes, too. */
+type StoredNote = Omit<Note, 'jobTitle' | 'companyName'>
+
+/** The last change to the company itself is not in any response. */
+type StoredCompany = Company & { createdAt: string; updatedAt: string }
+
 /** What the fake server has stored. Tests fill it before they render the app. */
 export const db = {
-  companies: [] as Company[],
+  companies: [] as StoredCompany[],
   jobs: [] as Job[],
   interviews: [] as StoredInterview[],
-  notes: [] as Note[],
+  notes: [] as StoredNote[],
 }
 
 /** Every request since the test began. */
@@ -44,8 +50,13 @@ export function requestsTo(method: string, path: string): RecordedRequest[] {
   return requests.filter((request) => request.method === method && request.path === path)
 }
 
-export function addCompany(companyName: string, about: string | null = null, industry: string | null = null): Company {
-  const company = { id: nextId++, companyName, industry, about }
+export function addCompany(
+  companyName: string,
+  about: string | null = null,
+  industry: string | null = null,
+  createdAt = timestamp(-40),
+): StoredCompany {
+  const company = { id: nextId++, companyName, industry, about, createdAt, updatedAt: createdAt }
   db.companies.push(company)
   return company
 }
@@ -127,7 +138,12 @@ function withJob(interview: StoredInterview): Interview {
   return { ...interview, jobTitle, companyName: company.companyName, team }
 }
 
-export function addNote(job: Job, note: string, createdAt: string): Note {
+function withJobName(note: StoredNote): Note {
+  const { jobTitle, company } = db.jobs.find(({ id }) => id === note.jobId)!
+  return { ...note, jobTitle, companyName: company.companyName }
+}
+
+export function addNote(job: Job, note: string, createdAt: string): StoredNote {
   const saved = { id: nextId++, jobId: job.id, note, createdAt }
   db.notes.push(saved)
   return saved
@@ -150,6 +166,37 @@ export function problem(status: number, detail: string, errors?: Record<string, 
   return HttpResponse.json({ status, detail, errors }, { status })
 }
 
+/** Adds the figures about the jobs, more simply than the server. The salary is that of the first job with one. */
+function summarize({ updatedAt, ...company }: StoredCompany): CompanySummary {
+  const all = db.jobs.filter((job) => job.company.id === company.id)
+  const current = all.filter((job) => !job.archivedAt)
+  const answered = all.filter((job) => job.appliedDate && job.firstResponseDate)
+  const paid = all.find((job) => job.salaryCurrency)
+  const deadlines = current.flatMap(({ appliedStatus, deadline }) =>
+    appliedStatus === 'SAVED' && deadline && new Date(deadline) >= new Date() ? [deadline] : [],
+  )
+  const activities = [updatedAt, ...all.map(({ createdAt }) => createdAt)]
+  return {
+    ...company,
+    jobCount: all.length,
+    statusCounts: Object.fromEntries(
+      APPLICATION_STATUSES.map((status) => [status, current.filter((job) => job.appliedStatus === status).length]).filter(
+        ([, count]) => count,
+      ),
+    ),
+    salaryCurrency: paid?.salaryCurrency ?? null,
+    salaryMin: paid?.salaryMin ?? null,
+    salaryMax: paid?.salaryMax ?? null,
+    nearestDeadline: deadlines.sort()[0] ?? null,
+    lastActivityAt: activities.sort()[activities.length - 1],
+    responseCount: answered.length,
+    responseDays: answered.reduce(
+      (sum, job) => sum + (parseDate(job.firstResponseDate!).getTime() - parseDate(job.appliedDate!).getTime()) / 86_400_000,
+      0,
+    ),
+  }
+}
+
 const notFound = () => problem(404, '찾을 수 없습니다.')
 const noContent = () => new HttpResponse(null, { status: 204 })
 
@@ -165,6 +212,11 @@ function matching(search: string | null, archived = false): Job[] {
       (job.archivedAt !== null) === archived &&
       `${job.jobTitle} ${job.company.companyName}`.toLowerCase().includes(text),
   )
+}
+
+/** The jobs that are not archived, of one company or of all. */
+function activeJobIds(companyId: string | null): number[] {
+  return matching(null).flatMap(({ id, company }) => (companyId && company.id !== Number(companyId) ? [] : [id]))
 }
 
 function byDeadline(direction: 1 | -1) {
@@ -237,16 +289,29 @@ export const server = setupServer(
     return noContent()
   }),
 
-  http.get('/api/companies', () => {
-    const summaries: CompanySummary[] = db.companies.map((company) => ({
-      ...company,
-      jobCount: db.jobs.filter((job) => job.company.id === company.id).length,
-    }))
-    return HttpResponse.json(summaries)
+  http.get('/api/companies', () =>
+    HttpResponse.json(db.companies.map(summarize).sort((a, b) => a.companyName.localeCompare(b.companyName, 'ko'))),
+  ),
+  http.get('/api/companies/:id', ({ params }) => {
+    const company = db.companies.find(({ id }) => id === Number(params.id))
+    return company ? HttpResponse.json(summarize(company)) : notFound()
+  }),
+  http.get('/api/companies/:id/jobs', ({ params }) => {
+    const jobs = db.jobs.filter(({ company }) => company.id === Number(params.id)).map(toSummary)
+    return HttpResponse.json([...jobs.filter((job) => !job.archivedAt), ...jobs.filter((job) => job.archivedAt)])
+  }),
+  http.put('/api/companies/:id', async ({ params, request }) => {
+    const company = db.companies.find(({ id }) => id === Number(params.id))
+    if (!company) return notFound()
+    return HttpResponse.json(Object.assign(company, await request.json(), { updatedAt: new Date().toISOString() }))
+  }),
+  http.delete('/api/companies/:id', ({ params }) => {
+    db.companies = db.companies.filter(({ id }) => id !== Number(params.id))
+    return noContent()
   }),
   http.post('/api/companies', async ({ request }) => {
     const { companyName, industry, about } = (await request.json()) as Omit<Company, 'id'>
-    return HttpResponse.json(addCompany(companyName.trim(), about, industry), { status: 201 })
+    return HttpResponse.json(addCompany(companyName.trim(), about, industry, new Date().toISOString()), { status: 201 })
   }),
 
   http.get('/api/jobs/status-counts', ({ request }) => {
@@ -315,8 +380,9 @@ export const server = setupServer(
   }),
 
   http.get('/api/interviews', ({ request }) => {
-    const jobId = new URL(request.url).searchParams.get('jobId')
-    const active = matching(null).map(({ id }) => id)
+    const query = new URL(request.url).searchParams
+    const jobId = query.get('jobId')
+    const active = activeJobIds(query.get('companyId'))
     const interviews = db.interviews.filter((interview) =>
       jobId ? interview.jobId === Number(jobId) : active.includes(interview.jobId),
     )
@@ -356,19 +422,20 @@ export const server = setupServer(
   }),
 
   http.get('/api/notes', ({ request }) => {
-    const jobId = Number(new URL(request.url).searchParams.get('jobId'))
-    const notes = db.notes.filter((note) => note.jobId === jobId)
-    return HttpResponse.json(notes.sort((a, b) => b.createdAt.localeCompare(a.createdAt)))
+    const query = new URL(request.url).searchParams
+    const jobs = query.has('companyId') ? activeJobIds(query.get('companyId')) : [Number(query.get('jobId'))]
+    const notes = db.notes.filter((note) => jobs.includes(note.jobId))
+    return HttpResponse.json(notes.map(withJobName).sort((a, b) => b.createdAt.localeCompare(a.createdAt)))
   }),
   http.post('/api/notes', async ({ request }) => {
     const { jobId, note } = (await request.json()) as { jobId: number; note: string }
     const saved = { id: nextId++, jobId, note, createdAt: new Date().toISOString() }
     db.notes.push(saved)
-    return HttpResponse.json(saved, { status: 201 })
+    return HttpResponse.json(withJobName(saved), { status: 201 })
   }),
   http.put('/api/notes/:id', async ({ params, request }) => {
     const note = db.notes.find(({ id }) => id === Number(params.id))
-    return note ? HttpResponse.json(Object.assign(note, await request.json())) : notFound()
+    return note ? HttpResponse.json(withJobName(Object.assign(note, await request.json()))) : notFound()
   }),
   http.delete('/api/notes/:id', ({ params }) => {
     const note = db.notes.find(({ id }) => id === Number(params.id))

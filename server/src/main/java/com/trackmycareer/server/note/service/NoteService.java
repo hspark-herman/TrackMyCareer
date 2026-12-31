@@ -30,6 +30,14 @@ public class NoteService {
 		return noteRepository.findAllByJobIdOrderByCreatedAtDescIdDesc(jobId).stream().map(this::toResponse).toList();
 	}
 
+	/**
+	 * Finds the notes of a company, except those of archived jobs, newest first.
+	 */
+	public List<NoteResponse> findAllOfCompany(Long companyId) {
+		return noteRepository.findAllByJobCompanyIdAndJobArchivedAtIsNullOrderByCreatedAtDescIdDesc(companyId).stream()
+				.map(this::toResponse).toList();
+	}
+
 	public NoteResponse findById(Long id) {
 		return toResponse(getNote(id));
 	}
@@ -63,6 +71,8 @@ public class NoteService {
 	}
 
 	private NoteResponse toResponse(Note note) {
-		return new NoteResponse(note.getId(), note.getJob().getId(), note.getNote(), note.getCreatedAt());
+		Job job = note.getJob();
+		return new NoteResponse(note.getId(), job.getId(), job.getJobTitle(), job.getCompany().getCompanyName(),
+				note.getNote(), note.getCreatedAt());
 	}
 }

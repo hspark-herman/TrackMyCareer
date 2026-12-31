@@ -47,8 +47,8 @@ class NoteServiceTests {
 		given(noteRepository.findAllByJobIdOrderByCreatedAtDescIdDesc(1L))
 				.willReturn(List.of(note(6L, "second"), note(5L, "first")));
 
-		assertThat(noteService.findAll(1L)).containsExactly(new NoteResponse(6L, 1L, "second", CREATED),
-				new NoteResponse(5L, 1L, "first", CREATED));
+		assertThat(noteService.findAll(1L)).containsExactly(new NoteResponse(6L, 1L, "Developer", "Acme", "second", CREATED),
+				new NoteResponse(5L, 1L, "Developer", "Acme", "first", CREATED));
 	}
 
 	@Test
@@ -63,7 +63,7 @@ class NoteServiceTests {
 	void findByIdReturnsNote() {
 		given(noteRepository.findById(5L)).willReturn(Optional.of(note(5L, "first")));
 
-		assertThat(noteService.findById(5L)).isEqualTo(new NoteResponse(5L, 1L, "first", CREATED));
+		assertThat(noteService.findById(5L)).isEqualTo(new NoteResponse(5L, 1L, "Developer", "Acme", "first", CREATED));
 	}
 
 	@Test
@@ -100,7 +100,7 @@ class NoteServiceTests {
 		given(noteRepository.saveAndFlush(note)).willReturn(note);
 
 		assertThat(noteService.update(5L, new NoteUpdateRequest("changed")))
-				.isEqualTo(new NoteResponse(5L, 1L, "changed", CREATED));
+				.isEqualTo(new NoteResponse(5L, 1L, "Developer", "Acme", "changed", CREATED));
 	}
 
 	@Test

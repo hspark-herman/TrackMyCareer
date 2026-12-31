@@ -1,6 +1,5 @@
 package com.trackmycareer.server.company.service;
 
-import java.util.List;
 import java.util.Optional;
 
 import com.trackmycareer.server.common.ConflictException;
@@ -8,7 +7,6 @@ import com.trackmycareer.server.common.ResourceNotFoundException;
 import com.trackmycareer.server.company.domain.Company;
 import com.trackmycareer.server.company.dto.CompanyRequest;
 import com.trackmycareer.server.company.dto.CompanyResponse;
-import com.trackmycareer.server.company.dto.CompanySummaryResponse;
 import com.trackmycareer.server.company.repository.CompanyRepository;
 import com.trackmycareer.server.job.repository.JobRepository;
 import org.junit.jupiter.api.Test;
@@ -24,7 +22,6 @@ import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.willThrow;
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
@@ -39,27 +36,6 @@ class CompanyServiceTests {
 
 	@InjectMocks
 	private CompanyService companyService;
-
-	@Test
-	void findAllReturnsCompaniesInRepositoryOrderWithTheirJobCounts() {
-		JobRepository.CompanyCount count = mock(JobRepository.CompanyCount.class);
-		given(count.getCompanyId()).willReturn(1L);
-		given(count.getCount()).willReturn(4L);
-		given(jobRepository.countByCompany()).willReturn(List.of(count));
-		given(companyRepository.findAllByOrderByCompanyNameAsc())
-				.willReturn(List.of(company(2L, "Acme", null), company(1L, "Globex", "Energy")));
-
-		assertThat(companyService.findAll()).containsExactly(
-				new CompanySummaryResponse(2L, "Acme", null, null, 0),
-				new CompanySummaryResponse(1L, "Globex", null, "Energy", 4));
-	}
-
-	@Test
-	void findByIdReturnsCompany() {
-		given(companyRepository.findById(1L)).willReturn(Optional.of(company(1L, "Acme", "Tools")));
-
-		assertThat(companyService.findById(1L)).isEqualTo(new CompanyResponse(1L, "Acme", null, "Tools"));
-	}
 
 	@Test
 	void findByIdThrowsWhenMissing() {

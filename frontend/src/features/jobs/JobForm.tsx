@@ -43,6 +43,8 @@ interface JobFormProps {
   onSave: (request: JobRequest) => Promise<Job>
 }
 
+type CompanyChoice = Pick<CompanySummary, 'id' | 'companyName' | 'jobCount'>
+
 export function JobForm({ job, initialValues, onSave }: JobFormProps) {
   const navigate = useNavigate()
   const form = useEditForm({
@@ -56,8 +58,8 @@ export function JobForm({ job, initialValues, onSave }: JobFormProps) {
   const { values, errors, setValue } = form
 
   const companies = useApiGet<CompanySummary[]>('/api/companies')
-  const [addedCompanies, setAddedCompanies] = useState<CompanySummary[]>([])
-  const loadedCompanies = companies.data ?? []
+  const [addedCompanies, setAddedCompanies] = useState<CompanyChoice[]>([])
+  const loadedCompanies: CompanyChoice[] = companies.data ?? []
   const allCompanies = [
     ...loadedCompanies,
     ...addedCompanies.filter((added) => !loadedCompanies.some((company) => company.id === added.id)),
@@ -308,7 +310,7 @@ export function JobForm({ job, initialValues, onSave }: JobFormProps) {
 }
 
 /** The job being edited is not one of the others. */
-function describeOtherJobs(company: CompanySummary, job?: Job): string {
+function describeOtherJobs(company: CompanyChoice, job?: Job): string {
   const others = company.jobCount - (job?.company.id === company.id ? 1 : 0)
   return others > 0 ? `이 회사의 다른 공고 ${others}건을 관리 중` : '이 회사의 첫 공고'
 }
