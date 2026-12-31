@@ -1,4 +1,4 @@
-import { apiDownload } from '@/lib/api'
+import { downloadFile } from '@/lib/download'
 
 /** How many entries there are, with archived jobs. */
 export interface BackupSummary {
@@ -25,13 +25,7 @@ export function getLastBackupAt(): string | null {
 
 /** Saves a backup file through the browser and returns the time. */
 export async function downloadBackup(): Promise<string> {
-  const { blob, fileName } = await apiDownload('/api/backup')
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = fileName ?? 'track-my-career.json'
-  link.click()
-  setTimeout(() => URL.revokeObjectURL(url))
+  await downloadFile('/api/backup', 'track-my-career.json')
   const now = new Date().toISOString()
   localStorage.setItem(LAST_BACKUP_KEY, now)
   return now

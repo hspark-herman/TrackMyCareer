@@ -3,9 +3,12 @@ package com.trackmycareer.server.company.service;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import com.trackmycareer.server.common.ConflictException;
+import com.trackmycareer.server.common.CsvFile;
 import com.trackmycareer.server.common.ResourceNotFoundException;
 import com.trackmycareer.server.company.domain.Company;
 import com.trackmycareer.server.company.dto.CompanyRequest;
@@ -35,6 +38,15 @@ public class CompanyService {
 		return companyRepository.findAllByOrderByCompanyNameAsc().stream()
 				.map((company) -> CompanyFigures.summarize(company, jobs.getOrDefault(company.getId(), List.of()), now))
 				.toList();
+	}
+
+	/**
+	 * Writes these companies in the given order, without any that was deleted meanwhile.
+	 */
+	public CsvFile export(List<Long> ids) {
+		Map<Long, CompanySummaryResponse> companies = findAll().stream()
+				.collect(Collectors.toMap(CompanySummaryResponse::id, Function.identity()));
+		return CompanyCsv.of(ids.stream().map(companies::get).filter(Objects::nonNull).toList());
 	}
 
 	public CompanySummaryResponse findById(Long id) {

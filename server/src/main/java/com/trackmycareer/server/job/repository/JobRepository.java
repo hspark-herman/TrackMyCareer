@@ -47,6 +47,9 @@ public interface JobRepository extends JpaRepository<Job, Long> {
 	long countByAppliedStatusAndArchivedAtIsNull(ApplicationStatus appliedStatus);
 
 	@EntityGraph(attributePaths = "company")
+	List<Job> findAllByOrderByCreatedAtDescIdDesc();
+
+	@EntityGraph(attributePaths = "company")
 	List<Job> findAllByJobUrlOrderByIdAsc(String jobUrl);
 
 	@EntityGraph(attributePaths = "company")

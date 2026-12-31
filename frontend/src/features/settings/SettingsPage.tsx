@@ -15,7 +15,7 @@ export function SettingsPage() {
       <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-1">
         <div className="flex flex-col gap-0.5">
           <h1 className="text-2xl leading-9 font-semibold tracking-[-0.02em]">설정</h1>
-          <p className="text-muted-foreground">데이터를 백업하고 복원합니다.</p>
+          <p className="text-muted-foreground">데이터를 백업하고 복원하거나 CSV로 받습니다.</p>
         </div>
         <span role="status" className="inline-flex items-center gap-2 text-[13px] text-muted-foreground">
           {done && (

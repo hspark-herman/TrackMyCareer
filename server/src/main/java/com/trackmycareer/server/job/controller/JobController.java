@@ -3,6 +3,7 @@ package com.trackmycareer.server.job.controller;
 import java.net.URI;
 import java.util.List;
 
+import com.trackmycareer.server.common.CsvResponse;
 import com.trackmycareer.server.common.PageResponse;
 import com.trackmycareer.server.job.dto.DuplicateJobResponse;
 import com.trackmycareer.server.job.dto.JobArchiveRequest;
@@ -54,6 +55,20 @@ public class JobController {
 	@GetMapping("/status-counts")
 	public JobStatusCountsResponse countByStatus(@Valid @ModelAttribute JobFilterRequest filter) {
 		return jobService.countByStatus(filter);
+	}
+
+	/**
+	 * Exports every page of the list. Its page and size are ignored.
+	 */
+	@GetMapping("/export")
+	public ResponseEntity<byte[]> export(@Valid @ModelAttribute JobFilterRequest filter,
+			@Valid @ModelAttribute JobSearchRequest request) {
+		return CsvResponse.of(jobService.export(filter, request), "jobs");
+	}
+
+	@GetMapping("/export/all")
+	public ResponseEntity<byte[]> exportAll() {
+		return CsvResponse.of(jobService.exportAll(), "jobs");
 	}
 
 	@GetMapping("/sources")

@@ -1,6 +1,9 @@
 import { useCallback, useRef, type RefObject } from 'react'
 
 import { CLOCK_ICON, COMPANY_ICON, Icon, INTERVIEW_ICON, SEARCH_ICON } from '@/components/Icon'
+import { DoneToast } from '@/components/DoneToast'
+import { ExportButton } from '@/components/ExportButton'
+import { FailureToast } from '@/components/FailureToast'
 import { LoadError } from '@/components/LoadError'
 import { Loading } from '@/components/Loading'
 import { Pagination } from '@/components/Pagination'
@@ -14,7 +17,9 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Skeleton } from '@/components/ui/skeleton'
 import { Toggle } from '@/components/ui/toggle'
 import { daysUntil } from '@/lib/date'
+import { useAction } from '@/lib/useAction'
 import { useApiGet } from '@/lib/useApiGet'
+import { useCsvExport } from '@/lib/useCsvExport'
 
 import { CARD_GRID, CompanyCards } from './CompanyCards'
 import { CompanyTable } from './CompanyTable'
@@ -72,7 +77,10 @@ export function CompaniesPage() {
             </p>
           )}
         </div>
-        <NewCompanyDialog companies={companies ?? []} onChanged={retry} />
+        <div className="flex flex-wrap gap-2">
+          {companies && companies.length > 0 && <CompanyExport companies={companies} />}
+          <NewCompanyDialog companies={companies ?? []} onChanged={retry} />
+        </div>
       </header>
 
       {!companies && <CompaniesLoading />}
@@ -91,6 +99,25 @@ export function CompaniesPage() {
         </>
       )}
     </div>
+  )
+}
+
+/** Exports the companies that the list finds, across all pages, in its order. */
+function CompanyExport({ companies }: { companies: CompanySummary[] }) {
+  const { params } = useCompanyListParams()
+  const { isRunning, failure, dismissFailure, run } = useAction()
+  const csv = useCsvExport(run, (count) => `회사 ${count}곳을 CSV로 받았습니다.`)
+  const found = findCompanies(companies, params)
+
+  return (
+    <>
+      <ExportButton
+        disabled={isRunning || found.length === 0}
+        onClick={() => csv.start(`/api/companies/export?ids=${found.map(({ id }) => id).join(',')}`)}
+      />
+      <DoneToast message={failure ? undefined : csv.message} onClose={csv.clearMessage} />
+      <FailureToast failure={failure} onClose={dismissFailure} />
+    </>
   )
 }
 

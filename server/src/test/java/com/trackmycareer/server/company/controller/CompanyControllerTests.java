@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 
 import com.trackmycareer.server.common.ConflictException;
+import com.trackmycareer.server.common.CsvFile;
 import com.trackmycareer.server.common.ResourceNotFoundException;
 import com.trackmycareer.server.company.dto.CompanyRequest;
 import com.trackmycareer.server.company.dto.CompanyResponse;
@@ -52,6 +53,23 @@ class CompanyControllerTests {
 
 	@MockitoBean
 	private JobService jobService;
+
+	@Test
+	void exportsTheGivenCompanies() {
+		given(companyService.export(List.of(3L, 1L))).willReturn(new CsvFile(2, "회사"));
+
+		MvcTestResult result = mvc.get().uri("/api/companies/export?ids=3,1").exchange();
+
+		assertThat(result).hasStatusOk().hasHeader("X-Row-Count", "2").hasContentType("text/csv;charset=UTF-8");
+		assertThat(result).headers().hasHeaderSatisfying("Content-Disposition", (values) -> assertThat(values)
+				.singleElement().asString().contains("track-my-career-companies-"));
+	}
+
+	@Test
+	void requiresTheCompaniesToExport() {
+		assertThat(mvc.get().uri("/api/companies/export")).hasStatus(HttpStatus.BAD_REQUEST);
+		verifyNoInteractions(companyService);
+	}
 
 	@Test
 	void listsCompanies() {

@@ -8,6 +8,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 
+import com.trackmycareer.server.common.CsvFile;
 import com.trackmycareer.server.common.PageResponse;
 import com.trackmycareer.server.common.ResourceNotFoundException;
 import com.trackmycareer.server.company.domain.Company;
@@ -33,6 +34,7 @@ import com.trackmycareer.server.job.repository.JobFilter.DeadlineRange;
 import com.trackmycareer.server.job.repository.JobRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -58,6 +60,21 @@ public class JobService {
 		PageRequest pageable = PageRequest.of(request.page(), request.size(), toSort(request.sort()));
 		return PageResponse.from(jobRepository.search(toFilter(filter), request.status(), request.archived(),
 				pageable).map(this::toSummary));
+	}
+
+	/**
+	 * Writes every job that {@link #search} finds, across all pages, in the same order.
+	 */
+	public CsvFile export(JobFilterRequest filter, JobSearchRequest request) {
+		return JobCsv.of(jobRepository.search(toFilter(filter), request.status(), request.archived(),
+				Pageable.unpaged(toSort(request.sort()))).getContent());
+	}
+
+	/**
+	 * Writes every job, archived ones included, newest first.
+	 */
+	public CsvFile exportAll() {
+		return JobCsv.of(jobRepository.findAllByOrderByCreatedAtDescIdDesc());
 	}
 
 	/**
