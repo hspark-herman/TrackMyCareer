@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
-import { beforeEach, expect, test } from 'vitest'
+import { beforeEach, describe, expect, it, test } from 'vitest'
 
 import { addCompany, addInterview, addJob, addNote, backupFile, db, problem, requestsTo, server } from '@/test/fakeApi'
 import { recordDownloads } from '@/test/downloads'
@@ -178,4 +178,102 @@ test.each([
 
   expect(await screen.findByRole('alert')).toHaveTextContent('백업 파일이 아니거나 파일이 손상되었습니다.')
   expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+})
+
+describe('the calendar file', () => {
+  it('has the upcoming interviews', async () => {
+    const job = addJob()
+    addInterview(job, '2027-01-05T14:00:00')
+    addInterview(job, '2026-12-20T14:00:00')
+    const user = renderApp('/settings')
+    expect(await screen.findByText(/^예정된 면접 1건을 \.ics 파일로 받습니다\./)).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: '파일 받기' }))
+
+    expect(await screen.findByText('면접 1건을 파일로 받았습니다')).toBeInTheDocument()
+    expect(downloads).toEqual(['track-my-career-interviews-2026-12-30-1000.ics'])
+  })
+
+  it('is not offered without upcoming interviews', async () => {
+    renderApp('/settings')
+
+    expect(await screen.findByText('예정된 면접이 없습니다.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '파일 받기' })).toBeDisabled()
+  })
+
+  it('explains why it failed', async () => {
+    addInterview(addJob(), '2027-01-05T14:00:00')
+    server.use(http.get('/api/interviews/calendar', () => problem(500, '서버에서 오류가 발생했습니다.')))
+    const user = renderApp('/settings')
+    await screen.findByText(/^예정된 면접 1건/)
+
+    await user.click(screen.getByRole('button', { name: '파일 받기' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('서버에서 오류가 발생했습니다.')
+    expect(downloads).toEqual([])
+  })
+})
+
+describe('deleting everything', () => {
+  async function openDialog(user: ReturnType<typeof renderApp>) {
+    await user.click(await screen.findByRole('button', { name: '모두 삭제' }))
+    return within(await screen.findByRole('alertdialog', { name: '모든 데이터를 삭제할까요?' }))
+  }
+
+  it('needs the confirmation to be typed, and leads to the empty dashboard', async () => {
+    addSampleData()
+    db.settings = { ...db.settings, startPage: 'JOBS' }
+    localStorage.setItem('unsavedJob.new', '{}')
+    localStorage.setItem('unsavedInterview.5.draft7', '{}')
+    localStorage.setItem('companyView', 'table')
+    const user = renderApp('/settings')
+    await screen.findByText('공고 2건, 회사 1곳, 면접 1건, 메모 1건')
+    const dialog = await openDialog(user)
+    expect(dialog.getByText(/^공고 2건, 회사 1곳, 면접 1건, 메모 1건과 작성 중인 항목이 모두 삭제됩니다\./)).toBeInTheDocument()
+    const confirm = dialog.getByRole('button', { name: '삭제' })
+
+    await user.type(dialog.getByLabelText("계속하려면 '모두 삭제'를 입력하세요"), '모두')
+    expect(confirm).toBeDisabled()
+    await user.type(dialog.getByLabelText("계속하려면 '모두 삭제'를 입력하세요"), ' 삭제 ')
+    await user.click(confirm)
+
+    expect(await screen.findByRole('heading', { level: 1, name: '대시보드' })).toBeInTheDocument()
+    expect(db.jobs).toEqual([])
+    expect(db.settings.startPage).toBe('JOBS')
+    // The input that a form could not save belongs to the data, unlike the view of a list.
+    expect(Object.keys(localStorage)).not.toContain('unsavedJob.new')
+    expect(Object.keys(localStorage)).not.toContain('unsavedInterview.5.draft7')
+    expect(localStorage.getItem('companyView')).toBe('table')
+  })
+
+  it('offers a backup first, and forgets what was typed when it is closed', async () => {
+    addSampleData()
+    const user = renderApp('/settings')
+    let dialog = await openDialog(user)
+    await user.click(dialog.getByRole('button', { name: '먼저 백업하기' }))
+    expect(await dialog.findByRole('button', { name: '백업했습니다' })).toBeInTheDocument()
+    expect(downloads).toHaveLength(1)
+
+    await user.type(dialog.getByRole('textbox'), '모두 삭제')
+    await user.click(dialog.getByRole('button', { name: '취소' }))
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '모두 삭제' })).toHaveFocus()
+    dialog = await openDialog(user)
+    expect(dialog.getByRole('button', { name: '삭제' })).toBeDisabled()
+    expect(db.jobs).toHaveLength(2)
+  })
+
+  it('stays open with the reason when it fails', async () => {
+    addSampleData()
+    localStorage.setItem('unsavedJob.new', '{}')
+    server.use(http.delete('/api/data', () => problem(500, '서버에서 오류가 발생했습니다.')))
+    const user = renderApp('/settings')
+    const dialog = await openDialog(user)
+
+    await user.type(dialog.getByRole('textbox'), '모두 삭제')
+    await user.click(dialog.getByRole('button', { name: '삭제' }))
+
+    expect(await dialog.findByRole('alert')).toHaveTextContent('서버에서 오류가 발생했습니다.')
+    expect(localStorage.getItem('unsavedJob.new')).toBe('{}')
+  })
 })

@@ -1,5 +1,6 @@
 package com.trackmycareer.server.interview.service;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -10,6 +11,7 @@ import com.trackmycareer.server.draft.repository.DraftRepository;
 import com.trackmycareer.server.interview.domain.Interview;
 import com.trackmycareer.server.interview.domain.InterviewResult;
 import com.trackmycareer.server.interview.domain.Interviewer;
+import com.trackmycareer.server.interview.dto.CalendarFile;
 import com.trackmycareer.server.interview.dto.InterviewOverlapRequest;
 import com.trackmycareer.server.interview.dto.InterviewOverlapsResponse;
 import com.trackmycareer.server.interview.dto.InterviewRequest;
@@ -65,10 +67,14 @@ public class InterviewService {
 	 * Finds the interviews whose date and time have not passed, nearest first.
 	 */
 	public List<UpcomingInterviewResponse> findUpcoming() {
-		return interviewRepository
-				.findAllByInterviewAtGreaterThanEqualAndJobArchivedAtIsNullOrderByInterviewAtAscIdAsc(
-						LocalDateTime.now())
-				.stream().map(this::toUpcoming).toList();
+		return getUpcoming().stream().map(this::toUpcoming).toList();
+	}
+
+	/**
+	 * Writes the upcoming interviews as a file for calendar apps.
+	 */
+	public CalendarFile exportUpcoming() {
+		return InterviewCalendar.write(getUpcoming(), Instant.now());
 	}
 
 	public InterviewResponse findById(Long id) {
@@ -140,6 +146,12 @@ public class InterviewService {
 			interview.getJob().changeStatus(ApplicationStatus.REJECTED, LocalDate.now());
 		}
 		return toResponse(interviewRepository.saveAndFlush(interview));
+	}
+
+	private List<Interview> getUpcoming() {
+		return interviewRepository
+				.findAllByInterviewAtGreaterThanEqualAndJobArchivedAtIsNullOrderByInterviewAtAscIdAsc(
+						LocalDateTime.now());
 	}
 
 	private Job getJob(Long id) {

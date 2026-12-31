@@ -195,6 +195,14 @@ describe('InterviewsPage', () => {
   })
 })
 
+it('leads to the calendar file in the settings', async () => {
+  const user = renderApp('/interviews')
+
+  await user.click(await screen.findByRole('link', { name: '캘린더 파일' }))
+
+  expect(await screen.findByRole('region', { name: '캘린더' })).toBeInTheDocument()
+})
+
 describe('the calendar of the InterviewsPage', () => {
   const cell = (text: string) => screen.getByRole('link', { name: text }).closest('td')
 

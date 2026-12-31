@@ -16,7 +16,7 @@ src/main/java/com/trackmycareer/server
 ├── draft          # 임시 저장 (job과 같은 구성, 내용은 JSON 그대로 저장)
 ├── dashboard      # 대시보드 집계 (자체 Entity 없음)
 ├── settings       # 설정 (job과 같은 구성, 행은 최대 하나)
-├── backup         # 백업과 복원 (자체 Entity 없음, Repository는 JPA 대신 SQL 사용)
+├── backup         # 백업과 복원, 모두 삭제 (자체 Entity 없음, Repository는 JPA 대신 SQL 사용)
 └── common         # 여러 기능이 함께 쓰는 공통 코드
 
 의존 방향: Controller -> Service -> Repository -> Entity

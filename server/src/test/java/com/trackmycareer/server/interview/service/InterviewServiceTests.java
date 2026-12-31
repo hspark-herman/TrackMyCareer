@@ -1,5 +1,6 @@
 package com.trackmycareer.server.interview.service;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -269,6 +270,16 @@ class InterviewServiceTests {
 		assertThat(upcoming.get(0).jobDescriptionStart()).startsWith("Tasks - aaa").hasSize(200);
 		assertThat(upcoming.get(1))
 				.isEqualTo(new UpcomingInterviewResponse(6L, FUTURE, "면접", 1L, "Developer", "Acme", null, REMINDERS));
+	}
+
+	@Test
+	void exportsTheUpcomingInterviews() {
+		Interview interview = interview(5L, "전화 면접", FUTURE);
+		ReflectionTestUtils.setField(interview, "updatedAt", Instant.EPOCH);
+		given(interviewRepository.findAllByInterviewAtGreaterThanEqualAndJobArchivedAtIsNullOrderByInterviewAtAscIdAsc(
+				any(LocalDateTime.class))).willReturn(List.of(interview));
+
+		assertThat(interviewService.exportUpcoming().text()).contains("SUMMARY:Acme · 전화 면접");
 	}
 
 	private void savesInterviews() {

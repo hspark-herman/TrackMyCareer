@@ -1,22 +1,17 @@
-import { useState } from 'react'
-
-import { Alert } from '@/components/ui/alert'
 import {
   AlertDialog,
-  AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
-  AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
-import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableRowHead } from '@/components/ui/table'
 import { apiPostText } from '@/lib/api'
 import { formatTimestampWithTime } from '@/lib/date'
 import { useAction } from '@/lib/useAction'
 
 import type { BackupSummary, ChosenBackup } from './backup'
+import { BackupFirstFooter } from './BackupFirstFooter'
 
 const ROWS = [
   { key: 'jobs', label: '공고', unit: '건' },
@@ -38,11 +33,7 @@ interface RestoreDialogProps {
 
 /** Restoring replaces everything, so this shows what is lost and offers a backup first. */
 export function RestoreDialog({ backup, current, onBackup, onRestored, onClose, restoreFocus }: RestoreDialogProps) {
-  const [isBackedUp, setIsBackedUp] = useState(false)
-  const backingUp = useAction()
   const restoring = useAction()
-  const isBusy = backingUp.isRunning || restoring.isRunning
-  const message = restoring.message ?? backingUp.message
 
   return (
     <AlertDialog open={backup !== null} onOpenChange={(open) => !open && !restoring.isRunning && onClose()}>
@@ -79,42 +70,16 @@ export function RestoreDialog({ backup, current, onBackup, onRestored, onClose, 
                 ))}
               </TableBody>
             </Table>
-            {message && <Alert>{message}</Alert>}
-            <AlertDialogFooter className="flex-wrap justify-between">
-              <Button
-                variant="outline"
-                size="lg"
-                disabled={isBusy}
-                onClick={() =>
-                  backingUp.run(async () => {
-                    await onBackup()
-                    setIsBackedUp(true)
-                  })
-                }
-              >
-                {isBackedUp ? '백업했습니다' : '먼저 백업하기'}
-              </Button>
-              <div className="flex gap-2">
-                <AlertDialogCancel asChild>
-                  <Button variant="outline" size="lg" disabled={restoring.isRunning}>
-                    취소
-                  </Button>
-                </AlertDialogCancel>
-                <Button
-                  variant="destructive"
-                  size="lg"
-                  disabled={isBusy}
-                  onClick={() =>
-                    restoring.run(async () => {
-                      await apiPostText('/api/backup/restore', backup.text)
-                      onRestored()
-                    })
-                  }
-                >
-                  {restoring.isRunning ? '복원하는 중' : '복원'}
-                </Button>
-              </div>
-            </AlertDialogFooter>
+            <BackupFirstFooter
+              onBackup={onBackup}
+              action={restoring}
+              onConfirm={async () => {
+                await apiPostText('/api/backup/restore', backup.text)
+                onRestored()
+              }}
+              label="복원"
+              runningLabel="복원하는 중"
+            />
           </>
         )}
       </AlertDialogContent>

@@ -8,6 +8,7 @@ import com.trackmycareer.server.common.ResourceNotFoundException;
 import com.trackmycareer.server.interview.domain.InterviewFormat;
 import com.trackmycareer.server.interview.domain.InterviewType;
 import com.trackmycareer.server.interview.domain.Reminders;
+import com.trackmycareer.server.interview.dto.CalendarFile;
 import com.trackmycareer.server.interview.dto.InterviewOverlapRequest;
 import com.trackmycareer.server.interview.dto.InterviewOverlapsResponse;
 import com.trackmycareer.server.interview.dto.InterviewRequest;
@@ -71,6 +72,17 @@ class InterviewControllerTests {
 
 		assertThat(mvc.get().uri("/api/interviews?jobId=1")).hasStatusOk().bodyJson()
 				.isStrictlyEqualTo("[" + JSON + "]");
+	}
+
+	@Test
+	void exportsUpcomingInterviewsAsACalendarFile() {
+		given(interviewService.exportUpcoming()).willReturn(new CalendarFile("BEGIN:VCALENDAR\r\n면접\r\n", 3));
+
+		assertThat(mvc.get().uri("/api/interviews/calendar")).hasStatusOk()
+				.hasContentType("text/calendar;charset=UTF-8").hasHeader("X-Row-Count", "3")
+				.hasBodyTextEqualTo("BEGIN:VCALENDAR\r\n면접\r\n").headers()
+				.hasHeaderSatisfying("Content-Disposition", (values) -> assertThat(values).singleElement().asString()
+						.matches("attachment; filename=\"track-my-career-interviews-[-0-9]{15}\\.ics\""));
 	}
 
 	@Test

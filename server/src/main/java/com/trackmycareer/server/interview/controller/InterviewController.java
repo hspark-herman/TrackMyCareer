@@ -3,6 +3,8 @@ package com.trackmycareer.server.interview.controller;
 import java.net.URI;
 import java.util.List;
 
+import com.trackmycareer.server.common.FileResponse;
+import com.trackmycareer.server.interview.dto.CalendarFile;
 import com.trackmycareer.server.interview.dto.InterviewOverlapRequest;
 import com.trackmycareer.server.interview.dto.InterviewOverlapsResponse;
 import com.trackmycareer.server.interview.dto.InterviewRequest;
@@ -49,6 +51,12 @@ public class InterviewController {
 	@GetMapping("/overlaps")
 	public InterviewOverlapsResponse findOverlaps(@Valid @ModelAttribute InterviewOverlapRequest request) {
 		return interviewService.findOverlaps(request);
+	}
+
+	@GetMapping("/calendar")
+	public ResponseEntity<byte[]> exportUpcoming() {
+		CalendarFile file = interviewService.exportUpcoming();
+		return FileResponse.of("calendar", "interviews", "ics", file.text(), file.eventCount());
 	}
 
 	@PostMapping

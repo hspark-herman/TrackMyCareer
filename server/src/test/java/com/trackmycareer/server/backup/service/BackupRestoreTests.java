@@ -28,6 +28,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.core.io.ClassPathResource;
@@ -58,6 +60,9 @@ class BackupRestoreTests {
 
 	@Autowired
 	private RestoreService restoreService;
+
+	@Autowired
+	private DataDeletionService dataDeletionService;
 
 	@Autowired
 	private BackupRepository backupRepository;
@@ -251,6 +256,28 @@ class BackupRestoreTests {
 				jsonMapper.readValue(new ClassPathResource("backup/v4.json").getInputStream(), BackupFile.class));
 
 		assertThat(startPages()).containsExactly("JOBS");
+	}
+
+	@Test
+	void deletesEverythingExceptTheSettings() {
+		BackupFile backup = throughJson(backupService.createBackup());
+
+		dataDeletionService.deleteAll(" 모두 삭제 ");
+
+		assertThat(backupService.createBackup().tables()).allSatisfy(
+				(table, rows) -> assertThat(rows).as(table).hasSize(table.equals("settings") ? 1 : 0));
+		restoreService.restore(backup);
+		assertThat(throughJson(backupService.createBackup()).tables()).isEqualTo(backup.tables());
+	}
+
+	@ParameterizedTest
+	@NullSource
+	@ValueSource(strings = { "", "삭제", "모두삭제" })
+	void deletesNothingWithoutTheConfirmation(String confirmation) {
+		assertThatExceptionOfType(BadRequestException.class)
+				.isThrownBy(() -> dataDeletionService.deleteAll(confirmation)).withMessageContaining("모두 삭제");
+
+		assertThat(backupService.getSummary()).isEqualTo(new BackupSummaryResponse(2, 2, 1, 2));
 	}
 
 	/** Reminders came with V8. Interviews that were planned without them must not start to remind. */
