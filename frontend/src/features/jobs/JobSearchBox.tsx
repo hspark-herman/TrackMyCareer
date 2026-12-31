@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 
-import { Icon } from '@/components/Icon'
+import { Icon, SEARCH_ICON } from '@/components/Icon'
 import { Input } from '@/components/ui/input'
 
 const DELAY_MS = 300
@@ -49,7 +49,7 @@ export function JobSearchBox({ search, onSearch, isLive }: JobSearchBoxProps) {
         onSearch(value.trim())
       }}
     >
-      <Icon path="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14M16 16l5 5" className="absolute top-2.5 left-3 text-muted-foreground" />
+      <Icon path={SEARCH_ICON} className="absolute top-2.5 left-3 text-muted-foreground" />
       <Input
         type="search"
         aria-label="공고 검색"

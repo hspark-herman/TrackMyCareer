@@ -1,9 +1,10 @@
-import { ErrorNotice } from '@/components/ErrorNotice'
+import { LoadError } from '@/components/LoadError'
 import { NoJobsYet } from '@/components/NoJobsYet'
 import { formatLongDate } from '@/lib/date'
 import { useApiGet } from '@/lib/useApiGet'
 
 import { AddOpportunity } from './AddOpportunity'
+import { DashboardLoading } from './DashboardLoading'
 import { SummaryCards } from './SummaryCards'
 import type { Dashboard } from './types'
 import { UpcomingDeadlines } from './UpcomingDeadlines'
@@ -12,6 +13,8 @@ import { UpcomingInterviews } from './UpcomingInterviews'
 export function DashboardPage() {
   const { data: dashboard, error, retry } = useApiGet<Dashboard>('/api/dashboard')
 
+  if (error) return <LoadError error={error} onRetry={retry} />
+
   return (
     <div className="flex flex-col gap-4">
       <header className="flex min-h-9 flex-wrap items-center justify-between gap-x-3 gap-y-2">
@@ -19,13 +22,7 @@ export function DashboardPage() {
         <span className="text-muted-foreground">{formatLongDate(new Date())}</span>
       </header>
 
-      {error && <ErrorNotice message={error} onRetry={retry} />}
-
-      {!error && !dashboard && (
-        <p role="status" className="text-muted-foreground">
-          대시보드를 불러오는 중입니다.
-        </p>
-      )}
+      {!dashboard && <DashboardLoading />}
 
       {dashboard && (
         <>

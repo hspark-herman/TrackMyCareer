@@ -1,4 +1,5 @@
 import { RecordSection } from '@/components/RecordSection'
+import type { ApiError } from '@/lib/api'
 import { formatDate, formatDateTime, formatDaysAgo, formatTimeLeft, parseDateTime } from '@/lib/date'
 import { useNow } from '@/lib/useNow'
 import { cn } from '@/lib/utils'
@@ -10,7 +11,7 @@ interface InterviewSectionProps {
   jobId: number
   jobName: string
   /** Oldest first, which gives each interview its number. */
-  interviews: { data?: Interview[]; error?: string; retry: () => void }
+  interviews: { data?: Interview[]; error?: ApiError; retry: () => void }
 }
 
 export function InterviewSection({ jobId, jobName, interviews }: InterviewSectionProps) {

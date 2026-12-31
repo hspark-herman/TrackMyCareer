@@ -1,4 +1,5 @@
 import { RecordSection } from '@/components/RecordSection'
+import type { ApiError } from '@/lib/api'
 import { formatDaysAgo, formatTimestamp, formatTimestampWithTime, toApiDate } from '@/lib/date'
 
 import { NoteForm } from './NoteForm'
@@ -7,7 +8,7 @@ import type { Note } from './types'
 interface NoteSectionProps {
   jobId: number
   jobName: string
-  notes: { data?: Note[]; error?: string; retry: () => void }
+  notes: { data?: Note[]; error?: ApiError; retry: () => void }
 }
 
 export function NoteSection({ jobId, jobName, notes }: NoteSectionProps) {

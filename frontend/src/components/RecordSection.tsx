@@ -5,6 +5,7 @@ import { DeleteDialog } from '@/components/DeleteDialog'
 import { ErrorNotice } from '@/components/ErrorNotice'
 import { FormDialogContent } from '@/components/FormDialogContent'
 import { Icon, PLUS_ICON } from '@/components/Icon'
+import { Loading } from '@/components/Loading'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogTrigger } from '@/components/ui/dialog'
 import {
@@ -13,6 +14,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { Skeleton } from '@/components/ui/skeleton'
+import type { ApiError } from '@/lib/api'
 
 interface RecordTexts {
   /** What the row shows, next to its menu. */
@@ -30,7 +33,7 @@ interface RecordSectionProps<T extends { id: number }> {
   path: string
   /** Shown under the title of the add and edit dialogs. */
   jobName: string
-  records: { data?: T[]; error?: string; retry: () => void }
+  records: { data?: T[]; error?: ApiError; retry: () => void }
   describe: (record: T, index: number) => RecordTexts
   /** Renders the form for a new record, or for the given one. */
   renderForm: (record: T | null, onSaved: () => void) => ReactNode
@@ -63,7 +66,13 @@ export function RecordSection<T extends { id: number }>(props: RecordSectionProp
         </Dialog>
       }
     >
-      {records.error && <ErrorNotice message={records.error} onRetry={records.retry} />}
+      {records.error && <ErrorNotice error={records.error} onRetry={records.retry} />}
+      {!records.error && !records.data && (
+        <Loading label={`${name}${props.particle} 불러오는 중입니다`} className="flex flex-col gap-3 border-t py-4">
+          <Skeleton className="w-2/5" />
+          <Skeleton className="h-3 w-3/5" />
+        </Loading>
+      )}
       {records.data?.length === 0 && (
         <p className="border-t py-[13px] text-muted-foreground">아직 등록한 {name}
           {props.particle === '을' ? '이' : '가'} 없습니다.

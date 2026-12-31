@@ -4,7 +4,6 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { Breadcrumb } from '@/components/Breadcrumb'
 import { Card } from '@/components/Card'
 import { DeleteDialog } from '@/components/DeleteDialog'
-import { ErrorNotice } from '@/components/ErrorNotice'
 import { ARCHIVE_ICON, Icon, UNARCHIVE_ICON } from '@/components/Icon'
 import { JobAvatar } from '@/components/JobAvatar'
 import { Markdown } from '@/components/Markdown'
@@ -16,11 +15,13 @@ import { InterviewSection } from '@/features/interviews/InterviewSection'
 import type { Interview } from '@/features/interviews/types'
 import { NoteSection } from '@/features/notes/NoteSection'
 import type { Note } from '@/features/notes/types'
-import { apiDelete, apiPut } from '@/lib/api'
+import { apiDelete, apiPut, type ApiError } from '@/lib/api'
 import { daysUntil, formatDeadlineTime, formatFullDate, toApiDate } from '@/lib/date'
 import { useAction } from '@/lib/useAction'
 import { useApiGet } from '@/lib/useApiGet'
 
+import { JobLoadError } from './JobLoadError'
+import { JobDetailLoading } from './JobPlaceholders'
 import { JobTabs } from './JobTabs'
 import { STATUS_TARGETS, WORK_TYPE_LABELS } from './labels'
 import { formatSalary } from './salary'
@@ -46,6 +47,8 @@ function JobDetail({ id }: { id: string }) {
   const location = useLocation()
   const listSearch = (location.state as { listSearch?: string } | null)?.listSearch ?? ''
 
+  if (error) return <JobLoadError error={error} onRetry={retry} />
+
   return (
     <div className="flex flex-col gap-4">
       <div className="flex min-h-9 flex-wrap items-center justify-between gap-3">
@@ -53,12 +56,7 @@ function JobDetail({ id }: { id: string }) {
         {job && <JobActions job={job} interviewCount={interviews.data?.length} noteCount={notes.data?.length} />}
       </div>
 
-      {error && <ErrorNotice message={error} onRetry={retry} />}
-      {!error && !job && (
-        <p role="status" className="text-muted-foreground">
-          공고를 불러오는 중입니다.
-        </p>
-      )}
+      {!job && <JobDetailLoading />}
       {job && <LoadedJob job={job} interviews={interviews} notes={notes} onChanged={retry} />}
     </div>
   )
@@ -66,7 +64,7 @@ function JobDetail({ id }: { id: string }) {
 
 interface Records<T> {
   data?: T[]
-  error?: string
+  error?: ApiError
   retry: () => void
 }
 

@@ -246,6 +246,7 @@ export const server = setupServer(
     HttpResponse.json(addJob(fromRequest((await request.json()) as JobRequest)), { status: 201 }),
   ),
   http.get('/api/jobs/:id', ({ params }) => {
+    if (!/^\d+$/.test(String(params.id))) return problem(400, '잘못된 요청입니다.')
     const job = db.jobs.find(({ id }) => id === Number(params.id))
     return job ? HttpResponse.json(job) : problem(404, `공고(id: ${params.id})를 찾을 수 없습니다.`)
   }),

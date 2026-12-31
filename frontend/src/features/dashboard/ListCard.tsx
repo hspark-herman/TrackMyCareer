@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
 
+import { Icon } from '@/components/Icon'
 import { Pagination } from '@/components/Pagination'
 
 const PAGE_SIZE = 5
@@ -11,13 +12,14 @@ interface ListCardProps<T> {
   items: T[]
   /** How the items are sorted. Another order starts again at the first page. */
   order?: string
-  emptyMessage: string
+  /** Shown instead of the list and the actions when there are no items. */
+  empty: EmptyListProps
   /** Renders a list item, which needs a key. */
   renderItem: (item: T) => ReactNode
 }
 
 /** A titled list that shows 5 items at a time. The items are all loaded, so changing the page needs no request. */
-export function ListCard<T>({ title, description, actions, items, order, emptyMessage, renderItem }: ListCardProps<T>) {
+export function ListCard<T>({ title, description, actions, items, order, empty, renderItem }: ListCardProps<T>) {
   const [selected, setSelected] = useState({ order, page: 1 })
   const selectedPage = selected.order === order ? selected.page : 1
   const totalPages = Math.ceil(items.length / PAGE_SIZE)
@@ -31,10 +33,10 @@ export function ListCard<T>({ title, description, actions, items, order, emptyMe
           <h2 className="text-base font-semibold">{title}</h2>
           <p className="text-muted-foreground">{description}</p>
         </div>
-        {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+        {actions && items.length > 0 && <div className="flex flex-wrap gap-2">{actions}</div>}
       </div>
       {items.length === 0 ? (
-        <p className="border-t px-6 py-4 text-muted-foreground">{emptyMessage}</p>
+        <EmptyList {...empty} />
       ) : (
         <>
           <ul>{items.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE).map(renderItem)}</ul>
@@ -48,6 +50,26 @@ export function ListCard<T>({ title, description, actions, items, order, emptyMe
         </>
       )}
     </section>
+  )
+}
+
+interface EmptyListProps {
+  icon: string
+  title: string
+  description: string
+  action?: ReactNode
+}
+
+function EmptyList({ icon, title, description, action }: EmptyListProps) {
+  return (
+    <div className="flex min-h-[345px] flex-col items-center justify-center gap-1 border-t px-6 py-10 text-center">
+      <span className="mb-3 flex size-10 items-center justify-center rounded-lg bg-muted">
+        <Icon path={icon} className="size-5" />
+      </span>
+      <h3 className="font-semibold">{title}</h3>
+      <p className="max-w-[340px] text-balance text-muted-foreground">{description}</p>
+      {action && <div className="mt-4">{action}</div>}
+    </div>
   )
 }
 

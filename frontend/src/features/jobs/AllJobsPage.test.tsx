@@ -1,5 +1,5 @@
 import { screen, waitFor, within } from '@testing-library/react'
-import { http } from 'msw'
+import { delay, http } from 'msw'
 import { describe, expect, it } from 'vitest'
 
 import { addCompany, addJob, problem, requestsTo, server } from '@/test/fakeApi'
@@ -121,7 +121,7 @@ describe('AllJobsPage', () => {
     addJob()
     const user = renderApp('/jobs?search=없음')
 
-    await screen.findByText('검색 조건에 맞는 공고가 없습니다.')
+    await screen.findByRole('heading', { name: '\'없음\'과 맞는 공고가 없습니다' })
     await user.click(screen.getByRole('link', { name: '모든 공고' }))
 
     expect(await screen.findByText('백엔드 개발자')).toBeInTheDocument()
@@ -147,9 +147,69 @@ describe('AllJobsPage', () => {
 
   it('tells an empty status apart from having no jobs', async () => {
     addJob()
-    renderApp('/jobs?status=OFFER')
+    const user = renderApp('/jobs?status=OFFER')
 
-    expect(await screen.findByText('이 상태의 공고가 없습니다.')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: '오퍼 상태인 공고가 없습니다' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '조건 초기화' }))
+    expect(await screen.findByText('백엔드 개발자')).toBeInTheDocument()
+    expect(currentUrl()).toBe('/jobs')
+  })
+
+  it('names the search and the status without results, and clears either', async () => {
+    addJob({ jobTitle: '쿠버네티스 엔지니어' })
+    addJob({ jobTitle: '디자이너', appliedStatus: 'OFFER' })
+    const user = renderApp('/jobs?search=쿠버네티스&status=OFFER')
+
+    await screen.findByRole('heading', { name: "'쿠버네티스'와 맞는 공고가 없습니다" })
+    expect(screen.getByText('검색어: 쿠버네티스')).toBeInTheDocument()
+    expect(screen.getByText('상태: 오퍼')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: '조건 초기화' }))
+    expect(await screen.findByText('쿠버네티스 엔지니어')).toBeInTheDocument()
+    expect(currentUrl()).toBe('/jobs?search=쿠버네티스')
+    // The button that was pressed is gone.
+    expect(screen.getByRole('heading', { level: 1, name: '모든 공고' })).toHaveFocus()
+
+    await user.click(tab(/^오퍼/))
+    await user.click(await screen.findByRole('button', { name: '검색어 지우기' }))
+    expect(await screen.findByText('디자이너')).toBeInTheDocument()
+    expect(currentUrl()).toBe('/jobs?status=OFFER')
+    expect(searchBox()).toHaveValue('')
+  })
+
+  it('does not say that a new filter has no results before it is loaded', async () => {
+    addJob()
+    const user = renderApp('/jobs?status=OFFER')
+    await screen.findByRole('heading', { name: '오퍼 상태인 공고가 없습니다' })
+    server.use(http.get('/api/jobs', async () => void (await delay(200))))
+
+    await user.click(tab(/^저장/))
+    expect(screen.queryByRole('heading', { name: /상태인 공고가 없습니다/ })).not.toBeInTheDocument()
+    expect(await screen.findByText('백엔드 개발자')).toBeInTheDocument()
+  })
+
+  it('shows placeholders in the table while the list loads slowly', async () => {
+    addJob()
+    server.use(http.get('/api/jobs', async () => void (await delay(700))))
+    renderApp('/jobs')
+
+    expect(await screen.findByText('불러오는 중입니다')).toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: '회사' })).toBeInTheDocument()
+    expect(await screen.findByText('백엔드 개발자')).toBeInTheDocument()
+    expect(screen.queryByText('불러오는 중입니다')).not.toBeInTheDocument()
+  })
+
+  it('loads the list and the counts again after a failure', async () => {
+    addJob()
+    server.use(
+      http.get('/api/jobs', () => problem(500, '서버에서 오류가 발생했습니다.'), { once: true }),
+      http.get('/api/jobs/status-counts', () => problem(500, '서버에서 오류가 발생했습니다.'), { once: true }),
+    )
+    const user = renderApp('/jobs')
+
+    await user.click(await screen.findByRole('button', { name: '다시 시도' }))
+    expect(await screen.findByText('백엔드 개발자')).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: '전체 1' })).toBeInTheDocument()
   })
 
   it('invites to add the first job when there are none', async () => {
@@ -234,10 +294,12 @@ describe('AllJobsPage', () => {
 
   it('does not call the list empty when every job is archived', async () => {
     addJob({ archivedAt: timestamp(-1) })
-    renderApp('/jobs')
+    const user = renderApp('/jobs')
 
-    expect(await screen.findByText('이 상태의 공고가 없습니다.')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: '공고를 모두 보관했습니다' })).toBeInTheDocument()
     expect(screen.queryByText('백엔드 개발자')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '보관됨 보기' }))
+    expect(await screen.findByText('백엔드 개발자')).toBeInTheDocument()
   })
 
   it('opens the results when searching from another page', async () => {

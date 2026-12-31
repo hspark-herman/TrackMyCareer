@@ -1,5 +1,5 @@
-import { screen, within } from '@testing-library/react'
-import { http } from 'msw'
+import { screen, waitFor, within } from '@testing-library/react'
+import { delay, http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 
 import { addInterview, addJob, problem, server } from '@/test/fakeApi'
@@ -84,8 +84,9 @@ describe('DashboardPage', () => {
     addJob()
     renderApp('/')
 
-    expect(await screen.findByText('7일 안에 마감되는 공고가 없습니다.')).toBeInTheDocument()
-    expect(screen.getByText('예정된 면접이 없습니다.')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: '급한 마감이 없습니다' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: '저장한 공고 보기' })).toHaveAttribute('href', '/jobs?status=SAVED')
+    expect(screen.getByRole('heading', { name: '예정된 면접이 없습니다' })).toBeInTheDocument()
     expect(screen.queryByText('아직 등록한 공고가 없습니다')).not.toBeInTheDocument()
   })
 
@@ -95,10 +96,38 @@ describe('DashboardPage', () => {
     const user = renderApp('/')
 
     const alert = await screen.findByRole('alert')
-    expect(alert).toHaveTextContent('서버에서 오류가 발생했습니다.')
+    expect(within(alert).getByRole('heading', { level: 1, name: '데이터를 불러오지 못했습니다' })).toBeInTheDocument()
+    expect(alert).toHaveTextContent('서버에서 오류가 발생했습니다. 저장해 둔 데이터는 그대로 있습니다.')
     await user.click(within(alert).getByRole('button', { name: '다시 시도' }))
 
     expect(await screen.findByRole('region', { name: '지원 요약' })).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['there is no answer', () => HttpResponse.error()],
+    // The dev server answers with this when the backend is not running.
+    ['only the proxy answers', () => new HttpResponse(null, { status: 500 })],
+  ])('says that the server cannot be reached when %s', async (_, answer) => {
+    server.use(http.get('/api/dashboard', answer))
+    renderApp('/')
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('서버에 연결할 수 없습니다. 서버가 실행 중인지 확인한 뒤')
+  })
+
+  it('shows placeholders only when loading takes a while', async () => {
+    addJob()
+    server.use(http.get('/api/dashboard', async () => void (await delay(800))))
+    renderApp('/')
+
+    await delay(150)
+    expect(screen.getByRole('heading', { level: 1, name: '대시보드' })).toBeInTheDocument()
+    expect(screen.queryByText('불러오는 중입니다')).not.toBeInTheDocument()
+
+    expect(await screen.findByText('불러오는 중입니다')).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: '지원 요약' })).toHaveTextContent('총 지원지원일이 있는 공고')
+
+    await waitFor(() => expect(screen.queryByText('불러오는 중입니다')).not.toBeInTheDocument())
+    expect(screen.getByRole('region', { name: '지원 요약' })).toHaveTextContent('총 지원0지원일이 있는 공고')
   })
 })

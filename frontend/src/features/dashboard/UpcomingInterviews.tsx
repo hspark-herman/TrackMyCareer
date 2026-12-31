@@ -16,9 +16,14 @@ export function UpcomingInterviews({ interviews }: { interviews: UpcomingIntervi
   return (
     <ListCard
       title="예정된 면접"
-      description={upcoming.length > 0 ? `가까운 날짜순으로 ${upcoming.length}건` : '가까운 날짜순'}
+      description={upcoming.length > 0 ? `가까운 날짜순으로 ${upcoming.length}건` : '앞으로 볼 면접'}
       items={upcoming}
-      emptyMessage="예정된 면접이 없습니다."
+      // A button to add an interview joins this once the interview form is a page of its own.
+      empty={{
+        icon: 'M4 5h16v16H4zM4 10h16M8 2v5M16 2v5',
+        title: '예정된 면접이 없습니다',
+        description: '면접이 잡히면 일정을 추가해 두고 미리 준비하세요.',
+      }}
       renderItem={(interview) => <InterviewRow key={interview.id} interview={interview} now={now} />}
     />
   )
