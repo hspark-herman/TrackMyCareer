@@ -10,7 +10,7 @@ import java.time.LocalDateTime;
 public record UpcomingInterviewResponse(
 		Long id,
 		LocalDateTime interviewAt,
-		String type,
+		String title,
 		Long jobId,
 		String jobTitle,
 		String companyName,

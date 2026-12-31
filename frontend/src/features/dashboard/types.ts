@@ -4,7 +4,7 @@ export interface UpcomingInterview {
   id: number
   /** Local time without a time zone. */
   interviewAt: string
-  type: string | null
+  title: string
   jobId: number
   jobTitle: string
   companyName: string

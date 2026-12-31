@@ -3,9 +3,10 @@ package com.trackmycareer.server.interview.controller;
 import java.net.URI;
 import java.util.List;
 
-import com.trackmycareer.server.interview.dto.InterviewCreateRequest;
+import com.trackmycareer.server.interview.dto.InterviewOverlapRequest;
+import com.trackmycareer.server.interview.dto.InterviewOverlapsResponse;
+import com.trackmycareer.server.interview.dto.InterviewRequest;
 import com.trackmycareer.server.interview.dto.InterviewResponse;
-import com.trackmycareer.server.interview.dto.InterviewUpdateRequest;
 import com.trackmycareer.server.interview.service.InterviewService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -13,6 +14,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -40,8 +42,13 @@ public class InterviewController {
 		return interviewService.findById(id);
 	}
 
+	@GetMapping("/overlaps")
+	public InterviewOverlapsResponse findOverlaps(@Valid @ModelAttribute InterviewOverlapRequest request) {
+		return interviewService.findOverlaps(request);
+	}
+
 	@PostMapping
-	public ResponseEntity<InterviewResponse> create(@Valid @RequestBody InterviewCreateRequest request) {
+	public ResponseEntity<InterviewResponse> create(@Valid @RequestBody InterviewRequest request) {
 		InterviewResponse response = interviewService.create(request);
 		URI location = ServletUriComponentsBuilder.fromCurrentRequest().path("/{id}")
 				.buildAndExpand(response.id()).toUri();
@@ -49,7 +56,7 @@ public class InterviewController {
 	}
 
 	@PutMapping("/{id}")
-	public InterviewResponse update(@PathVariable Long id, @Valid @RequestBody InterviewUpdateRequest request) {
+	public InterviewResponse update(@PathVariable Long id, @Valid @RequestBody InterviewRequest request) {
 		return interviewService.update(id, request);
 	}
 

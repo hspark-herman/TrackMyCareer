@@ -94,7 +94,7 @@ class DashboardQueryTests {
 		job(ApplicationStatus.REJECTED, today, null).archive(Instant.now());
 		Job saved = job(ApplicationStatus.SAVED, null, today);
 		saved.archive(Instant.now());
-		entityManager.persist(new Interview(saved, LocalDateTime.now().plusDays(1)));
+		entityManager.persist(new Interview(saved, LocalDateTime.now().plusDays(1), "면접"));
 
 		DashboardResponse after = dashboardService.getDashboard();
 
@@ -109,9 +109,9 @@ class DashboardQueryTests {
 	void listsInterviewsThatHaveNotStartedNearestFirst() {
 		Job job = job(ApplicationStatus.INTERVIEWING, today, null);
 		LocalDateTime now = LocalDateTime.now();
-		entityManager.persist(new Interview(job, now.minusMinutes(1)));
-		Interview later = entityManager.persist(new Interview(job, now.plusDays(3)));
-		Interview soon = entityManager.persist(new Interview(job, now.plusMinutes(5)));
+		entityManager.persist(new Interview(job, now.minusMinutes(1), "면접"));
+		Interview later = entityManager.persist(new Interview(job, now.plusDays(3), "면접"));
+		Interview soon = entityManager.persist(new Interview(job, now.plusMinutes(5), "면접"));
 
 		assertThat(dashboardService.getDashboard().upcomingInterviews())
 				.filteredOn((interview) -> interview.jobId().equals(job.getId()))

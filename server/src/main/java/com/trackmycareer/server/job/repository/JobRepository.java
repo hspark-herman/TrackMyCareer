@@ -34,6 +34,9 @@ public interface JobRepository extends JpaRepository<Job, Long> {
 	@EntityGraph(attributePaths = "company")
 	List<Job> findAllByJobUrlOrderByIdAsc(String jobUrl);
 
+	@EntityGraph(attributePaths = "company")
+	List<Job> findAllByArchivedAtIsNullOrderByCompanyCompanyNameAscJobTitleAscIdAsc();
+
 	/**
 	 * Finds saved jobs that are not archived and whose deadline is in a period, nearest first.
 	 * @param from the first moment of the period

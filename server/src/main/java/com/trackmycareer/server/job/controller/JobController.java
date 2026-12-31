@@ -6,6 +6,7 @@ import java.util.List;
 import com.trackmycareer.server.common.PageResponse;
 import com.trackmycareer.server.job.dto.DuplicateJobResponse;
 import com.trackmycareer.server.job.dto.JobArchiveRequest;
+import com.trackmycareer.server.job.dto.JobOptionResponse;
 import com.trackmycareer.server.job.dto.JobRequest;
 import com.trackmycareer.server.job.dto.JobResponse;
 import com.trackmycareer.server.job.dto.JobSearchRequest;
@@ -56,6 +57,11 @@ public class JobController {
 	@GetMapping("/duplicates")
 	public List<DuplicateJobResponse> findDuplicates(@RequestParam String url) {
 		return jobService.findDuplicates(url);
+	}
+
+	@GetMapping("/options")
+	public List<JobOptionResponse> findOptions() {
+		return jobService.findOptions();
 	}
 
 	@PostMapping

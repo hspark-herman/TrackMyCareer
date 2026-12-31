@@ -13,6 +13,7 @@ import com.trackmycareer.server.job.domain.ApplicationStatus;
 import com.trackmycareer.server.job.domain.SalaryCurrency;
 import com.trackmycareer.server.job.dto.DuplicateJobResponse;
 import com.trackmycareer.server.job.dto.JobArchiveRequest;
+import com.trackmycareer.server.job.dto.JobOptionResponse;
 import com.trackmycareer.server.job.dto.JobRequest;
 import com.trackmycareer.server.job.dto.JobResponse;
 import com.trackmycareer.server.job.dto.JobSearchRequest;
@@ -214,6 +215,15 @@ class JobControllerTests {
 	@Test
 	void checksOtherFieldsOnUpdate() {
 		assertThat(put("{\"companyId\":2,\"appliedStatus\":\"SAVED\"}")).hasStatus(HttpStatus.BAD_REQUEST);
+	}
+
+	@Test
+	void listsJobsToChooseFrom() {
+		given(jobService.findOptions())
+				.willReturn(List.of(new JobOptionResponse(1L, "Developer", "Acme", ApplicationStatus.SAVED)));
+
+		assertThat(mvc.get().uri("/api/jobs/options")).hasStatusOk().bodyJson().isStrictlyEqualTo("""
+				[{"id":1,"jobTitle":"Developer","companyName":"Acme","appliedStatus":"SAVED"}]""");
 	}
 
 	@Test

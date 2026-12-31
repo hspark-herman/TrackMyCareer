@@ -9,6 +9,7 @@ import com.trackmycareer.server.common.PageResponse;
 import com.trackmycareer.server.company.domain.Company;
 import com.trackmycareer.server.job.domain.ApplicationStatus;
 import com.trackmycareer.server.job.domain.Job;
+import com.trackmycareer.server.job.dto.JobOptionResponse;
 import com.trackmycareer.server.job.dto.JobSearchRequest;
 import com.trackmycareer.server.job.dto.JobStatusCountsResponse;
 import com.trackmycareer.server.job.dto.JobSummaryResponse;
@@ -73,6 +74,16 @@ class JobSearchTests {
 		assertThat(firstPage.totalElements()).isEqualTo(2);
 		assertThat(firstPage.totalPages()).isEqualTo(2);
 		assertThat(ids(search("zqxwv", null, null, 1, 1))).containsExactly(job.getId());
+	}
+
+	@Test
+	void listsJobsToChooseFromWithoutArchivedOnes() {
+		Job second = job("B zqxwv", null);
+		Job first = job("A zqxwv", null);
+		job("C zqxwv", null).archive(Instant.now());
+
+		assertThat(jobService.findOptions()).filteredOn((option) -> option.jobTitle().endsWith("zqxwv"))
+				.extracting(JobOptionResponse::id).containsExactly(first.getId(), second.getId());
 	}
 
 	@Test

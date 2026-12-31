@@ -86,6 +86,14 @@ export function formatDateTime(value: string): string {
   return `${formatDateWithWeekday(value.slice(0, 10))} ${formatTime(value)}`
 }
 
+/** 1월 8일 (금) 16:30 ~ 17:30 */
+export function formatTimeRange(start: string, minutes: number): string {
+  const end = parseDateTime(start)
+  end.setMinutes(end.getMinutes() + minutes)
+  const pad = (part: number) => String(part).padStart(2, '0')
+  return `${formatDateTime(start)} ~ ${pad(end.getHours())}:${pad(end.getMinutes())}`
+}
+
 /** 오늘, 내일, 모레, or 1월 6일, for a date and time that has not passed. */
 export function formatRelativeDay(value: string, now = new Date()): string {
   const date = value.slice(0, 10)

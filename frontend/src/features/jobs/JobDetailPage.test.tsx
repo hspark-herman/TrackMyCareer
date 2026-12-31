@@ -1,11 +1,9 @@
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 
 import { addCompany, addInterview, addJob, addNote, db, problem, requestsTo, server } from '@/test/fakeApi'
 import { currentUrl, renderApp } from '@/test/renderApp'
-import { selectDate } from '@/test/selectDate'
-import { selectOption } from '@/test/selectOption'
 import { dateTime, day, timestamp } from '@/test/time'
 
 type User = ReturnType<typeof renderApp>
@@ -241,85 +239,36 @@ describe('status', () => {
 describe('interviews', () => {
   it('numbers them from the oldest and says when each one is', async () => {
     const job = addJob()
-    addInterview(job, dateTime(-8, '10:00'), '전화 면접', '30분 통화')
+    addInterview(job, dateTime(-9, '10:00'), { title: '전화 면접', result: 'PASSED', review: '30분 통화', prepNote: '지난 준비' })
+    addInterview(job, dateTime(-8, '10:00'), { title: '과제', result: 'FAILED' })
     // Started an hour ago, at 09:00.
-    addInterview(job, dateTime(0, '09:00'), '사전 과제')
-    addInterview(job, dateTime(1), '기술 면접')
-    addInterview(job, dateTime(5))
+    addInterview(job, dateTime(0, '09:00'), { title: '사전 과제' })
+    addInterview(job, dateTime(1), { title: '기술 면접', prepNote: '격리 수준 복습', review: '미리 쓴 후기' })
     renderApp(`/jobs/${job.id}`)
 
     await screen.findByText('기술 면접')
     expect(shownRecords('면접')).toEqual([
-      '01전화 면접12월 22일 (화) 10:008일 전 - 완료30분 통화',
-      '02사전 과제12월 30일 (수) 09:00오늘 - 완료',
-      '03기술 면접12월 31일 (목) 14:001일 4시간 남음 - 예정',
-      '04면접1월 4일 (월) 14:005일 4시간 남음 - 예정',
+      '01전화 면접12월 21일 (월) 10:009일 전 - 통과30분 통화',
+      '02과제12월 22일 (화) 10:008일 전 - 탈락',
+      '03사전 과제12월 30일 (수) 09:00오늘 - 결과 대기',
+      '04기술 면접12월 31일 (목) 14:001일 4시간 남음 - 예정격리 수준 복습',
     ])
   })
 
-  it('adds an interview', async () => {
+  it('leads to the interview form', async () => {
     const job = addJob()
+    const interview = addInterview(job, dateTime(1))
     const user = renderApp(`/jobs/${job.id}`)
 
-    await user.click(await screen.findByRole('button', { name: '면접 추가' }))
-    const dialog = within(await screen.findByRole('dialog', { name: '면접 추가' }))
-    expect(dialog.getByText('도담페이 · 백엔드 개발자')).toBeInTheDocument()
-    await selectDate(user, dialog.getByLabelText(/^날짜/), day(5))
-    fireEvent.change(dialog.getByLabelText(/^시간/), { target: { value: '16:30' } })
-    await selectOption(user, dialog.getByLabelText('면접 유형'), '최종 면접')
-    await user.type(dialog.getByLabelText('요약'), ' 임원 두 명 ')
-    await user.click(dialog.getByRole('button', { name: '추가' }))
-
-    expect(await screen.findByText('1월 4일 (월) 16:30')).toBeInTheDocument()
-    await dialogsClosed()
-    expect(requestsTo('POST', '/api/interviews')[0].body).toEqual({
-      jobId: job.id,
-      interviewAt: `${day(5)}T16:30`,
-      type: '최종 면접',
-      summary: '임원 두 명',
-    })
-    await waitFor(() => expect(screen.getByRole('button', { name: '면접 추가' })).toHaveFocus())
-  })
-
-  it("shows the server's message under the date and time", async () => {
-    const job = addJob()
-    server.use(
-      http.post('/api/interviews', () => problem(400, '입력값을 확인해 주세요.', { interviewAt: '면접 일시를 입력해 주세요.' })),
-    )
-    const user = renderApp(`/jobs/${job.id}`)
-
-    await user.click(await screen.findByRole('button', { name: '면접 추가' }))
-    const dialog = within(await screen.findByRole('dialog'))
-    await user.click(dialog.getByRole('button', { name: '추가' }))
-
-    expect(await dialog.findByText('면접 일시를 입력해 주세요.')).toBeInTheDocument()
-    expect(dialog.getByLabelText(/^날짜/)).toHaveAttribute('aria-invalid', 'true')
-    expect(dialog.getByLabelText(/^시간/)).toHaveAccessibleDescription('면접 일시를 입력해 주세요.')
-  })
-
-  it('keeps a type that is not in the list when editing', async () => {
-    const job = addJob()
-    const interview = addInterview(job, dateTime(1), '커피챗')
-    const user = renderApp(`/jobs/${job.id}`)
-
-    const dialog = await chooseFromMenu(user, '12월 31일 면접 메뉴', '수정')
-    expect(dialog.getByLabelText('면접 유형')).toHaveTextContent('커피챗')
-    await selectDate(user, dialog.getByLabelText(/^날짜/), day(2))
-    await user.click(dialog.getByRole('button', { name: '저장' }))
-
-    await dialogsClosed()
-    expect(await screen.findByText('1월 1일 (금) 14:00')).toBeInTheDocument()
-    expect(requestsTo('PUT', `/api/interviews/${interview.id}`)[0].body).toEqual({
-      interviewAt: `${day(2)}T14:00`,
-      type: '커피챗',
-      summary: null,
-    })
-    await waitFor(() => expect(screen.getByRole('button', { name: '1월 1일 면접 메뉴' })).toHaveFocus())
+    expect(await screen.findByRole('link', { name: '면접 추가' })).toHaveAttribute('href', `/interviews/new?jobId=${job.id}`)
+    await user.click(await screen.findByRole('button', { name: '12월 31일 면접 메뉴' }))
+    await user.click(await screen.findByRole('menuitem', { name: '수정' }))
+    expect(currentUrl()).toBe(`/interviews/${interview.id}/edit`)
   })
 
   it('deletes only after confirming, and can try again after an error', async () => {
     const job = addJob()
-    addInterview(job, dateTime(1), '기술 면접')
+    addInterview(job, dateTime(1), { title: '기술 면접' })
     const user = renderApp(`/jobs/${job.id}`)
 
     let dialog = await chooseFromMenu(user, '12월 31일 면접 메뉴', '삭제')
@@ -335,7 +284,7 @@ describe('interviews', () => {
     await user.click(dialog.getByRole('button', { name: '삭제' }))
     expect(await screen.findByText('아직 등록한 면접이 없습니다.')).toBeInTheDocument()
     await dialogsClosed()
-    await waitFor(() => expect(screen.getByRole('button', { name: '면접 추가' })).toHaveFocus())
+    await waitFor(() => expect(screen.getByRole('link', { name: '면접 추가' })).toHaveFocus())
   })
 })
 
