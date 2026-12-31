@@ -7,6 +7,7 @@ import { APPLICATION_STATUSES, type Job, type JobRequest, type JobSummary } from
 import type { Note } from '@/features/notes/types'
 import { parseDate } from '@/lib/date'
 import type { Draft, DraftKind } from '@/lib/draft'
+import { DEFAULT_SETTINGS, type Settings } from '@/lib/settings'
 
 import { dateTime, day, timestamp } from './time'
 
@@ -33,6 +34,7 @@ export const db = {
   interviews: [] as StoredInterview[],
   notes: [] as StoredNote[],
   drafts: [] as Draft[],
+  settings: DEFAULT_SETTINGS,
 }
 
 /** Every request since the test began. */
@@ -46,6 +48,7 @@ export function resetFakeApi() {
   db.interviews = []
   db.notes = []
   db.drafts = []
+  db.settings = DEFAULT_SETTINGS
   requests.length = 0
 }
 
@@ -166,13 +169,13 @@ function removeDraft(kind: DraftKind, url: string) {
 
 /** What GET /api/backup returns now. The rows are simplified: the page only counts them. */
 export function backupFile() {
-  const { companies: company, jobs, interviews, notes, drafts } = structuredClone(db)
+  const { companies: company, jobs, interviews, notes, drafts, settings } = structuredClone(db)
   return {
     format: 'track-my-career-backup',
     formatVersion: 1,
     schemaVersion: '2',
     createdAt: new Date().toISOString(),
-    tables: { company, jobs, interviews, notes, drafts },
+    tables: { company, jobs, interviews, notes, drafts, settings: [settings] },
   }
 }
 
@@ -323,9 +326,15 @@ export const server = setupServer(
     }),
   ),
   http.post('/api/backup/restore', async ({ request }) => {
-    const { company, ...rest } = ((await request.json()) as ReturnType<typeof backupFile>).tables
-    Object.assign(db, { companies: company, ...rest })
+    const { company, settings, ...rest } = ((await request.json()) as ReturnType<typeof backupFile>).tables
+    Object.assign(db, { companies: company, settings: settings[0], ...rest })
     return noContent()
+  }),
+
+  http.get('/api/settings', () => HttpResponse.json(db.settings)),
+  http.put('/api/settings', async ({ request }) => {
+    db.settings = (await request.json()) as Settings
+    return HttpResponse.json(db.settings)
   }),
 
   http.get('/api/companies', () =>

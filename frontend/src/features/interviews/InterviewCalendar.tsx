@@ -4,6 +4,7 @@ import { Icon } from '@/components/Icon'
 import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { formatTime, parseDate, toApiDate } from '@/lib/date'
+import { useSettings } from '@/lib/useSettings'
 import { cn } from '@/lib/utils'
 
 import type { ListedInterview } from './types'
@@ -21,6 +22,7 @@ interface InterviewCalendarProps {
 export function InterviewCalendar({ interviews, month, now, onMonthChange }: InterviewCalendarProps) {
   const first = parseDate(`${month}-01`)
   const today = toApiDate(now)
+  const firstWeekday = useSettings().settings.weekStart === 'MONDAY' ? 1 : 0
   const move = (months: number) =>
     onMonthChange(toApiDate(new Date(first.getFullYear(), first.getMonth() + months, 1)).slice(0, 7))
 
@@ -44,7 +46,7 @@ export function InterviewCalendar({ interviews, month, now, onMonthChange }: Int
       <Table className="min-w-[760px] table-fixed border-collapse">
         <TableHeader>
           <TableRow>
-            {WEEKDAYS.map((weekday) => (
+            {[...WEEKDAYS.slice(firstWeekday), ...WEEKDAYS.slice(0, firstWeekday)].map((weekday) => (
               <TableHead key={weekday} className="border-t bg-[#fafafa] px-2.5 py-2 font-medium">
                 {weekday}
               </TableHead>
@@ -52,7 +54,7 @@ export function InterviewCalendar({ interviews, month, now, onMonthChange }: Int
           </TableRow>
         </TableHeader>
         <TableBody>
-          {weeksOf(first).map((week) => (
+          {weeksOf(first, firstWeekday).map((week) => (
             <TableRow key={week[0].getTime()}>
               {week.map((date) => {
                 const day = toApiDate(date)
@@ -115,10 +117,10 @@ function Legend({ color, label }: { color: string; label: string }) {
   )
 }
 
-/** Whole weeks from Sunday to Saturday, with the days around the month that fill them. */
-function weeksOf(first: Date): Date[][] {
+/** Whole weeks that begin on a weekday (0 is Sunday), with the days around the month that fill them. */
+function weeksOf(first: Date, firstWeekday: number): Date[][] {
   const [year, month] = [first.getFullYear(), first.getMonth()]
-  const offset = first.getDay()
+  const offset = (first.getDay() - firstWeekday + 7) % 7
   const count = Math.ceil((offset + new Date(year, month + 1, 0).getDate()) / 7)
   return Array.from({ length: count }, (_, week) =>
     WEEKDAYS.map((_, weekday) => new Date(year, month, 1 - offset + week * 7 + weekday)),

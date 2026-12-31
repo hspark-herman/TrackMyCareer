@@ -153,11 +153,11 @@ Develop a personal job tracking portal where I can store job information, compan
 - Opening the form saves nothing. The first change does, or the "Save as draft" button
 - Leaving the form asks nothing, because the draft is kept. Only when the draft cannot be saved does it ask, and keep the input in the browser
 - A draft does not stop me from deleting its company, or from deleting or archiving its job. That field is then empty again
-- Restoring a backup from before drafts existed removes all drafts, like everything else that is not in it
+- Restoring a backup from before drafts existed removes all drafts, like everything else that is not in it. Only the settings stay as they are when the backup is older than them
 
 ### Settings page
 - Every change is saved at once. There is no save button
-- Display: start page, first day of the week, time zone
+- Display: start page (only when the app is first opened in a tab), first day of the week, time zone (only what a new interview starts with)
 - Defaults for new entries: resume version, currency, interview duration. Existing entries do not change
 - Notifications: browser permission, default interview reminders, and a reminder one day before the deadline of a `Saved` job. They appear only while the app is open in a browser
 - Calendar: download upcoming interviews as an `.ics` file; connect Google Calendar, and add new interviews to it automatically
@@ -294,8 +294,9 @@ DRAFTS:
 - created_at
 - updated_at
 
-SETTINGS (a single row) (new):
-- the values of the Settings page, including the API key
+SETTINGS (at most one row; without it, every setting has its default):
+- start_page, week_start, time_zone, resume_version, salary_currency, interview_minutes
+- notification settings, and the API key (new)
 
 ## Tech stack
 - Backend: Java 21, Spring Boot 4, Spring Data JPA, Maven
@@ -313,7 +314,7 @@ Done: interview date and time, `summary`, `industry`, `archived_at`, the dashboa
 5. Done: Companies, company detail, and Notes pages
 6. Done: drafts of jobs and interviews
 7. Done: extra filters, column choice, and CSV export
-8. Settings for display, defaults, and notifications, the `.ics` download, and deleting everything
+8. Settings for notifications, the `.ics` download, and deleting everything. Done: the settings for display and defaults
 9. Autofill from a job URL. Many job portals block automated access or require a login, so everything else must work without it
 10. AI: cover letter drafts and topic suggestions. It needs an outside service that costs money
 11. Google Calendar. It needs an app registered with Google and a sign-in

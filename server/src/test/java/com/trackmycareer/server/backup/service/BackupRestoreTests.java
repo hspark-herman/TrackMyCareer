@@ -77,6 +77,8 @@ class BackupRestoreTests {
 		jdbc.sql("DELETE FROM jobs").update();
 		jdbc.sql("DELETE FROM company").update();
 		jdbc.sql("DELETE FROM drafts").update();
+		jdbc.sql("DELETE FROM settings").update();
+		jdbc.sql("INSERT INTO settings (id, start_page, resume_version) VALUES (1, 'JOBS', 'backend_v3')").update();
 		jdbc.sql("""
 				INSERT INTO company (id, company_name, industry, about)
 				VALUES (2, '도담페이', '핀테크', E'"결제"\\n한 줄 더'), (40, '공고 없는 회사', NULL, NULL)""").update();
@@ -225,6 +227,37 @@ class BackupRestoreTests {
 	}
 
 	@Test
+	void restoresSettings() {
+		BackupFile backup = throughJson(backupService.createBackup());
+		jdbc.sql("UPDATE settings SET start_page = 'INTERVIEWS', resume_version = NULL").update();
+
+		restoreService.restore(backup);
+
+		assertThat(startPages()).containsExactly("JOBS");
+	}
+
+	@Test
+	void restoresThatNoSettingWasChanged() {
+		BackupFile backup = change((tables) -> tables.put("settings", List.of()));
+
+		restoreService.restore(backup);
+
+		assertThat(startPages()).isEmpty();
+	}
+
+	@Test
+	void keepsTheSettingsWhenTheBackupIsOlderThanThem() throws IOException {
+		restoreService.restore(
+				jsonMapper.readValue(new ClassPathResource("backup/v4.json").getInputStream(), BackupFile.class));
+
+		assertThat(startPages()).containsExactly("JOBS");
+	}
+
+	private List<String> startPages() {
+		return jdbc.sql("SELECT start_page FROM settings").query(String.class).list();
+	}
+
+	@Test
 	void restoresTheContentOfADraftAsJson() {
 		BackupFile backup = throughJson(backupService.createBackup());
 		jdbc.sql("DELETE FROM drafts").update();
@@ -278,6 +311,7 @@ class BackupRestoreTests {
 				damagedTables("row of a missing job", (tables) -> tables.get("notes").getFirst().put("job_id", 999)),
 				damagedTables("unreadable date", (tables) -> tables.get("jobs").getFirst().put("deadline", "내일")),
 				damagedTables("unknown status", (tables) -> tables.get("jobs").getFirst().put("applied_status", "X")),
+				damagedTables("second row of settings", (tables) -> tables.get("settings").getFirst().put("id", 2)),
 				damagedTables("duplicate id", (tables) -> tables.get("notes").getFirst().put("id", 71)));
 	}
 

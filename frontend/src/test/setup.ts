@@ -22,6 +22,7 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'], now: NOW })
   resetFakeApi()
   localStorage.clear()
+  sessionStorage.clear()
 })
 
 afterEach(() => {

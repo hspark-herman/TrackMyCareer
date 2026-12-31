@@ -22,6 +22,7 @@ import { useApiGet } from '@/lib/useApiGet'
 import type { DraftOptions } from '@/lib/useDraft'
 import { useEditForm } from '@/lib/useEditForm'
 import { useNow } from '@/lib/useNow'
+import { useSettings } from '@/lib/useSettings'
 
 import { InterviewerInput } from './InterviewerInput'
 import {
@@ -32,12 +33,11 @@ import {
   toInterviewRequest,
   type InterviewFormValues,
 } from './interviewFormValues'
-import { FIELD_LABELS, FORMATS, RESULT_LABELS, TYPE_LABELS } from './labels'
+import { DURATIONS, FIELD_LABELS, FORMATS, RESULT_LABELS, TYPE_LABELS } from './labels'
 import { ScheduleStatus } from './ScheduleStatus'
 import { LOCAL_ZONE, timeZoneOptions } from './timeZones'
 import type { Interview, InterviewFormat, InterviewOverlaps, InterviewResult, InterviewType, JobOption } from './types'
 
-const DURATIONS = ['20', '30', '45', '60', '90', '120']
 const STAGES = ['1/4', '2/4', '3/4', '4/4']
 
 const RESULTS: { value: InterviewResult | ''; label: string; dot: string }[] = [
@@ -60,6 +60,7 @@ interface InterviewFormProps {
 export function InterviewForm({ job, interview, draft }: InterviewFormProps) {
   const navigate = useNavigate()
   const now = useNow()
+  const { settings } = useSettings()
 
   const form = useEditForm({
     storageKey: unsavedKey('Interview', interview?.id),
@@ -68,7 +69,12 @@ export function InterviewForm({ job, interview, draft }: InterviewFormProps) {
       ? toFormValues(interview)
       : draft?.saved
         ? fillIn(EMPTY_INTERVIEW, draft.saved.content)
-        : { ...EMPTY_INTERVIEW, jobId: job ? String(job.id) : '' },
+        : {
+            ...EMPTY_INTERVIEW,
+            jobId: job ? String(job.id) : '',
+            timeZone: settings.timeZone,
+            durationMinutes: String(settings.interviewMinutes),
+          },
     fieldLabels: FIELD_LABELS,
     linkedFields: [['date', 'time']],
     toFieldErrors,

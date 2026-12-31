@@ -10,7 +10,7 @@ interface TypedTextOptions {
   isLive: boolean
 }
 
-/** The text of a field that filters a list. It is trimmed when it is applied. */
+/** The text of a field that filters a list or is saved while typing. It is trimmed when it is applied. */
 export function useTypedText({ applied, onApply, isLive }: TypedTextOptions) {
   const [value, setValue] = useState(applied)
   const lastApplied = useRef(applied)

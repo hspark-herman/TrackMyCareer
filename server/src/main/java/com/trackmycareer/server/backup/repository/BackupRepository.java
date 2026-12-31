@@ -25,7 +25,7 @@ public class BackupRepository {
 	 * Everything a backup holds, with parent tables first. Secrets such as API keys must stay out of it.
 	 */
 	public static final List<String> TABLES = List.of("company", "jobs", "interviews", "interviewers", "notes",
-			"drafts");
+			"drafts", "settings");
 
 	private static final String HISTORY_TABLE = "flyway_schema_history";
 
@@ -75,15 +75,15 @@ public class BackupRepository {
 	}
 
 	/**
-	 * Replaces all rows of {@link #TABLES} with those of another schema that has the same tables. Changes from elsewhere
-	 * wait until the transaction ends, while reading stays possible.
+	 * Replaces all rows of the given tables, which are in the order of {@link #TABLES}, with those of another schema that
+	 * has the same tables. Changes from elsewhere wait until the transaction ends, while reading stays possible.
 	 */
-	public void replaceRows(String schema, String sourceSchema) {
+	public void replaceRows(String schema, String sourceSchema, List<String> tables) {
 		jdbc.sql("LOCK TABLE %s IN SHARE ROW EXCLUSIVE MODE".formatted(
-				TABLES.stream().map((table) -> name(schema, table)).collect(Collectors.joining(", ")))).update();
+				tables.stream().map((table) -> name(schema, table)).collect(Collectors.joining(", ")))).update();
 		// Not TRUNCATE: a backup that is being read at the same time would then see empty tables.
-		TABLES.reversed().forEach((table) -> jdbc.sql("DELETE FROM " + name(schema, table)).update());
-		for (String table : TABLES) {
+		tables.reversed().forEach((table) -> jdbc.sql("DELETE FROM " + name(schema, table)).update());
+		for (String table : tables) {
 			String columns = findColumns(schema, table).stream().map(BackupRepository::quote)
 					.collect(Collectors.joining(", "));
 			jdbc.sql("INSERT INTO %1$s (%3$s) SELECT %3$s FROM %2$s".formatted(name(schema, table),

@@ -34,6 +34,8 @@ public class RestoreService {
 
 	private static final String MIGRATIONS = "classpath:db/migration";
 
+	private static final String SETTINGS = "settings";
+
 	private static final String KEPT = " 지금 있는 데이터는 그대로입니다.";
 
 	private static final String DAMAGED = "백업 파일이 아니거나 파일이 손상되었습니다." + KEPT;
@@ -73,11 +75,20 @@ public class RestoreService {
 			migrate(stage, MigrationVersion.fromVersion(backup.schemaVersion()));
 			fillStage(stage, backup.tables());
 			migrate(stage, latest);
-			transactionTemplate.executeWithoutResult((status) -> backupRepository.replaceRows(schema, stage));
+			List<String> tables = tablesToReplace(backup);
+			transactionTemplate.executeWithoutResult((status) -> backupRepository.replaceRows(schema, stage, tables));
 		}
 		finally {
 			backupRepository.dropSchema(stage);
 		}
+	}
+
+	/**
+	 * A backup from before there were settings says nothing about them, so the current ones stay.
+	 */
+	private static List<String> tablesToReplace(BackupFile backup) {
+		return BackupRepository.TABLES.stream()
+				.filter((table) -> !table.equals(SETTINGS) || backup.tables().containsKey(SETTINGS)).toList();
 	}
 
 	/**
