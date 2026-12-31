@@ -1,7 +1,7 @@
 import { http, HttpResponse } from 'msw'
 import { setupServer } from 'msw/node'
 
-import type { Company } from '@/features/companies/types'
+import type { Company, CompanySummary } from '@/features/companies/types'
 import type { Interview } from '@/features/interviews/types'
 import { APPLICATION_STATUSES, type Job, type JobRequest, type JobSummary } from '@/features/jobs/types'
 import type { Note } from '@/features/notes/types'
@@ -134,6 +134,10 @@ function byDeadline(direction: 1 | -1) {
   }
 }
 
+function byArchivedAt(direction: 1 | -1) {
+  return (a: Job, b: Job) => direction * a.archivedAt!.localeCompare(b.archivedAt!)
+}
+
 function fromRequest({ companyId, ...values }: JobRequest) {
   return { ...values, company: db.companies.find((company) => company.id === companyId)! }
 }
@@ -193,7 +197,13 @@ export const server = setupServer(
     return noContent()
   }),
 
-  http.get('/api/companies', () => HttpResponse.json(db.companies)),
+  http.get('/api/companies', () => {
+    const summaries: CompanySummary[] = db.companies.map((company) => ({
+      ...company,
+      jobCount: db.jobs.filter((job) => job.company.id === company.id).length,
+    }))
+    return HttpResponse.json(summaries)
+  }),
   http.post('/api/companies', async ({ request }) => {
     const { companyName, industry, about } = (await request.json()) as Omit<Company, 'id'>
     return HttpResponse.json(addCompany(companyName.trim(), about, industry), { status: 201 })
@@ -220,8 +230,8 @@ export const server = setupServer(
     const jobs = matching(query.get('search'), query.get('archived') === 'true')
       .filter((job) => !status || job.appliedStatus === status)
       .sort(
-        query.get('sort') === 'archivedAt,desc'
-          ? (a, b) => b.archivedAt!.localeCompare(a.archivedAt!)
+        query.get('sort')?.startsWith('archivedAt')
+          ? byArchivedAt(query.get('sort') === 'archivedAt,desc' ? -1 : 1)
           : byDeadline(query.get('sort') === 'deadline,desc' ? -1 : 1),
       )
     return HttpResponse.json({
@@ -248,9 +258,10 @@ export const server = setupServer(
     const job = db.jobs.find(({ id }) => id === Number(params.id))
     return job ? HttpResponse.json(Object.assign(job, await request.json())) : notFound()
   }),
-  http.put('/api/jobs/:id/archive', ({ params }) => {
+  http.put('/api/jobs/:id/archive', async ({ params, request }) => {
     const job = db.jobs.find(({ id }) => id === Number(params.id))
-    return job ? HttpResponse.json(Object.assign(job, { archivedAt: timestamp(0) })) : notFound()
+    const body = (await request.json()) as { archivedAt: string } | null
+    return job ? HttpResponse.json(Object.assign(job, { archivedAt: body?.archivedAt ?? timestamp(0) })) : notFound()
   }),
   http.delete('/api/jobs/:id/archive', ({ params }) => {
     const job = db.jobs.find(({ id }) => id === Number(params.id))

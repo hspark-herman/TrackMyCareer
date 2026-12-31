@@ -58,12 +58,24 @@ describe('JobDetailPage', () => {
       '연봉: 5,500만 원 이상',
     ])
     expect(screen.getByRole('link', { name: 'example.com/jobs/1' })).toHaveAttribute('href', 'https://example.com/jobs/1')
-    expect(screen.getByText(/첫 줄/).textContent).toBe('첫 줄\n둘째 줄')
+    // Text that is not Markdown keeps its lines.
+    expect(screen.getByText(/첫 줄/).innerHTML).toBe('첫 줄<br>\n둘째 줄')
     expect(screen.getByText(/아직 자기소개서가 없습니다/)).toBeInTheDocument()
     expect(screen.getByText('결제 인프라 · 5,500만 원 이상')).toBeInTheDocument()
     expect(screen.getByText('핀테크 회사')).toBeInTheDocument()
     expect(await screen.findByText('아직 등록한 면접이 없습니다.')).toBeInTheDocument()
     expect(await screen.findByText('아직 등록한 메모가 없습니다.')).toBeInTheDocument()
+  })
+
+  it('shows the job description as Markdown, below the headings of the page', async () => {
+    const job = addJob({ jobDescription: '# 담당 업무\n- **결제** API\n\n[지원 안내](https://example.com) <b>태그</b>' })
+    renderApp(`/jobs/${job.id}`)
+
+    expect(await screen.findByRole('heading', { level: 3, name: '담당 업무' })).toBeInTheDocument()
+    expect(screen.getByText('결제').tagName).toBe('STRONG')
+    expect(screen.getByRole('link', { name: '지원 안내' })).toHaveAttribute('target', '_blank')
+    // HTML is not run.
+    expect(screen.getByText(/<b>태그<\/b>/)).toBeInTheDocument()
   })
 
   it('keeps the open tab in the URL, and still returns to the filtered list', async () => {

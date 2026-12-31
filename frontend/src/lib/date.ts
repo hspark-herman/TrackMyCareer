@@ -50,6 +50,12 @@ export function formatDaysAgo(value: string, now = new Date()): string {
   return ['오늘', '어제'][days] ?? `${days}일 전`
 }
 
+/** 3일 전, 어제, 오늘, 내일, 모레, or 9일 뒤 */
+export function formatDayDistance(value: string, now = new Date()): string {
+  const days = daysUntil(value, now)
+  return days <= 0 ? formatDaysAgo(value, now) : (['내일', '모레'][days - 1] ?? `${days}일 뒤`)
+}
+
 /** 12월 30일 (수) */
 export function formatDateWithWeekday(value: string): string {
   const date = parseDate(value)

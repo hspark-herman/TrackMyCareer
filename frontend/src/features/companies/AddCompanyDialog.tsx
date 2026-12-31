@@ -33,7 +33,12 @@ export function AddCompanyDialog({ companies, onAdded, onOutdated }: AddCompanyD
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
-        <Button variant="link" size="link" className="self-start">
+        <Button
+          type="button"
+          variant="link"
+          size="link"
+          className="text-[13px] font-medium text-foreground underline underline-offset-4"
+        >
           새 회사 추가
         </Button>
       </DialogTrigger>

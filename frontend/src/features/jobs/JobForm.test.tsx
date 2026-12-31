@@ -1,4 +1,5 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { http } from 'msw'
 import { describe, expect, it } from 'vitest'
 
@@ -9,7 +10,9 @@ import { selectOption } from '@/test/selectOption'
 import { dateTime, day } from '@/test/time'
 
 const field = (name: string | RegExp) => screen.getByLabelText(name)
-const save = () => screen.getByRole('button', { name: '저장' })
+const status = (name: string) => within(screen.getByRole('group', { name: '상태' })).getByRole('button', { name })
+/** Both the add and the edit page have one of these. */
+const save = () => screen.getByRole('button', { name: /^(공고|변경) 저장$/ })
 
 describe('adding a job', () => {
   it('saves what was filled in, sends null for the rest, and opens the job', async () => {
@@ -18,13 +21,14 @@ describe('adding a job', () => {
 
     await user.type(field(/^공고 제목/), '백엔드 개발자')
     await selectOption(user, field(/^회사/), '도담페이')
-    await selectOption(user, field(/^상태/), '지원 완료')
-    await selectDate(user, field('마감일'), day(3))
-    await user.type(field('업무 분야'), '결제·정산')
+    await user.click(status('지원 완료'))
+    await selectDate(user, field(/^마감일/), day(3))
+    await user.type(field(/^담당 업무/), '결제·정산')
     await user.type(field('연봉 최소'), '55000000')
     expect(field('연봉 최소')).toHaveValue('55,000,000')
-    await selectOption(user, field('근무 형태'), '원격')
-    await user.type(field('출처'), '   ')
+    await selectOption(user, field(/^근무 형태/), '원격')
+    await selectOption(user, field('출처'), '원티드')
+    await user.type(field(/^근무지/), '   ')
     await user.type(field('공고 내용'), '첫 줄{Enter}둘째 줄')
     await user.click(save())
 
@@ -38,11 +42,11 @@ describe('adding a job', () => {
         jobDescription: '첫 줄\n둘째 줄',
         jobUrl: null,
         appliedStatus: 'APPLIED',
-        appliedDate: null,
+        appliedDate: day(0),
         deadline: `${day(3)}T23:59`,
         coverLetter: null,
         resumeVersion: null,
-        source: null,
+        source: '원티드',
         location: null,
         workType: 'REMOTE',
         salaryCurrency: 'KRW',
@@ -90,15 +94,239 @@ describe('adding a job', () => {
     const existing = addJob({ jobUrl: 'https://example.com/jobs/1' })
     const user = renderApp('/jobs/new')
 
-    await user.type(field('공고 URL'), 'https://example.com/jobs/1')
+    await user.type(field(/^공고 URL/), 'https://example.com/jobs/1')
 
     const link = await screen.findByRole('link', { name: '기존 공고 보기' })
     expect(link).toHaveAttribute('href', `/jobs/${existing.id}`)
     expect(link).toHaveAttribute('target', '_blank')
     expect(save()).toBeEnabled()
 
-    await user.type(field('공고 URL'), '2')
+    await user.type(field(/^공고 URL/), '2')
     expect(screen.queryByText(/이미 등록된 URL입니다/)).not.toBeInTheDocument()
+  })
+})
+
+describe('the job form', () => {
+  it('offers withdrawing only for a job that exists', async () => {
+    const job = addJob()
+    renderApp(`/jobs/${job.id}/edit`)
+    expect(await screen.findByRole('button', { name: '지원 취소' })).toBeInTheDocument()
+
+    cleanup()
+    renderApp('/jobs/new')
+    expect(status('불합격')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '지원 취소' })).not.toBeInTheDocument()
+  })
+
+  it('fills in today when a job is marked as applied, but keeps a date that is there', async () => {
+    const job = addJob({ appliedDate: day(-5) })
+    const user = renderApp(`/jobs/${job.id}/edit`)
+    await user.click(await screen.findByRole('button', { name: '지원 완료' }))
+    expect(field('지원일')).toHaveTextContent('2026년 12월 25일')
+
+    cleanup()
+    renderApp('/jobs/new')
+    expect(screen.getByText('지원한 뒤에 입력하세요.')).toBeInTheDocument()
+    await user.click(status('지원 완료'))
+    expect(field('지원일')).toHaveTextContent('2026년 12월 30일')
+    expect(field('지원일')).toHaveAccessibleDescription('12월 30일 (수) · 오늘')
+  })
+
+  it('repeats the deadline and the salary in words', async () => {
+    const job = addJob({ deadline: dateTime(9, '18:00') })
+    const user = renderApp(`/jobs/${job.id}/edit`)
+
+    expect(await screen.findByText('1월 8일 (금) 18:00 · 9일 뒤')).toBeInTheDocument()
+    expect(screen.getByText('공고에 없으면 비워 두세요.')).toBeInTheDocument()
+    await user.type(field('연봉 최소'), '55000000')
+    await user.type(field('연봉 최대'), '65000000')
+    expect(screen.getByText('연 5,500만~6,500만 원')).toBeInTheDocument()
+  })
+
+  it('counts the other jobs of the selected company', async () => {
+    const company = addCompany('도담페이')
+    addCompany('가온헬스')
+    addJob({ company })
+    const job = addJob({ company })
+    const user = renderApp(`/jobs/${job.id}/edit`)
+
+    expect(await screen.findByText('이 회사의 다른 공고 1건을 관리 중')).toBeInTheDocument()
+    await selectOption(user, field(/^회사/), '가온헬스')
+    expect(screen.getByText('이 회사의 첫 공고')).toBeInTheDocument()
+  })
+
+  it('keeps a source that is not in the list', async () => {
+    const job = addJob({ source: '링크드인 DM' })
+    const user = renderApp(`/jobs/${job.id}/edit`)
+
+    await waitFor(() => expect(field('출처')).toHaveTextContent('링크드인 DM'))
+    await selectOption(user, field('출처'), '선택 안 함')
+    await selectOption(user, field('출처'), '링크드인 DM')
+    await user.click(save())
+
+    await screen.findByRole('link', { name: '수정' })
+    expect(requestsTo('PUT', `/api/jobs/${job.id}`)[0].body).toMatchObject({ source: '링크드인 DM' })
+  })
+
+  it('says where the page is, and leads back', async () => {
+    const job = addJob()
+    renderApp(`/jobs/${job.id}/edit`)
+
+    const path = within(await screen.findByRole('navigation', { name: '현재 위치' }))
+    expect(path.getByRole('link', { name: '모든 공고' })).toHaveAttribute('href', '/jobs')
+    expect(path.getByRole('link', { name: '백엔드 개발자' })).toHaveAttribute('href', `/jobs/${job.id}`)
+    expect(path.getByText('공고 수정')).toHaveAttribute('aria-current', 'page')
+  })
+})
+
+describe('leaving the job form', () => {
+  const dialog = () => screen.findByRole('alertdialog', { name: '저장하지 않고 나갈까요?' })
+
+  async function change() {
+    const job = addJob()
+    const user = renderApp(`/jobs/${job.id}/edit`)
+    await user.type(await screen.findByLabelText(/^공고 제목/), '!')
+    return { job, user }
+  }
+
+  it('asks nothing when nothing changed, or when a change was taken back', async () => {
+    const { job, user } = await change()
+    expect(screen.getByText('저장하지 않은 변경이 있습니다')).toBeInTheDocument()
+    await user.type(field(/^공고 제목/), '{Backspace}')
+    expect(screen.getByText('모든 변경이 저장되어 있습니다')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('link', { name: '취소' }))
+    expect(await screen.findByRole('link', { name: '수정' })).toBeInTheDocument()
+    expect(currentUrl()).toBe(`/jobs/${job.id}`)
+  })
+
+  it('stays with the changes', async () => {
+    const { job, user } = await change()
+
+    await user.click(screen.getByRole('link', { name: '취소' }))
+    expect(await dialog()).toHaveTextContent('도담페이 백엔드 개발자! 공고에 저장하지 않은 변경이 있습니다.')
+    await user.click(screen.getByRole('button', { name: '계속 수정' }))
+
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+    expect(currentUrl()).toBe(`/jobs/${job.id}/edit`)
+    expect(field(/^공고 제목/)).toHaveValue('백엔드 개발자!')
+  })
+
+  it('leaves without saving, to where the link leads', async () => {
+    const { job, user } = await change()
+
+    await user.click(screen.getByRole('link', { name: '대시보드' }))
+    await dialog()
+    await user.click(screen.getByRole('button', { name: '저장 안 함' }))
+
+    await waitFor(() => expect(currentUrl()).toBe('/'))
+    expect(job.jobTitle).toBe('백엔드 개발자')
+  })
+
+  it('saves and leaves, to where the link leads', async () => {
+    const { job, user } = await change()
+
+    await user.click(screen.getByRole('link', { name: '대시보드' }))
+    await dialog()
+    await user.click(screen.getByRole('button', { name: '저장하고 나가기' }))
+
+    await waitFor(() => expect(currentUrl()).toBe('/'))
+    expect(job.jobTitle).toBe('백엔드 개발자!')
+  })
+
+  it('stays when saving fails, and shows what is wrong', async () => {
+    const { job, user } = await change()
+    server.use(http.put('/api/jobs/:id', () => problem(400, '입력값을 확인해 주세요.', { jobTitle: '공고 제목이 너무 깁니다.' })))
+
+    await user.click(screen.getByRole('link', { name: '대시보드' }))
+    await dialog()
+    await user.click(screen.getByRole('button', { name: '저장하고 나가기' }))
+
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+    expect(field(/^공고 제목/)).toHaveAccessibleDescription('공고 제목이 너무 깁니다.')
+    await waitFor(() => expect(field(/^공고 제목/)).toHaveFocus())
+    expect(currentUrl()).toBe(`/jobs/${job.id}/edit`)
+  })
+
+  it('asks when going back in the browser', async () => {
+    const job = addJob()
+    const user = renderApp(`/jobs/${job.id}`)
+    await user.click(await screen.findByRole('link', { name: '수정' }))
+    await user.type(await screen.findByLabelText(/^공고 제목/), '!')
+
+    window.history.back()
+
+    await dialog()
+    await user.click(screen.getByRole('button', { name: '저장 안 함' }))
+    expect(await screen.findByRole('link', { name: '수정' })).toBeInTheDocument()
+  })
+
+  it('warns before the tab is closed, but only with changes', async () => {
+    const closes = () => window.dispatchEvent(new Event('beforeunload', { cancelable: true }))
+    renderApp('/jobs/new?url=https://example.com/jobs/1')
+    const user = userEvent.setup()
+    // The URL came from the dashboard and was not typed here.
+    expect(closes()).toBe(true)
+    await user.type(field(/^공고 제목/), 'a')
+    expect(closes()).toBe(false)
+  })
+})
+
+describe('writing the job description', () => {
+  const text = () => field('공고 내용') as HTMLTextAreaElement
+  const format = (name: string) => within(screen.getByRole('toolbar', { name: '서식' })).getByRole('button', { name })
+
+  it('formats the selected text', async () => {
+    const user = renderApp('/jobs/new')
+    await user.type(text(), 'Java 필수')
+
+    text().setSelectionRange(0, 4)
+    await user.click(format('굵게'))
+    expect(text()).toHaveValue('**Java** 필수')
+    // The same words stay selected, so that a second format can follow.
+    expect(text()).toHaveFocus()
+    expect(text().value.slice(text().selectionStart, text().selectionEnd)).toBe('Java')
+    await user.click(format('기울임'))
+    expect(text()).toHaveValue('***Java*** 필수')
+  })
+
+  it('formats every selected line as a list', async () => {
+    const user = renderApp('/jobs/new')
+    await user.type(text(), '업무{Enter}API 개발{Enter}운영')
+
+    text().setSelectionRange(5, text().value.length)
+    await user.click(format('글머리 목록'))
+    expect(text()).toHaveValue('업무\n- API 개발\n- 운영')
+
+    text().setSelectionRange(0, 0)
+    await user.click(format('제목'))
+    expect(text()).toHaveValue('## 업무\n- API 개발\n- 운영')
+  })
+
+  it('numbers lines and adds a link', async () => {
+    const user = renderApp('/jobs/new')
+    await user.type(text(), 'a{Enter}b')
+    text().setSelectionRange(0, 3)
+    await user.click(format('번호 목록'))
+    expect(text()).toHaveValue('1. a\n2. b')
+
+    text().setSelectionRange(3, 4)
+    await user.click(format('링크'))
+    expect(text()).toHaveValue('1. [a](https://)\n2. b')
+  })
+
+  it('previews the text and counts its characters', async () => {
+    const user = renderApp('/jobs/new')
+    await user.type(text(), '## 담당 업무{Enter}- API **개발**')
+    expect(screen.getByText('21자')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: '미리보기' }))
+    expect(screen.getByRole('heading', { name: '담당 업무' })).toBeInTheDocument()
+    expect(screen.getByRole('listitem')).toHaveTextContent('API 개발')
+    expect(format('굵게')).toBeDisabled()
+
+    await user.click(screen.getByRole('button', { name: '작성' }))
+    expect(text()).toHaveValue('## 담당 업무\n- API **개발**')
   })
 })
 
@@ -170,7 +398,7 @@ describe('editing a job', () => {
     const user = renderApp(`/jobs/${job.id}/edit`)
 
     await waitFor(() => expect(field(/^회사/)).toHaveTextContent('도담페이'))
-    expect(field(/^상태/)).toHaveTextContent('면접 진행')
+    expect(status('면접 진행')).toHaveAttribute('aria-pressed', 'true')
     await waitFor(() => expect(requestsTo('GET', '/api/jobs/duplicates')).toHaveLength(1))
 
     await user.clear(field(/^공고 제목/))
@@ -214,12 +442,13 @@ describe('editing a job', () => {
     const job = addJob({ deadline: dateTime(-1), appliedDate: day(-5) })
     const user = renderApp(`/jobs/${job.id}/edit`)
 
-    const deadline = await screen.findByRole('button', { name: '마감일 2026년 12월 29일' })
+    const deadline = await screen.findByRole('button', { name: /^마감일.* 2026년 12월 29일$/ })
     expect(field('지원일')).toHaveTextContent('2026년 12월 25일')
 
     await user.click(deadline)
     await user.click(await screen.findByRole('button', { name: '날짜 지우기' }))
-    expect(field('마감일')).toHaveTextContent('날짜 선택')
+    expect(field(/^마감일/)).toHaveTextContent('날짜 선택')
+    expect(field('마감 시간')).toBeDisabled()
     await user.click(save())
 
     await screen.findByRole('heading', { level: 1 })
@@ -230,9 +459,9 @@ describe('editing a job', () => {
     const job = addJob({ deadline: dateTime(2) })
     const user = renderApp(`/jobs/${job.id}/edit`)
 
-    await selectDate(user, await screen.findByLabelText('마감일'), day(2))
+    await selectDate(user, await screen.findByLabelText(/^마감일/), day(2))
 
-    expect(field('마감일')).toHaveTextContent('2027년 1월 1일')
+    expect(field(/^마감일/)).toHaveTextContent('2027년 1월 1일')
   })
 
   it('jumps to another year and month in the calendar', async () => {

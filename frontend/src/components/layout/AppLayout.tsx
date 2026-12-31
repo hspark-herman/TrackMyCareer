@@ -17,7 +17,8 @@ const NAV_ITEMS = [
 
 export function AppLayout() {
   return (
-    <div className="flex min-h-screen flex-col">
+    // Clipped sideways, because the save bar of a form is as wide as the window including its scroll bar.
+    <div className="flex min-h-screen flex-col overflow-x-clip">
       <header className="border-b">
         <div className="mx-auto flex min-h-15 w-full max-w-[1328px] flex-wrap items-center gap-x-5 gap-y-3 px-6 py-3">
           <Link

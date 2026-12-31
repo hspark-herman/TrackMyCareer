@@ -66,11 +66,11 @@ describe('DashboardPage', () => {
     addJob()
     const user = renderApp('/')
 
-    await user.type(await screen.findByLabelText('공고 URL'), 'https://example.com/jobs/9?a=1&b=2')
+    await user.type(await screen.findByLabelText(/^공고 URL/), 'https://example.com/jobs/9?a=1&b=2')
     await user.click(within(screen.getByRole('main')).getByRole('button', { name: '신규 공고' }))
 
     expect(await screen.findByRole('heading', { level: 1, name: '신규 공고' })).toBeInTheDocument()
-    expect(screen.getByLabelText('공고 URL')).toHaveValue('https://example.com/jobs/9?a=1&b=2')
+    expect(screen.getByLabelText(/^공고 URL/)).toHaveValue('https://example.com/jobs/9?a=1&b=2')
   })
 
   it('invites to add the first job when there are none', async () => {

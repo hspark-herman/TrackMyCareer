@@ -5,6 +5,7 @@ import {
   formatDate,
   formatDateTime,
   formatDateWithWeekday,
+  formatDayDistance,
   formatDaysAgo,
   formatFullDate,
   formatRelativeDay,
@@ -19,6 +20,17 @@ describe('date', () => {
     expect(formatDate('2027-01-02')).toBe('1월 2일')
     expect(formatDateWithWeekday('2027-01-02')).toBe('1월 2일 (토)')
     expect(formatFullDate('2027-01-02')).toBe('2027년 1월 2일')
+  })
+
+  it.each([
+    ['2026-12-20T18:00', '10일 전'],
+    ['2026-12-29', '어제'],
+    ['2026-12-30T00:10', '오늘'],
+    ['2026-12-31', '내일'],
+    ['2027-01-01', '모레'],
+    ['2027-01-08', '9일 뒤'],
+  ])('says how far %s is', (value, expected) => {
+    expect(formatDayDistance(value)).toBe(expected)
   })
 
   it('writes back the same API date', () => {

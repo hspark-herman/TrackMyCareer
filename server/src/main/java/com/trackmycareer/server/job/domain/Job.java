@@ -248,9 +248,9 @@ public class Job {
 	/**
 	 * Hides the job from the main views. Archiving again keeps the first time.
 	 */
-	public void archive() {
+	public void archive(Instant time) {
 		if (archivedAt == null) {
-			archivedAt = Instant.now();
+			archivedAt = time;
 		}
 	}
 

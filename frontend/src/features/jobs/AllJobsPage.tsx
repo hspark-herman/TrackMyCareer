@@ -1,12 +1,16 @@
-import { useEffect } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { ErrorNotice } from '@/components/ErrorNotice'
 import { NoJobsYet } from '@/components/NoJobsYet'
 import { Pagination } from '@/components/Pagination'
-import type { PageResponse } from '@/lib/api'
+import { Alert } from '@/components/ui/alert'
+import { UndoToast } from '@/components/UndoToast'
+import { apiDelete, apiPut, type PageResponse } from '@/lib/api'
+import { useAction } from '@/lib/useAction'
 import { useApiGet } from '@/lib/useApiGet'
 import { cn } from '@/lib/utils'
 
+import { JobSortSelect } from './JobSortSelect'
 import { JobTable } from './JobTable'
 import { StatusTabs } from './StatusTabs'
 import type { JobStatusCounts, JobSummary } from './types'
@@ -16,6 +20,34 @@ export function AllJobsPage() {
   const { params, update } = useJobListParams()
   const jobs = useApiGet<PageResponse<JobSummary>>(toJobsPath(params))
   const counts = useApiGet<JobStatusCounts>(toStatusCountsPath(params.search))
+
+  const heading = useRef<HTMLHeadingElement>(null)
+  const { message, run } = useAction()
+  /** The jobs restored on this page, as they were before, for undoing them one by one. */
+  const [restored, setRestored] = useState<JobSummary[]>([])
+  const lastRestored = restored[restored.length - 1]
+
+  function reload() {
+    jobs.retry()
+    counts.retry()
+  }
+
+  const unarchive = (job: JobSummary) =>
+    run(async () => {
+      await apiDelete(`/api/jobs/${job.id}/archive`)
+      setRestored((current) => [...current, job])
+      reload()
+      // The button that was pressed disappears with its row.
+      heading.current?.focus({ preventScroll: true })
+    })
+
+  const undo = () =>
+    run(async () => {
+      // With its earlier time, the job goes back to the same place in the list.
+      await apiPut(`/api/jobs/${lastRestored.id}/archive`, { archivedAt: lastRestored.archivedAt })
+      setRestored((current) => current.slice(0, -1))
+      reload()
+    })
 
   // The page in the URL can be past the end, for example after jobs were deleted.
   const lastPage = jobs.isLoading ? undefined : jobs.data?.totalPages
@@ -32,9 +64,14 @@ export function AllJobsPage() {
       (!params.status && !params.archived && !jobs.isLoading && jobs.data?.totalElements === 0))
 
   return (
-    <div className="flex flex-col gap-7">
+    <div className="flex flex-col gap-4">
       <header className="flex min-h-9 flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl leading-9 font-semibold tracking-[-0.02em]">모든 공고</h1>
+        <h1 ref={heading} tabIndex={-1} className="text-2xl leading-9 font-semibold tracking-[-0.02em] outline-none">
+          모든 공고
+        </h1>
+        {!hasNoJobs && (
+          <JobSortSelect archived={params.archived} sort={params.sort} onSortChange={(sort) => update({ sort })} />
+        )}
       </header>
 
       {hasNoJobs ? (
@@ -45,13 +82,11 @@ export function AllJobsPage() {
         <>
           <StatusTabs status={params.status} archived={params.archived} counts={counts.data} onSelect={update} />
 
+          {message && <Alert>{message}</Alert>}
           {jobs.error && (
             <ErrorNotice
               message={jobs.error}
-              onRetry={() => {
-                jobs.retry()
-                counts.retry()
-              }}
+              onRetry={reload}
             />
           )}
 
@@ -62,22 +97,22 @@ export function AllJobsPage() {
           )}
 
           {jobs.data && !isPastEnd && (
-            <div aria-busy={jobs.isLoading} className={cn('flex flex-col gap-7', jobs.isLoading && 'opacity-60')}>
+            <div aria-busy={jobs.isLoading} className={cn('flex flex-col gap-4', jobs.isLoading && 'opacity-60')}>
               {jobs.data.content.length === 0 ? (
-                <p role="status" className="text-muted-foreground">
-                  {params.search
-                    ? '검색 조건에 맞는 공고가 없습니다.'
-                    : params.archived
-                      ? '보관한 공고가 없습니다.'
-                      : '이 상태의 공고가 없습니다.'}
-                </p>
+                params.archived && !params.search ? (
+                  <EmptyArchive />
+                ) : (
+                  <p role="status" className="text-muted-foreground">
+                    {params.search ? '검색 조건에 맞는 공고가 없습니다.' : '이 상태의 공고가 없습니다.'}
+                  </p>
+                )
               ) : (
                 <>
                   <JobTable
                     jobs={jobs.data.content}
                     archived={params.archived}
                     sort={params.sort}
-                    onSortChange={(sort) => update({ sort })}
+                    onUnarchive={unarchive}
                   />
                   <Pagination page={jobs.data} onPageChange={(page) => update({ page })} />
                 </>
@@ -86,6 +121,24 @@ export function AllJobsPage() {
           )}
         </>
       )}
+
+      <UndoToast
+        message={
+          params.archived && lastRestored
+            ? `${lastRestored.companyName} ${lastRestored.jobTitle} 공고의 보관을 해제했습니다.`
+            : undefined
+        }
+        onUndo={undo}
+      />
     </div>
+  )
+}
+
+function EmptyArchive() {
+  return (
+    <section className="flex flex-col gap-1 rounded-xl border px-6 py-14 text-center">
+      <h2 className="text-base font-semibold">보관한 공고가 없습니다</h2>
+      <p className="text-muted-foreground">공고 상세의 개요 탭에서 공고를 보관할 수 있습니다.</p>
+    </section>
   )
 }

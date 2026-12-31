@@ -1,11 +1,13 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 
+import { Breadcrumb } from '@/components/Breadcrumb'
 import { Card } from '@/components/Card'
 import { DeleteDialog } from '@/components/DeleteDialog'
 import { ErrorNotice } from '@/components/ErrorNotice'
-import { Icon } from '@/components/Icon'
+import { ARCHIVE_ICON, Icon, UNARCHIVE_ICON } from '@/components/Icon'
 import { JobAvatar } from '@/components/JobAvatar'
+import { Markdown } from '@/components/Markdown'
 import { Alert } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -27,9 +29,6 @@ import { StatusPipeline } from './StatusPipeline'
 import type { ApplicationStatus, Job, JobStatus } from './types'
 import { useJobTab } from './useJobTab'
 
-const ARCHIVE_ICON = 'M3 4h18v5H3zM5 9v11h14V9M10 13h4'
-const UNARCHIVE_ICON = 'M3 4h18v5H3zM5 9v11h14V9M12 17v-5M9.5 14l2.5-2.5 2.5 2.5'
-
 /** What a company can answer to an application. */
 const ANSWERS: ApplicationStatus[] = ['INTERVIEWING', 'OFFER', 'REJECTED']
 
@@ -50,19 +49,7 @@ function JobDetail({ id }: { id: string }) {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex min-h-9 flex-wrap items-center justify-between gap-3">
-        <nav aria-label="현재 위치" className="flex min-w-0 items-center gap-2">
-          <Link to={`/jobs${listSearch}`} className="shrink-0 text-muted-foreground hover:underline">
-            모든 공고
-          </Link>
-          {job && (
-            <>
-              <Icon path="M9 6l6 6-6 6" className="size-3.5 text-muted-foreground" />
-              <span aria-current="page" className="truncate font-medium">
-                {job.jobTitle}
-              </span>
-            </>
-          )}
-        </nav>
+        <Breadcrumb links={[{ to: `/jobs${listSearch}`, label: '모든 공고' }]} current={job?.jobTitle} />
         {job && <JobActions job={job} interviewCount={interviews.data?.length} noteCount={notes.data?.length} />}
       </div>
 
@@ -136,7 +123,13 @@ function LoadedJob({ job, interviews, notes, onChanged }: LoadedJobProps) {
   const place = [job.location, job.workType && WORK_TYPE_LABELS[job.workType]].filter(Boolean).join(' · ')
 
   const description = (
-    <LongText job={job} title="공고 내용" text={job.jobDescription} emptyMessage="저장한 공고 내용이 없습니다." />
+    <LongText
+      job={job}
+      title="공고 내용"
+      text={job.jobDescription}
+      isMarkdown
+      emptyMessage="저장한 공고 내용이 없습니다."
+    />
   )
   const coverLetter = (
     <LongText
@@ -268,11 +261,12 @@ interface LongTextProps {
   job: Job
   title: string
   text: string | null
+  isMarkdown?: boolean
   emptyMessage: string
   footer?: string | null
 }
 
-function LongText({ job, title, text, emptyMessage, footer }: LongTextProps) {
+function LongText({ job, title, text, isMarkdown = false, emptyMessage, footer }: LongTextProps) {
   return (
     <Card
       title={title}
@@ -285,7 +279,9 @@ function LongText({ job, title, text, emptyMessage, footer }: LongTextProps) {
         </Button>
       }
     >
-      {text ? (
+      {text && isMarkdown ? (
+        <Markdown text={text} />
+      ) : text ? (
         <p className="max-w-[62ch] leading-[1.7] wrap-anywhere whitespace-pre-wrap">{text}</p>
       ) : (
         <p className="border-t pt-[13px] text-muted-foreground">{emptyMessage}</p>
