@@ -170,6 +170,8 @@ class JobSearchTests {
 		assertThat(ids(search("zqxwv", null, null, 0, 10))).containsExactly(active.getId());
 		assertThat(ids(jobService.search(new JobSearchRequest("zqxwv", null, "archivedAt,desc", 0, 10, true))))
 				.containsExactly(archivedLast.getId(), archivedFirst.getId());
+		assertThat(ids(jobService.search(new JobSearchRequest("zqxwv", null, "archivedAt,asc", 0, 10, true))))
+				.containsExactly(archivedFirst.getId(), archivedLast.getId());
 
 		JobStatusCountsResponse counts = jobService.countByStatus("zqxwv");
 		assertThat(counts.total()).isEqualTo(1);
@@ -188,7 +190,7 @@ class JobSearchTests {
 
 	private Job job(String title, LocalDate deadline) {
 		Job job = new Job(company, title);
-		job.setDeadline(deadline);
+		job.setDeadline((deadline != null) ? deadline.atTime(23, 59) : null);
 		return entityManager.persist(job);
 	}
 }

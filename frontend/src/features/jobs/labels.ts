@@ -1,3 +1,4 @@
+import type { SalaryCurrency } from './salary'
 import type { ApplicationStatus, WorkType } from './types'
 
 export const STATUS_LABELS: Record<ApplicationStatus, string> = {
@@ -17,6 +18,13 @@ export const STATUS_TARGETS: Record<ApplicationStatus, string> = {
   OFFER: '오퍼로',
   REJECTED: '불합격으로',
   WITHDRAWN: '지원 취소로',
+}
+
+export const CURRENCY_LABELS: Record<SalaryCurrency, string> = {
+  KRW: '원 (₩)',
+  USD: '달러 ($)',
+  EUR: '유로 (€)',
+  JPY: '엔 (¥)',
 }
 
 export const WORK_TYPE_LABELS: Record<WorkType, string> = {

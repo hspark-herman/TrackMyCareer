@@ -28,6 +28,7 @@ export function EditJobPage() {
       title="공고 수정"
       initialValues={toFormValues(job)}
       jobId={job.id}
+      salaryText={job.salaryRange}
       cancelTo={`/jobs/${job.id}`}
       onSave={async (request) => {
         await apiPut(`/api/jobs/${job.id}`, request)

@@ -8,7 +8,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { STATUS_LABELS } from '@/features/jobs/labels'
 import type { JobSummary } from '@/features/jobs/types'
-import { daysUntil, formatDateWithWeekday } from '@/lib/date'
+import { daysUntil, formatDateWithWeekday, formatDeadlineTime } from '@/lib/date'
 
 import { ListCard, ListRow } from './ListCard'
 
@@ -95,7 +95,7 @@ function DeadlineRow({ job }: { job: JobSummary }) {
         </>
       }
       when={days === 0 ? <span className="text-destructive">오늘</span> : `D-${days}`}
-      date={formatDateWithWeekday(deadline)}
+      date={formatDateWithWeekday(deadline) + formatDeadlineTime(deadline)}
     />
   )
 }

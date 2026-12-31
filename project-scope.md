@@ -221,72 +221,72 @@ Develop a personal job tracking portal where I can store job information, compan
 Fields are required unless marked optional. Fields marked (new) are not in the database yet.
 
 JOBS:
-    - id
-    - company_id
-    - job_title
-    - team (area of work, short text, optional) (new)
-    - job_description (full text in Markdown, optional)
-    - job_url (optional)
-    - applied_status
-    - applied_date (optional)
-    - first_response_date (filled in by the server, optional) (new)
-    - deadline (optional; becomes a local date and time, existing deadlines are set to 23:59) (new)
-    - cover_letter (pasted text, optional)
-    - resume_version (name of the resume I sent, optional)
-    - source (LinkedIn, Indeed, etc., optional)
-    - location (optional)
-    - work_type (remote, hybrid, on-site, optional)
-    - salary_currency, salary_min, salary_max (per year, optional) (new)
-    - salary_range (old free text, only kept for existing jobs)
-    - archived_at (empty unless the job is archived)
-    - created_at
-    - updated_at
+- id
+- company_id
+- job_title
+- team (area of work, short text, optional)
+- job_description (full text in Markdown, optional)
+- job_url (optional)
+- applied_status
+- applied_date (optional)
+- first_response_date (filled in automatically, optional)
+- deadline (local date and time, optional; deadlines from before the time was added are set to 23:59)
+- cover_letter (pasted text, optional)
+- resume_version (name of the resume I sent, optional)
+- source (LinkedIn, Indeed, etc., optional)
+- location (optional)
+- work_type (remote, hybrid, on-site, optional)
+- salary_currency (KRW, USD, EUR, JPY), salary_min, salary_max (per year, optional)
+- salary_range (old free text, only kept for existing jobs)
+- archived_at (empty unless the job is archived)
+- created_at
+- updated_at
 
 COMPANY:
-    - id
-    - company_name (unique)
-    - industry (short text, optional)
-    - about (optional)
-    - created_at, updated_at (existing companies: the earliest `created_at` of their jobs, otherwise the day of the migration) (new)
+- id
+- company_name (unique)
+- industry (short text, optional)
+- about (optional)
+- created_at, updated_at (existing companies: the earliest `created_at` of their jobs, otherwise the day of the migration)
 
 INTERVIEWS (one job can have many interviews):
-    - id
-    - job_id
-    - interview_at (local date and time)
-    - title (existing interviews take their old `type` text, or "면접") (new)
-    - type (one of the six types; empty only for interviews from before this change) (new: was free text)
-    - stage, stage_total (optional; the form offers 1 to 4 of 4) (new)
-    - duration_minutes (existing interviews are set to 60) (new)
-    - time_zone (new)
-    - format (video, phone, on-site) (new)
-    - place (meeting link, phone number, or address, optional) (new)
-    - prep_note, review (optional; they replace `summary`, which becomes the review of past interviews and the prep note of upcoming ones) (new)
-    - result (passed, failed; empty means waiting) and result_date (optional) (new)
-    - remind_24h, remind_1h, remind_10m (new)
-    - calendar_event_id (only when added to Google Calendar) (new)
-    - created_at, updated_at (existing interviews are set to the day of the migration) (new)
+- id
+- job_id
+- interview_at (local date and time)
+- title (existing interviews take their old `type` text, or "면접") (new)
+- type (one of the six types; empty only for interviews from before this change) (new: was free text)
+- stage, stage_total (optional; the form offers 1 to 4 of 4) (new)
+- duration_minutes (existing interviews are set to 60) (new)
+- time_zone (new)
+- format (video, phone, on-site) (new)
+- place (meeting link, phone number, or address, optional) (new)
+- prep_note, review (optional; they replace `summary`, which becomes the review of past interviews and the prep note of upcoming ones) (new)
+- result (passed, failed; empty means waiting) and result_date (optional) (new)
+- remind_24h, remind_1h, remind_10m (new)
+- calendar_event_id (only when added to Google Calendar) (new)
+- created_at, updated_at (existing interviews are set to the day of the migration) (new)
 
 INTERVIEWERS (one interview can have many) (new):
-    - id
-    - interview_id
-    - name
-    - role (optional)
+- id
+- interview_id
+- name
+- role (optional)
 
 NOTES (one job can have many notes):
-    - id
-    - job_id
-    - note
-    - created_at
+- id
+- job_id
+- note
+- created_at
 
 DRAFTS (new):
-    - id
-    - kind (job or interview)
-    - content (the form values as JSON, because a draft may break every rule of the finished entry)
-    - created_at
-    - updated_at
+- id
+- kind (job or interview)
+- content (the form values as JSON, because a draft may break every rule of the finished entry)
+- created_at
+- updated_at
 
 SETTINGS (a single row) (new):
-    - the values of the Settings page, including the API key
+- the values of the Settings page, including the API key
 
 ## Tech stack
 - Backend: Java 21, Spring Boot 4, Spring Data JPA, Maven
@@ -298,9 +298,9 @@ SETTINGS (a single row) (new):
 Done: interview date and time, `summary`, `industry`, `archived_at`, the dashboard, the Job detail page (all before step 1), and step 1. The step numbers stay the same, because other notes refer to them.
 
 1. Done: backup and restore, and the Settings page with only that part
-2. New database fields, then the All jobs page and the job form, without drafts, filters, and AI
+2. The All jobs page and the job form, without drafts, filters, and AI. The database fields for jobs and companies are done; those for interviews come with step 4
 3. Loading, empty, and error states, as shared components that the later pages reuse
-4. Interviews page and interview form, with results
+4. New database fields for interviews, then the Interviews page and the interview form, with results
 5. Companies, company detail, and Notes pages
 6. Drafts of jobs and interviews
 7. Extra filters, column choice, and CSV export

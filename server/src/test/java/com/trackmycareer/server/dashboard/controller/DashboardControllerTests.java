@@ -1,6 +1,5 @@
 package com.trackmycareer.server.dashboard.controller;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -30,7 +29,7 @@ class DashboardControllerTests {
 	@Test
 	void getsDashboard() {
 		JobSummaryResponse job = new JobSummaryResponse(7L, "Developer", 2L, "Acme", ApplicationStatus.SAVED, null,
-				LocalDate.of(2026, 12, 31), false, null, null, "LinkedIn", "50M", null);
+				LocalDateTime.of(2026, 12, 31, 18, 0), false, null, null, "LinkedIn", null, null, null, "50M", null);
 		given(dashboardService.getDashboard()).willReturn(new DashboardResponse(20, 12, 3, 1, 4, 1, List.of(job),
 				List.of(new UpcomingInterviewResponse(5L, LocalDateTime.of(2026, 12, 31, 14, 0), "phone", 8L, "Engineer",
 						"Globex", "Builds APIs"))));
@@ -38,8 +37,9 @@ class DashboardControllerTests {
 		assertThat(mvc.get().uri("/api/dashboard")).hasStatusOk().bodyJson().isStrictlyEqualTo("""
 				{"totalJobs":20,"totalApplied":12,"interviews":3,"offers":1,"rejected":4,"deadlinesComingSoon":1,
 				"upcomingDeadlines":[{"id":7,"jobTitle":"Developer","companyId":2,"companyName":"Acme",
-				"appliedStatus":"SAVED","appliedDate":null,"deadline":"2026-12-31","expired":false,
-				"location":null,"workType":null,"source":"LinkedIn","salaryRange":"50M","archivedAt":null}],
+				"appliedStatus":"SAVED","appliedDate":null,"deadline":"2026-12-31T18:00:00","expired":false,
+				"location":null,"workType":null,"source":"LinkedIn","salaryCurrency":null,"salaryMin":null,"salaryMax":null,
+				"salaryRange":"50M","archivedAt":null}],
 				"upcomingInterviews":[{"id":5,"interviewAt":"2026-12-31T14:00:00","type":"phone","jobId":8,
 				"jobTitle":"Engineer","companyName":"Globex","jobDescriptionStart":"Builds APIs"}]}""");
 	}

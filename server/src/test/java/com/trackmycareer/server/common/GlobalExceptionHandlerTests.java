@@ -46,7 +46,7 @@ class GlobalExceptionHandlerTests {
 	@ParameterizedTest
 	@CsvSource(delimiter = '|', quoteCharacter = '`', textBlock = """
 			appliedStatus | "NOPE" | appliedStatus 값 'NOPE'은(는) 사용할 수 없습니다. 가능한 값: SAVED, APPLIED, INTERVIEWING, OFFER, REJECTED, WITHDRAWN.
-			deadline | "31/12/2026" | deadline은(는) 2026-12-31 같은 날짜 형식이어야 합니다.
+			deadline | "31/12/2026" | deadline은(는) 2026-12-31T14:00 같은 날짜와 시간 형식이어야 합니다.
 			companyId | "abc" | companyId은(는) 숫자여야 합니다.
 			companyId | 99999999999999999999 | companyId은(는) 숫자여야 합니다.
 			jobTitle | {} | jobTitle 값의 형식이 올바르지 않습니다.

@@ -1,6 +1,6 @@
 package com.trackmycareer.server.job.repository;
 
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 
 import com.trackmycareer.server.job.domain.ApplicationStatus;
@@ -34,9 +34,16 @@ public interface JobRepository extends JpaRepository<Job, Long> {
 	@EntityGraph(attributePaths = "company")
 	List<Job> findAllByJobUrlOrderByIdAsc(String jobUrl);
 
-	@EntityGraph(attributePaths = "company")
-	List<Job> findAllByAppliedStatusAndArchivedAtIsNullAndDeadlineBetweenOrderByDeadlineAscIdAsc(
-			ApplicationStatus appliedStatus, LocalDate from, LocalDate to);
+	/**
+	 * Finds saved jobs that are not archived and whose deadline is in a period, nearest first.
+	 * @param from the first moment of the period
+	 * @param until the first moment after it
+	 */
+	@Query("""
+			select j from Job j join fetch j.company
+			where j.appliedStatus = SAVED and j.archivedAt is null and j.deadline >= :from and j.deadline < :until
+			order by j.deadline, j.id""")
+	List<Job> findUpcomingDeadlines(LocalDateTime from, LocalDateTime until);
 
 	/**
 	 * Finds jobs whose title, company name, or any note matches a LIKE pattern that uses {@code !} as its escape
@@ -55,6 +62,19 @@ public interface JobRepository extends JpaRepository<Job, Long> {
 
 	@Query("select count(j) from Job j join j.company c where j.archivedAt is not null and " + TEXT_CONDITION)
 	long countArchived(String pattern);
+
+	/**
+	 * Counts the jobs of each company, with archived ones. Companies without any job are left out.
+	 */
+	@Query("select j.company.id as companyId, count(j) as count from Job j group by j.company.id")
+	List<CompanyCount> countByCompany();
+
+	interface CompanyCount {
+
+		Long getCompanyId();
+
+		long getCount();
+	}
 
 	interface StatusCount {
 

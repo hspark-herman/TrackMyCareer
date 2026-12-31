@@ -74,6 +74,9 @@ class DashboardQueryTests {
 		Job lastDay = job(ApplicationStatus.SAVED, null, today.plusDays(7));
 		Job dueToday = job(ApplicationStatus.SAVED, null, today);
 		job(ApplicationStatus.SAVED, null, today.plusDays(8));
+		job(ApplicationStatus.SAVED, null, null).setDeadline(today.plusDays(8).atStartOfDay());
+		// Due today, but the time has passed.
+		job(ApplicationStatus.SAVED, null, null).setDeadline(LocalDateTime.now().minusMinutes(2));
 		job(ApplicationStatus.SAVED, null, null);
 		job(ApplicationStatus.APPLIED, today, today.plusDays(1));
 
@@ -118,7 +121,7 @@ class DashboardQueryTests {
 		Job job = new Job(company, "Developer");
 		job.setAppliedStatus(status);
 		job.setAppliedDate(appliedDate);
-		job.setDeadline(deadline);
+		job.setDeadline((deadline != null) ? deadline.atTime(23, 59) : null);
 		return entityManager.persist(job);
 	}
 }

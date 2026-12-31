@@ -1,6 +1,5 @@
 package com.trackmycareer.server.dashboard.service;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -52,7 +51,7 @@ class DashboardServiceTests {
 	}
 
 	private static JobSummaryResponse job(Long id) {
-		return new JobSummaryResponse(id, "Developer", 9L, "Acme", ApplicationStatus.SAVED, null, LocalDate.now(),
-				false, null, null, null, null, null);
+		return new JobSummaryResponse(id, "Developer", 9L, "Acme", ApplicationStatus.SAVED, null, LocalDateTime.now(),
+				false, null, null, null, null, null, null, null, null);
 	}
 }

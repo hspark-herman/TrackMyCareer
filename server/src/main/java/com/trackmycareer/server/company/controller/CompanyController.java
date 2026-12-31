@@ -5,6 +5,7 @@ import java.util.List;
 
 import com.trackmycareer.server.company.dto.CompanyRequest;
 import com.trackmycareer.server.company.dto.CompanyResponse;
+import com.trackmycareer.server.company.dto.CompanySummaryResponse;
 import com.trackmycareer.server.company.service.CompanyService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -29,7 +30,7 @@ public class CompanyController {
 	private final CompanyService companyService;
 
 	@GetMapping
-	public List<CompanyResponse> findAll() {
+	public List<CompanySummaryResponse> findAll() {
 		return companyService.findAll();
 	}
 

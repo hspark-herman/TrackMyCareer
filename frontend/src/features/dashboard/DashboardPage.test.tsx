@@ -16,8 +16,8 @@ const rowsOf = (list: string) =>
 
 describe('DashboardPage', () => {
   it('shows the counts and the jobs due soon', async () => {
-    addJob({ jobTitle: '오늘 마감', deadline: day(0), source: 'LinkedIn', workType: 'ON_SITE' })
-    addJob({ jobTitle: '사흘 뒤 마감', deadline: day(3) })
+    addJob({ jobTitle: '오늘 마감', deadline: dateTime(0, '23:59'), source: 'LinkedIn', workType: 'ON_SITE' })
+    addJob({ jobTitle: '사흘 뒤 마감', deadline: dateTime(3, '18:00') })
     addJob({ appliedStatus: 'REJECTED', appliedDate: day(-5) })
     renderApp('/')
 
@@ -28,12 +28,12 @@ describe('DashboardPage', () => {
 
     expect(rowsOf('마감 임박 공고')).toEqual([
       '오오늘 마감도담페이저장오늘12월 30일 (수)',
-      '사사흘 뒤 마감도담페이저장D-31월 2일 (토)',
+      '사사흘 뒤 마감도담페이저장D-31월 2일 (토) 18:00',
     ])
   })
 
   it('sorts the jobs due soon and shows 5 at a time', async () => {
-    ;['바', '가', '마', '나', '라', '다'].forEach((title, index) => addJob({ jobTitle: title, deadline: day(index + 1) }))
+    ;['바', '가', '마', '나', '라', '다'].forEach((title, index) => addJob({ jobTitle: title, deadline: dateTime(index + 1) }))
     const user = renderApp('/')
 
     const deadlines = within(await screen.findByRole('region', { name: '마감 임박 공고' }))

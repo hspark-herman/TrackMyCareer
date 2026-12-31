@@ -1,14 +1,18 @@
 package com.trackmycareer.server.company.service;
 
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 import com.trackmycareer.server.common.ConflictException;
 import com.trackmycareer.server.common.ResourceNotFoundException;
 import com.trackmycareer.server.company.domain.Company;
 import com.trackmycareer.server.company.dto.CompanyRequest;
 import com.trackmycareer.server.company.dto.CompanyResponse;
+import com.trackmycareer.server.company.dto.CompanySummaryResponse;
 import com.trackmycareer.server.company.repository.CompanyRepository;
 import com.trackmycareer.server.job.repository.JobRepository;
+import com.trackmycareer.server.job.repository.JobRepository.CompanyCount;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
@@ -23,8 +27,13 @@ public class CompanyService {
 
 	private final JobRepository jobRepository;
 
-	public List<CompanyResponse> findAll() {
-		return companyRepository.findAllByOrderByCompanyNameAsc().stream().map(this::toResponse).toList();
+	public List<CompanySummaryResponse> findAll() {
+		Map<Long, Long> jobCounts = jobRepository.countByCompany().stream()
+				.collect(Collectors.toMap(CompanyCount::getCompanyId, CompanyCount::getCount));
+		return companyRepository.findAllByOrderByCompanyNameAsc().stream()
+				.map((company) -> new CompanySummaryResponse(company.getId(), company.getCompanyName(),
+						company.getIndustry(), company.getAbout(), jobCounts.getOrDefault(company.getId(), 0L)))
+				.toList();
 	}
 
 	public CompanyResponse findById(Long id) {
