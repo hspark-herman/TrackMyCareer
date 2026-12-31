@@ -1,5 +1,6 @@
 package com.trackmycareer.server.job.service;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -16,6 +17,7 @@ import com.trackmycareer.server.job.dto.DuplicateJobResponse;
 import com.trackmycareer.server.job.dto.JobRequest;
 import com.trackmycareer.server.job.dto.JobResponse;
 import com.trackmycareer.server.job.dto.JobSearchRequest;
+import com.trackmycareer.server.job.dto.JobStatusRequest;
 import com.trackmycareer.server.job.dto.JobSummaryResponse;
 import com.trackmycareer.server.job.repository.JobRepository;
 import org.junit.jupiter.api.Test;
@@ -60,7 +62,7 @@ class JobServiceTests {
 		JobResponse response = jobService.findById(1L);
 
 		assertThat(response.id()).isEqualTo(1L);
-		assertThat(response.company()).isEqualTo(new CompanyResponse(2L, "Acme", null));
+		assertThat(response.company()).isEqualTo(new CompanyResponse(2L, "Acme", null, null));
 		assertThat(response.expired()).isTrue();
 	}
 
@@ -87,23 +89,24 @@ class JobServiceTests {
 		job.setLocation("Seoul");
 		job.setWorkType(WorkType.REMOTE);
 		job.setSource("LinkedIn");
-		given(jobRepository.search(eq("%acme%"), eq(ApplicationStatus.SAVED), any(Pageable.class)))
-				.willAnswer((invocation) -> new PageImpl<>(List.of(job), invocation.getArgument(2), 11));
+		job.setSalaryRange("50M");
+		given(jobRepository.search(eq("%acme%"), eq(ApplicationStatus.SAVED), eq(false), any(Pageable.class)))
+				.willAnswer((invocation) -> new PageImpl<>(List.of(job), invocation.getArgument(3), 11));
 
 		PageResponse<JobSummaryResponse> page = jobService
-				.search(new JobSearchRequest(" acme ", ApplicationStatus.SAVED, null, null, null));
+				.search(new JobSearchRequest(" acme ", ApplicationStatus.SAVED, null, null, null, null));
 
 		assertThat(page).isEqualTo(new PageResponse<>(List.of(new JobSummaryResponse(1L, "Developer", 2L, "Acme",
 				ApplicationStatus.SAVED, null, LocalDate.now().minusDays(1), true, "Seoul", WorkType.REMOTE,
-				"LinkedIn")), 0, 10, 11, 2));
+				"LinkedIn", "50M", null)), 0, 10, 11, 2));
 	}
 
 	@Test
 	void findUpcomingDeadlinesCoversTodayThroughSevenDays() {
 		Job job = job(1L, company(2L, "Acme"));
 		LocalDate today = LocalDate.now();
-		given(jobRepository.findAllByAppliedStatusAndDeadlineBetweenOrderByDeadlineAscIdAsc(ApplicationStatus.SAVED,
-				today, today.plusDays(7))).willReturn(List.of(job));
+		given(jobRepository.findAllByAppliedStatusAndArchivedAtIsNullAndDeadlineBetweenOrderByDeadlineAscIdAsc(
+				ApplicationStatus.SAVED, today, today.plusDays(7))).willReturn(List.of(job));
 
 		assertThat(jobService.findUpcomingDeadlines()).extracting(JobSummaryResponse::id).containsExactly(1L);
 	}
@@ -166,6 +169,66 @@ class JobServiceTests {
 	}
 
 	@Test
+	void becomingAppliedWithoutADateSetsToday() {
+		given(jobRepository.findById(1L)).willReturn(Optional.of(job(1L, company(2L, "Acme"))));
+		given(companyRepository.findById(2L)).willReturn(Optional.of(company(2L, "Acme")));
+		givenSaveReturnsArgument();
+
+		assertThat(jobService.update(1L, requestWithoutAppliedDate(ApplicationStatus.INTERVIEWING)).appliedDate())
+				.isNull();
+		assertThat(jobService.update(1L, requestWithoutAppliedDate(ApplicationStatus.APPLIED)).appliedDate())
+				.isEqualTo(LocalDate.now());
+		// The job was applied already, so the date was removed on purpose.
+		assertThat(jobService.update(1L, requestWithoutAppliedDate(ApplicationStatus.APPLIED)).appliedDate()).isNull();
+		assertThat(jobService.create(requestWithoutAppliedDate(ApplicationStatus.APPLIED)).appliedDate())
+				.isEqualTo(LocalDate.now());
+	}
+
+	@Test
+	void updateStatusSavesBothValuesAsGivenAndNothingElse() {
+		Job job = job(1L, company(2L, "Acme"));
+		job.setDeadline(DEADLINE);
+		given(jobRepository.findById(1L)).willReturn(Optional.of(job));
+		givenSaveReturnsArgument();
+
+		JobResponse applied = jobService.updateStatus(1L, new JobStatusRequest(ApplicationStatus.APPLIED, APPLIED));
+		assertThat(applied.appliedStatus()).isEqualTo(ApplicationStatus.APPLIED);
+		assertThat(applied.appliedDate()).isEqualTo(APPLIED);
+		assertThat(applied.deadline()).isEqualTo(DEADLINE);
+
+		JobResponse undone = jobService.updateStatus(1L, new JobStatusRequest(ApplicationStatus.SAVED, null));
+		assertThat(undone.appliedStatus()).isEqualTo(ApplicationStatus.SAVED);
+		assertThat(undone.appliedDate()).isNull();
+	}
+
+	@Test
+	void archiveKeepsTheFirstTimeAndTheStatus() {
+		Job job = job(1L, company(2L, "Acme"));
+		job.setAppliedStatus(ApplicationStatus.REJECTED);
+		given(jobRepository.findById(1L)).willReturn(Optional.of(job));
+		givenSaveReturnsArgument();
+
+		Instant first = jobService.archive(1L).archivedAt();
+
+		assertThat(first).isNotNull();
+		assertThat(jobService.archive(1L).archivedAt()).isEqualTo(first);
+		JobResponse restored = jobService.unarchive(1L);
+		assertThat(restored.archivedAt()).isNull();
+		assertThat(restored.appliedStatus()).isEqualTo(ApplicationStatus.REJECTED);
+	}
+
+	@Test
+	void updateKeepsJobArchived() {
+		Job job = job(1L, company(2L, "Acme"));
+		job.archive();
+		given(jobRepository.findById(1L)).willReturn(Optional.of(job));
+		given(companyRepository.findById(2L)).willReturn(Optional.of(company(2L, "Acme")));
+		givenSaveReturnsArgument();
+
+		assertThat(jobService.update(1L, fullRequest(2L, ApplicationStatus.REJECTED)).archivedAt()).isNotNull();
+	}
+
+	@Test
 	void deleteRemovesJob() {
 		Job job = job(1L, company(2L, "Acme"));
 		given(jobRepository.findById(1L)).willReturn(Optional.of(job));
@@ -204,6 +267,10 @@ class JobServiceTests {
 	private static JobRequest fullRequest(Long companyId, ApplicationStatus status) {
 		return new JobRequest(companyId, "Backend Developer", "Full posting", "https://example.com/1", status, APPLIED,
 				DEADLINE, "Dear team", "v2", "LinkedIn", "Seoul", WorkType.HYBRID, "50-60M");
+	}
+
+	private static JobRequest requestWithoutAppliedDate(ApplicationStatus status) {
+		return new JobRequest(2L, "Developer", null, null, status, null, null, null, null, null, null, null, null);
 	}
 
 	private static Company company(Long id, String name) {

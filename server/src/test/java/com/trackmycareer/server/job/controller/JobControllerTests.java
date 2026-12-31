@@ -14,6 +14,7 @@ import com.trackmycareer.server.job.dto.JobRequest;
 import com.trackmycareer.server.job.dto.JobResponse;
 import com.trackmycareer.server.job.dto.JobSearchRequest;
 import com.trackmycareer.server.job.dto.JobStatusCountsResponse;
+import com.trackmycareer.server.job.dto.JobStatusRequest;
 import com.trackmycareer.server.job.dto.JobSummaryResponse;
 import com.trackmycareer.server.job.service.JobService;
 import org.junit.jupiter.api.Test;
@@ -33,6 +34,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.willThrow;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
@@ -50,8 +52,8 @@ class JobControllerTests {
 		given(jobService.findById(1L)).willReturn(response());
 
 		assertThat(mvc.get().uri("/api/jobs/1")).hasStatusOk().bodyJson().isLenientlyEqualTo("""
-				{"id":1,"company":{"id":2,"companyName":"Acme","about":null},"jobTitle":"Developer",
-				"appliedStatus":"SAVED","deadline":"2026-12-29","expired":true,"createdAt":"2026-12-01T00:00:00Z"}""");
+				{"id":1,"company":{"id":2,"companyName":"Acme","industry":null,"about":null},"jobTitle":"Developer",
+				"appliedStatus":"SAVED","deadline":"2026-12-29","expired":true,"archivedAt":null,"createdAt":"2026-12-01T00:00:00Z"}""");
 	}
 
 	@Test
@@ -63,27 +65,28 @@ class JobControllerTests {
 
 	@Test
 	void listsJobs() {
-		given(jobService.search(new JobSearchRequest("dev", ApplicationStatus.SAVED, "deadline,asc", 1, 20)))
+		given(jobService.search(new JobSearchRequest("dev", ApplicationStatus.SAVED, "deadline,asc", 1, 20, null)))
 				.willReturn(new PageResponse<>(List.of(new JobSummaryResponse(1L, "Developer", 2L, "Acme",
-						ApplicationStatus.SAVED, null, LocalDate.of(2026, 12, 29), true, null, null, "LinkedIn")), 1,
+						ApplicationStatus.SAVED, null, LocalDate.of(2026, 12, 29), true, null, null, "LinkedIn", "50M", null)), 1,
 						20, 21, 2));
 
 		assertThat(mvc.get().uri("/api/jobs?search=dev&status=SAVED&sort=deadline,asc&page=1&size=20")).hasStatusOk()
 				.bodyJson().isStrictlyEqualTo("""
 						{"content":[{"id":1,"jobTitle":"Developer","companyId":2,"companyName":"Acme",
 						"appliedStatus":"SAVED","appliedDate":null,"deadline":"2026-12-29","expired":true,
-						"location":null,"workType":null,"source":"LinkedIn"}],"page":1,"size":20,"totalElements":21,"totalPages":2}""");
+						"location":null,"workType":null,"source":"LinkedIn","salaryRange":"50M",
+						"archivedAt":null}],"page":1,"size":20,"totalElements":21,"totalPages":2}""");
 	}
 
 	@ParameterizedTest
 	@ValueSource(strings = { "/api/jobs", "/api/jobs?search=&status=&sort=&page=&size=" })
 	void usesDefaultsForMissingOrEmptyParameters(String uri) {
 		assertThat(mvc.get().uri(uri)).hasStatusOk();
-		verify(jobService).search(new JobSearchRequest(null, null, "createdAt,desc", 0, 10));
+		verify(jobService).search(new JobSearchRequest(null, null, "createdAt,desc", 0, 10, null));
 	}
 
 	@ParameterizedTest
-	@CsvSource({ "status,NOPE", "sort,jobTitle", "page,-1", "page,x", "page,2147483647", "size,0", "size,101" })
+	@CsvSource({ "status,NOPE", "sort,jobTitle", "page,-1", "page,x", "page,2147483647", "size,0", "size,101", "archived,x" })
 	void rejectsInvalidListParameter(String name, String value) {
 		MvcTestResult result = mvc.get().uri("/api/jobs").param(name, value).exchange();
 
@@ -102,11 +105,11 @@ class JobControllerTests {
 	@Test
 	void countsJobsByStatus() {
 		given(jobService.countByStatus("dev"))
-				.willReturn(new JobStatusCountsResponse(3, Map.of(ApplicationStatus.SAVED, 3L)));
+				.willReturn(new JobStatusCountsResponse(3, Map.of(ApplicationStatus.SAVED, 3L), 2));
 
 		assertThat(mvc.get().uri("/api/jobs/status-counts?search=dev")).hasStatusOk().bodyJson()
 				.isStrictlyEqualTo("""
-						{"total":3,"counts":{"SAVED":3}}""");
+						{"total":3,"counts":{"SAVED":3},"archived":2}""");
 	}
 
 	@Test
@@ -215,8 +218,53 @@ class JobControllerTests {
 		assertThat(mvc.delete().uri("/api/jobs/9")).hasStatus(HttpStatus.NOT_FOUND);
 	}
 
+	@Test
+	void listsArchivedJobs() {
+		assertThat(mvc.get().uri("/api/jobs?archived=true&sort=archivedAt,desc")).hasStatusOk();
+		verify(jobService).search(new JobSearchRequest(null, null, "archivedAt,desc", 0, 10, true));
+	}
+
+	@Test
+	void updatesOnlyStatusAndAppliedDate() {
+		given(jobService.updateStatus(1L, new JobStatusRequest(ApplicationStatus.APPLIED, LocalDate.of(2026, 12, 30))))
+				.willReturn(response());
+
+		assertThat(putStatus("""
+				{"appliedStatus":"APPLIED","appliedDate":"2026-12-30"}""")).hasStatusOk().bodyJson()
+				.extractingPath("$.id").isEqualTo(1);
+	}
+
+	@Test
+	void requiresStatusToUpdateIt() {
+		assertThat(putStatus("{}")).hasStatus(HttpStatus.BAD_REQUEST).bodyJson()
+				.extractingPath("$.errors.appliedStatus").isEqualTo("지원 상태를 선택해 주세요.");
+		verifyNoInteractions(jobService);
+	}
+
+	@Test
+	void archivesAndUnarchivesJob() {
+		given(jobService.archive(1L)).willReturn(response());
+		given(jobService.unarchive(1L)).willReturn(response());
+
+		assertThat(mvc.put().uri("/api/jobs/1/archive")).hasStatusOk().bodyJson().extractingPath("$.id").isEqualTo(1);
+		assertThat(mvc.delete().uri("/api/jobs/1/archive")).hasStatusOk().bodyJson().extractingPath("$.id")
+				.isEqualTo(1);
+		verify(jobService, never()).delete(any());
+	}
+
+	@Test
+	void returnsNotFoundWhenArchivingMissingJob() {
+		given(jobService.archive(9L)).willThrow(new ResourceNotFoundException("Job 9 was not found"));
+
+		assertThat(mvc.put().uri("/api/jobs/9/archive")).hasStatus(HttpStatus.NOT_FOUND);
+	}
+
 	private MvcTestResult post(String body) {
 		return mvc.post().uri("/api/jobs").contentType(MediaType.APPLICATION_JSON).content(body).exchange();
+	}
+
+	private MvcTestResult putStatus(String body) {
+		return mvc.put().uri("/api/jobs/1/status").contentType(MediaType.APPLICATION_JSON).content(body).exchange();
 	}
 
 	private MvcTestResult put(String body) {
@@ -225,8 +273,8 @@ class JobControllerTests {
 
 	private static JobResponse response() {
 		Instant created = Instant.parse("2026-12-01T00:00:00Z");
-		return new JobResponse(1L, new CompanyResponse(2L, "Acme", null), "Developer", null, null,
+		return new JobResponse(1L, new CompanyResponse(2L, "Acme", null, null), "Developer", null, null,
 				ApplicationStatus.SAVED, null, LocalDate.of(2026, 12, 29), null, null, null, null, null, null, true,
-				created, created);
+				null, created, created);
 	}
 }

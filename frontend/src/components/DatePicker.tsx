@@ -41,7 +41,7 @@ export function DatePicker({ id, value, onValueChange, isClearable = false, ...t
         id={id}
         // The label alone would hide the date from screen readers.
         aria-labelledby={`${id}-label ${id}-value`}
-        className={cn(CONTROL, 'flex h-11 cursor-pointer items-center justify-between gap-2 text-left')}
+        className={cn(CONTROL, 'flex h-9 cursor-pointer items-center justify-between gap-2 text-left')}
         {...triggerProps}
       >
         <span id={`${id}-value`} className={cn('truncate', !value && 'text-[#6b6b6b]')}>

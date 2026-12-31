@@ -1,8 +1,10 @@
 import { useRef, useState, type ReactNode, type RefObject } from 'react'
 
+import { Card } from '@/components/Card'
 import { DeleteDialog } from '@/components/DeleteDialog'
 import { ErrorNotice } from '@/components/ErrorNotice'
 import { FormDialogContent } from '@/components/FormDialogContent'
+import { Icon, PLUS_ICON } from '@/components/Icon'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogTrigger } from '@/components/ui/dialog'
 import {
@@ -13,8 +15,8 @@ import {
 } from '@/components/ui/dropdown-menu'
 
 interface RecordTexts {
-  date: string
-  body: ReactNode
+  /** What the row shows, next to its menu. */
+  content: ReactNode
   menuLabel: string
   deleteDescription: ReactNode
 }
@@ -29,7 +31,7 @@ interface RecordSectionProps<T extends { id: number }> {
   /** Shown under the title of the add and edit dialogs. */
   jobName: string
   records: { data?: T[]; error?: string; retry: () => void }
-  describe: (record: T) => RecordTexts
+  describe: (record: T, index: number) => RecordTexts
   /** Renders the form for a new record, or for the given one. */
   renderForm: (record: T | null, onSaved: () => void) => ReactNode
 }
@@ -41,12 +43,14 @@ export function RecordSection<T extends { id: number }>(props: RecordSectionProp
   const addButton = useRef<HTMLButtonElement>(null)
 
   return (
-    <section className="flex flex-col gap-3">
-      <div className="flex min-h-8 items-center justify-between">
-        <h2 className="text-base font-semibold tracking-[-0.01em]">{name}</h2>
+    <Card
+      title={name}
+      count={records.data?.length}
+      action={
         <Dialog open={isAdding} onOpenChange={setIsAdding}>
           <DialogTrigger asChild>
-            <Button ref={addButton} variant="outline" size="sm">
+            <Button ref={addButton} variant="outline" size="sm" className="gap-1.5">
+              <Icon path={PLUS_ICON} className="size-3.5" />
               {name} 추가
             </Button>
           </DialogTrigger>
@@ -57,7 +61,8 @@ export function RecordSection<T extends { id: number }>(props: RecordSectionProp
             })}
           </FormDialogContent>
         </Dialog>
-      </div>
+      }
+    >
       {records.error && <ErrorNotice message={records.error} onRetry={records.retry} />}
       {records.data?.length === 0 && (
         <p className="border-t py-[13px] text-muted-foreground">아직 등록한 {name}
@@ -66,12 +71,12 @@ export function RecordSection<T extends { id: number }>(props: RecordSectionProp
       )}
       {records.data && records.data.length > 0 && (
         <ul>
-          {records.data.map((record) => (
-            <RecordRow key={record.id} {...props} record={record} addButton={addButton} />
+          {records.data.map((record, index) => (
+            <RecordRow key={record.id} {...props} record={record} index={index} addButton={addButton} />
           ))}
         </ul>
       )}
-    </section>
+    </Card>
   )
 }
 
@@ -84,12 +89,13 @@ function RecordRow<T extends { id: number }>({
   describe,
   renderForm,
   record,
+  index,
   addButton,
-}: RecordSectionProps<T> & { record: T; addButton: RefObject<HTMLButtonElement | null> }) {
+}: RecordSectionProps<T> & { record: T; index: number; addButton: RefObject<HTMLButtonElement | null> }) {
   const [dialog, setDialog] = useState<'edit' | 'delete' | null>(null)
   const menuButton = useRef<HTMLButtonElement>(null)
   const isOpeningDialog = useRef(false)
-  const { date, body, menuLabel, deleteDescription } = describe(record)
+  const { content, menuLabel, deleteDescription } = describe(record, index)
 
   function open(next: 'edit' | 'delete') {
     isOpeningDialog.current = true
@@ -100,9 +106,8 @@ function RecordRow<T extends { id: number }>({
   const restoreFocus = () => (menuButton.current ?? addButton.current)?.focus()
 
   return (
-    <li className="flex gap-4 border-t py-[13px]">
-      <span className="w-[72px] shrink-0 text-muted-foreground">{date}</span>
-      <span className="min-w-0 flex-1 wrap-anywhere whitespace-pre-wrap">{body}</span>
+    <li className="flex items-start gap-3.5 border-t py-3.5">
+      {content}
       <DropdownMenu modal={false}>
         <DropdownMenuTrigger asChild>
           <Button

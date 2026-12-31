@@ -1,6 +1,6 @@
 package com.trackmycareer.server.interview.domain;
 
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 import com.trackmycareer.server.job.domain.Job;
 import jakarta.persistence.Column;
@@ -29,18 +29,21 @@ public class Interview {
 	private Job job;
 
 	@Column(nullable = false)
-	private LocalDate date;
+	private LocalDateTime interviewAt;
 
 	@Column(length = 100)
 	private String type;
+
+	@Column(columnDefinition = "text")
+	private String summary;
 
 	protected Interview() {
 		// Required by JPA
 	}
 
-	public Interview(Job job, LocalDate date) {
+	public Interview(Job job, LocalDateTime interviewAt) {
 		this.job = job;
-		this.date = date;
+		this.interviewAt = interviewAt;
 	}
 
 	public Long getId() {
@@ -55,12 +58,12 @@ public class Interview {
 		this.job = job;
 	}
 
-	public LocalDate getDate() {
-		return date;
+	public LocalDateTime getInterviewAt() {
+		return interviewAt;
 	}
 
-	public void setDate(LocalDate date) {
-		this.date = date;
+	public void setInterviewAt(LocalDateTime interviewAt) {
+		this.interviewAt = interviewAt;
 	}
 
 	public String getType() {
@@ -69,5 +72,13 @@ public class Interview {
 
 	public void setType(String type) {
 		this.type = type;
+	}
+
+	public String getSummary() {
+		return summary;
+	}
+
+	public void setSummary(String summary) {
+		this.summary = summary;
 	}
 }

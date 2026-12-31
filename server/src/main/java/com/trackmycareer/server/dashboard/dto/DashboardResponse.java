@@ -2,6 +2,7 @@ package com.trackmycareer.server.dashboard.dto;
 
 import java.util.List;
 
+import com.trackmycareer.server.interview.dto.UpcomingInterviewResponse;
 import com.trackmycareer.server.job.dto.JobSummaryResponse;
 
 public record DashboardResponse(
@@ -11,5 +12,6 @@ public record DashboardResponse(
 		long offers,
 		long rejected,
 		int deadlinesComingSoon,
-		List<JobSummaryResponse> upcomingDeadlines) {
+		List<JobSummaryResponse> upcomingDeadlines,
+		List<UpcomingInterviewResponse> upcomingInterviews) {
 }

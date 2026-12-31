@@ -12,3 +12,8 @@ export function day(offset: number): string {
 export function timestamp(offset: number): string {
   return new Date(2026, 11, 30 + offset, 9).toISOString()
 }
+
+/** An API date and time without a time zone, as days from today. */
+export function dateTime(offset: number, time = '14:00'): string {
+  return `${day(offset)}T${time}:00`
+}

@@ -1,19 +1,33 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 
+import { Card } from '@/components/Card'
 import { DeleteDialog } from '@/components/DeleteDialog'
 import { ErrorNotice } from '@/components/ErrorNotice'
+import { Icon } from '@/components/Icon'
+import { JobAvatar } from '@/components/JobAvatar'
+import { Alert } from '@/components/ui/alert'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { UndoToast } from '@/components/UndoToast'
 import { InterviewSection } from '@/features/interviews/InterviewSection'
 import type { Interview } from '@/features/interviews/types'
 import { NoteSection } from '@/features/notes/NoteSection'
 import type { Note } from '@/features/notes/types'
-import { formatFullDate } from '@/lib/date'
+import { apiDelete, apiPut } from '@/lib/api'
+import { daysUntil, formatFullDate, toApiDate } from '@/lib/date'
+import { useAction } from '@/lib/useAction'
 import { useApiGet } from '@/lib/useApiGet'
 
-import { WORK_TYPE_LABELS } from './labels'
-import { StatusLabel } from './StatusLabel'
-import type { Job } from './types'
+import { JobTabs } from './JobTabs'
+import { STATUS_TARGETS, WORK_TYPE_LABELS } from './labels'
+import { StatusBadge } from './StatusBadge'
+import { StatusPipeline } from './StatusPipeline'
+import type { ApplicationStatus, Job, JobStatus } from './types'
+import { useJobTab } from './useJobTab'
+
+const ARCHIVE_ICON = 'M3 4h18v5H3zM5 9v11h14V9M10 13h4'
+const UNARCHIVE_ICON = 'M3 4h18v5H3zM5 9v11h14V9M12 17v-5M9.5 14l2.5-2.5 2.5 2.5'
 
 export function JobDetailPage() {
   const { id } = useParams()
@@ -29,35 +43,24 @@ function JobDetail({ id }: { id: string }) {
   const location = useLocation()
   const listSearch = (location.state as { listSearch?: string } | null)?.listSearch ?? ''
 
-  const jobName = job && `${job.company.companyName} · ${job.jobTitle}`
-
   return (
-    <div className="flex flex-col gap-10">
-      <header className="flex flex-col gap-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <Link
-            to={`/jobs${listSearch}`}
-            className="inline-flex h-[38px] items-center gap-1.5 text-muted-foreground hover:underline"
-          >
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M15 5l-7 7 7 7" />
-            </svg>
-            전체 공고
+    <div className="flex flex-col gap-4">
+      <div className="flex min-h-9 flex-wrap items-center justify-between gap-3">
+        <nav aria-label="현재 위치" className="flex min-w-0 items-center gap-2">
+          <Link to={`/jobs${listSearch}`} className="shrink-0 text-muted-foreground hover:underline">
+            모든 공고
           </Link>
-          {job && <JobActions job={job} interviewCount={interviews.data?.length} noteCount={notes.data?.length} />}
-        </div>
-        {job && <JobSummaryHeader job={job} />}
-      </header>
+          {job && (
+            <>
+              <Icon path="M9 6l6 6-6 6" className="size-3.5 text-muted-foreground" />
+              <span aria-current="page" className="truncate font-medium">
+                {job.jobTitle}
+              </span>
+            </>
+          )}
+        </nav>
+        {job && <JobActions job={job} interviewCount={interviews.data?.length} noteCount={notes.data?.length} />}
+      </div>
 
       {error && <ErrorNotice message={error} onRetry={retry} />}
       {!error && !job && (
@@ -65,26 +68,144 @@ function JobDetail({ id }: { id: string }) {
           공고를 불러오는 중입니다.
         </p>
       )}
+      {job && <LoadedJob job={job} interviews={interviews} notes={notes} onChanged={retry} />}
+    </div>
+  )
+}
 
-      {job && jobName && (
-        <div className="flex flex-wrap items-start gap-x-18 gap-y-12">
-          <div className="flex min-w-0 flex-[3_1_440px] flex-col gap-12">
-            <LongText title="공고 내용" text={job.jobDescription} emptyMessage="저장한 공고 내용이 없습니다." />
-            <LongText title="자기소개서" text={job.coverLetter} emptyMessage="저장한 자기소개서가 없습니다." />
+interface Records<T> {
+  data?: T[]
+  error?: string
+  retry: () => void
+}
+
+interface LoadedJobProps {
+  job: Job
+  interviews: Records<Interview>
+  notes: Records<Note>
+  onChanged: () => void
+}
+
+function LoadedJob({ job, interviews, notes, onChanged }: LoadedJobProps) {
+  const { tab, setTab } = useJobTab()
+  const { message, run } = useAction()
+  const heading = useRef<HTMLHeadingElement>(null)
+  /** What the status was before each change made on this page, for undoing them one by one. */
+  const [changes, setChanges] = useState<{ before: JobStatus; message: string }[]>([])
+
+  const saveStatus = (status: JobStatus) => apiPut(`/api/jobs/${job.id}/status`, status)
+
+  const changeStatus = (appliedStatus: ApplicationStatus) =>
+    run(async () => {
+      const fillsDate = appliedStatus === 'APPLIED' && !job.appliedDate
+      await saveStatus({ appliedStatus, appliedDate: fillsDate ? toApiDate(new Date()) : job.appliedDate })
+      const text = `상태를 ${STATUS_TARGETS[appliedStatus]} ${fillsDate ? '바꾸고 지원일을 오늘로 채웠습니다.' : '바꿨습니다.'}`
+      const before = { appliedStatus: job.appliedStatus, appliedDate: job.appliedDate }
+      setChanges((current) => [...current, { before, message: text }])
+      onChanged()
+    })
+
+  const undo = () =>
+    run(async () => {
+      await saveStatus(changes[changes.length - 1].before)
+      setChanges((current) => current.slice(0, -1))
+      onChanged()
+    })
+
+  const setArchived = (archived: boolean) =>
+    run(async () => {
+      await (archived ? apiPut(`/api/jobs/${job.id}/archive`, null) : apiDelete(`/api/jobs/${job.id}/archive`))
+      onChanged()
+      // The button that was pressed disappears, and the notice about archived jobs is at the top.
+      heading.current?.focus({ preventScroll: true })
+      document.documentElement.scrollTop = 0
+    })
+
+  const jobName = `${job.company.companyName} · ${job.jobTitle}`
+  const place = [job.location, job.workType && WORK_TYPE_LABELS[job.workType]].filter(Boolean).join(' · ')
+
+  const description = (
+    <LongText job={job} title="공고 내용" text={job.jobDescription} emptyMessage="저장한 공고 내용이 없습니다." />
+  )
+  const coverLetter = (
+    <LongText
+      job={job}
+      title="자기소개서"
+      text={job.coverLetter}
+      emptyMessage="아직 자기소개서가 없습니다. 지원할 때 제출한 내용을 붙여 넣어 두세요."
+      footer={job.resumeVersion && `보낸 이력서 ${job.resumeVersion}`}
+    />
+  )
+  const interviewSection = <InterviewSection jobId={job.id} jobName={jobName} interviews={interviews} />
+  const noteSection = <NoteSection jobId={job.id} jobName={jobName} notes={notes} />
+
+  return (
+    <>
+      {job.archivedAt && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-muted px-6 py-3">
+          <div className="flex min-w-0 flex-[1_1_260px] items-center gap-3">
+            <Icon path={ARCHIVE_ICON} className="size-[18px]" />
+            <p>
+              <strong className="font-semibold">보관된 공고입니다.</strong> 모든 공고의 &lsquo;보관됨&rsquo;에서만 보입니다.
+            </p>
           </div>
-          <aside className="flex min-w-0 flex-[2_1_280px] flex-col gap-10">
-            <InterviewSection jobId={job.id} jobName={jobName} interviews={interviews} />
-            <NoteSection jobId={job.id} jobName={jobName} notes={notes} />
-            <section className="flex flex-col gap-3">
-              <h2 className="flex min-h-8 items-center text-base font-semibold tracking-[-0.01em]">회사</h2>
-              <p className="border-t pt-[13px] leading-[1.7] wrap-anywhere whitespace-pre-wrap">
-                {job.company.about ?? <span className="text-muted-foreground">저장한 회사 소개가 없습니다.</span>}
-              </p>
-            </section>
+          <Button variant="outline" size="sm" onClick={() => setArchived(false)}>
+            <Icon path={UNARCHIVE_ICON} className="size-3.5" />
+            보관 해제
+          </Button>
+        </div>
+      )}
+
+      <header className="flex items-center gap-4">
+        <JobAvatar id={job.id} title={job.jobTitle} className="size-15 rounded-xl text-2xl" />
+        <div className="flex min-w-0 flex-col gap-1">
+          <h1
+            ref={heading}
+            tabIndex={-1}
+            className="text-[26px] leading-[1.3] font-semibold tracking-[-0.025em] wrap-anywhere outline-none"
+          >
+            {job.jobTitle}
+          </h1>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span>{job.company.companyName}</span>
+            <StatusBadge status={job.appliedStatus} />
+            {place && <span className="text-muted-foreground">{place}</span>}
+          </div>
+        </div>
+      </header>
+
+      <StatusPipeline job={job} interviews={interviews.data} onChange={changeStatus} />
+      {message && <Alert>{message}</Alert>}
+
+      <JobTabs
+        selected={tab}
+        onSelect={setTab}
+        interviewCount={interviews.data?.length}
+        noteCount={notes.data?.length}
+      />
+
+      {tab === 'overview' && (
+        <div className="flex flex-wrap items-start gap-4">
+          <div className="flex min-w-0 flex-[2_1_520px] flex-col gap-4">
+            {description}
+            {coverLetter}
+            {interviewSection}
+            {noteSection}
+          </div>
+          <aside aria-label="지원 정보와 회사" className="flex min-w-0 flex-[1_1_320px] flex-col gap-4">
+            <ApplicationCard job={job} />
+            <CompanyCard job={job} />
+            {!job.archivedAt && <ArchiveCard onArchive={() => setArchived(true)} />}
           </aside>
         </div>
       )}
-    </div>
+      {tab === 'description' && description}
+      {tab === 'cover' && coverLetter}
+      {tab === 'interviews' && interviewSection}
+      {tab === 'notes' && noteSection}
+
+      <UndoToast message={changes[changes.length - 1]?.message} onUndo={undo} />
+    </>
   )
 }
 
@@ -95,15 +216,10 @@ function JobActions({ job, interviewCount, noteCount }: { job: Job; interviewCou
 
   return (
     <div className="flex gap-2">
-      <Button asChild variant="outline" className="px-4">
+      <Button asChild variant="outline">
         <Link to={`/jobs/${job.id}/edit`}>수정</Link>
       </Button>
-      <Button
-        ref={deleteButton}
-        variant="outline"
-        className="px-4 text-destructive"
-        onClick={() => setIsDeleting(true)}
-      >
+      <Button ref={deleteButton} variant="outline" className="text-destructive" onClick={() => setIsDeleting(true)}>
         삭제
       </Button>
       <DeleteDialog
@@ -137,62 +253,116 @@ function deletionScope(interviewCount?: number, noteCount?: number): string {
     : '공고가 삭제됩니다.'
 }
 
-function JobSummaryHeader({ job }: { job: Job }) {
-  const facts: [string, ReactNode][] = [
-    ['지원일', job.appliedDate && formatFullDate(job.appliedDate)],
-    ['마감일', job.deadline && `${formatFullDate(job.deadline)}${job.expired ? ' (만료)' : ''}`],
-    ['근무 형태', job.workType && WORK_TYPE_LABELS[job.workType]],
-    ['지역', job.location],
-    ['연봉', job.salaryRange],
-    ['출처', job.source],
-    ['이력서', job.resumeVersion],
-  ]
-  const filledFacts = facts.filter(([, value]) => value)
+interface LongTextProps {
+  job: Job
+  title: string
+  text: string | null
+  emptyMessage: string
+  footer?: string | null
+}
 
+function LongText({ job, title, text, emptyMessage, footer }: LongTextProps) {
   return (
-    <>
-      <div className="flex flex-col gap-2">
-        <h1 className="text-4xl leading-[1.2] font-semibold tracking-[-0.035em] wrap-anywhere">{job.jobTitle}</h1>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-base">
-          <span>{job.company.companyName}</span>
-          <span className={job.appliedStatus === 'INTERVIEWING' ? 'font-medium text-brand' : 'font-medium'}>
-            <StatusLabel status={job.appliedStatus} />
-          </span>
-          {job.jobUrl && (
-            <a
-              href={job.jobUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="min-w-0 break-all text-muted-foreground underline underline-offset-4"
-            >
-              {job.jobUrl.replace(/^https?:\/\//i, '')}
-            </a>
-          )}
-        </div>
-      </div>
-      {filledFacts.length > 0 && (
-        <dl className="flex flex-wrap gap-x-9 gap-y-4 border-y py-5">
-          {filledFacts.map(([label, value]) => (
-            <div key={label} className="flex flex-col gap-0.5">
-              <dt className="text-[13px] text-muted-foreground">{label}</dt>
-              <dd>{value}</dd>
-            </div>
-          ))}
-        </dl>
+    <Card
+      title={title}
+      action={
+        <Button asChild variant="outline" size="sm" className="gap-1.5">
+          <Link to={`/jobs/${job.id}/edit`} aria-label={`${title} 편집`}>
+            <Icon path="M4 20h4L19 9l-4-4L4 16zM13 7l4 4" className="size-3.5" />
+            편집
+          </Link>
+        </Button>
+      }
+    >
+      {text ? (
+        <p className="max-w-[62ch] leading-[1.7] wrap-anywhere whitespace-pre-wrap">{text}</p>
+      ) : (
+        <p className="border-t pt-[13px] text-muted-foreground">{emptyMessage}</p>
       )}
-    </>
+      {footer && <p className="text-[13px] wrap-anywhere text-muted-foreground">{footer}</p>}
+    </Card>
   )
 }
 
-function LongText({ title, text, emptyMessage }: { title: string; text: string | null; emptyMessage: string }) {
+function ApplicationCard({ job }: { job: Job }) {
+  const rows: [string, ReactNode][] = [
+    ['상태', <StatusBadge status={job.appliedStatus} />],
+    ['지원일', job.appliedDate && formatFullDate(job.appliedDate)],
+    ['마감일', job.deadline && <Deadline job={job} deadline={job.deadline} />],
+    [
+      '공고 URL',
+      job.jobUrl && (
+        <a href={job.jobUrl} target="_blank" rel="noreferrer" className="break-all underline underline-offset-4">
+          {job.jobUrl.replace(/^https?:\/\//i, '')}
+        </a>
+      ),
+    ],
+    ['출처', job.source],
+    ['연봉', job.salaryRange],
+  ]
+
   return (
-    <section className="flex flex-col gap-4">
-      <h2 className="text-base font-semibold tracking-[-0.01em]">{title}</h2>
-      {text ? (
-        <p className="max-w-[62ch] text-[15px] leading-[1.75] wrap-anywhere whitespace-pre-wrap">{text}</p>
+    <Card title="지원 정보">
+      <dl>
+        {rows.map(([label, value]) => (
+          <div key={label} className="flex justify-between gap-4 border-t py-2.5">
+            <dt className="shrink-0 text-muted-foreground">{label}</dt>
+            <dd className="min-w-0 text-right wrap-anywhere">{value || '–'}</dd>
+          </div>
+        ))}
+      </dl>
+    </Card>
+  )
+}
+
+/** Time left matters only for saved jobs. The others already have an application. */
+function Deadline({ job, deadline }: { job: Job; deadline: string }) {
+  const days = daysUntil(deadline)
+  const timeLeft = job.appliedStatus !== 'SAVED' ? null : days < 0 ? '만료' : days === 0 ? '오늘' : `D-${days}`
+
+  return (
+    <span className="inline-flex flex-wrap items-center justify-end gap-2">
+      {timeLeft && <Badge className={days === 0 ? 'text-destructive' : undefined}>{timeLeft}</Badge>}
+      {formatFullDate(deadline)}
+    </span>
+  )
+}
+
+function CompanyCard({ job: { company, salaryRange } }: { job: Job }) {
+  const facts = [company.industry, salaryRange].filter(Boolean).join(' · ')
+
+  return (
+    <Card title="회사">
+      <div className="flex items-center gap-3">
+        <JobAvatar id={company.id} title={company.companyName} />
+        <div className="flex min-w-0 flex-col leading-5">
+          <span className="font-semibold wrap-anywhere">{company.companyName}</span>
+          {facts && <span className="text-[13px] wrap-anywhere text-muted-foreground">{facts}</span>}
+        </div>
+      </div>
+      {company.about ? (
+        <p className="leading-[1.65] wrap-anywhere whitespace-pre-wrap">{company.about}</p>
       ) : (
-        <p className="text-muted-foreground">{emptyMessage}</p>
+        <p className="text-muted-foreground">저장한 회사 소개가 없습니다.</p>
       )}
+    </Card>
+  )
+}
+
+function ArchiveCard({ onArchive }: { onArchive: () => void }) {
+  return (
+    <section
+      aria-label="이 공고 보관하기"
+      className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card px-6 py-5 shadow-xs"
+    >
+      <div className="flex min-w-0 flex-[1_1_200px] flex-col gap-0.5">
+        <h2 className="font-semibold">이 공고 보관하기</h2>
+        <p className="text-[13px] text-muted-foreground">삭제하지 않고 기본 화면에서만 숨깁니다.</p>
+      </div>
+      <Button variant="outline" size="sm" className="gap-1.5" onClick={onArchive}>
+        <Icon path={ARCHIVE_ICON} className="size-3.5" />
+        보관
+      </Button>
     </section>
   )
 }

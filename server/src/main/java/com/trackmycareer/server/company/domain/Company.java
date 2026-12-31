@@ -18,6 +18,8 @@ public class Company {
 	@Column(nullable = false, unique = true)
 	private String companyName;
 
+	private String industry;
+
 	@Column(columnDefinition = "text")
 	private String about;
 
@@ -39,6 +41,14 @@ public class Company {
 
 	public void setCompanyName(String companyName) {
 		this.companyName = companyName;
+	}
+
+	public String getIndustry() {
+		return industry;
+	}
+
+	public void setIndustry(String industry) {
+		this.industry = industry;
 	}
 
 	public String getAbout() {

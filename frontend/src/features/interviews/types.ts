@@ -1,6 +1,8 @@
 export interface Interview {
   id: number
   jobId: number
-  date: string
+  /** Local time without a time zone. */
+  interviewAt: string
   type: string | null
+  summary: string | null
 }

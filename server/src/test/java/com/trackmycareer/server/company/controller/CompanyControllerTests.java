@@ -35,18 +35,18 @@ class CompanyControllerTests {
 
 	@Test
 	void listsCompanies() {
-		given(companyService.findAll()).willReturn(List.of(new CompanyResponse(1L, "Acme", "Tools")));
+		given(companyService.findAll()).willReturn(List.of(new CompanyResponse(1L, "Acme", null, "Tools")));
 
 		assertThat(mvc.get().uri("/api/companies")).hasStatusOk().bodyJson()
-				.isStrictlyEqualTo("[{\"id\":1,\"companyName\":\"Acme\",\"about\":\"Tools\"}]");
+				.isStrictlyEqualTo("[{\"id\":1,\"companyName\":\"Acme\",\"industry\":null,\"about\":\"Tools\"}]");
 	}
 
 	@Test
 	void getsCompany() {
-		given(companyService.findById(1L)).willReturn(new CompanyResponse(1L, "Acme", null));
+		given(companyService.findById(1L)).willReturn(new CompanyResponse(1L, "Acme", null, null));
 
 		assertThat(mvc.get().uri("/api/companies/1")).hasStatusOk().bodyJson()
-				.isStrictlyEqualTo("{\"id\":1,\"companyName\":\"Acme\",\"about\":null}");
+				.isStrictlyEqualTo("{\"id\":1,\"companyName\":\"Acme\",\"industry\":null,\"about\":null}");
 	}
 
 	@Test
@@ -66,8 +66,8 @@ class CompanyControllerTests {
 
 	@Test
 	void createsCompany() {
-		given(companyService.create(new CompanyRequest("Acme", "Tools")))
-				.willReturn(new CompanyResponse(1L, "Acme", "Tools"));
+		given(companyService.create(new CompanyRequest("Acme", null, "Tools")))
+				.willReturn(new CompanyResponse(1L, "Acme", null, "Tools"));
 
 		MvcTestResult result = post("{\"companyName\":\" Acme \",\"about\":\"Tools\"}");
 
@@ -88,8 +88,8 @@ class CompanyControllerTests {
 	@Test
 	void limitsNameTo255Characters() {
 		String longest = "a".repeat(255);
-		given(companyService.create(new CompanyRequest(longest, null)))
-				.willReturn(new CompanyResponse(1L, longest, null));
+		given(companyService.create(new CompanyRequest(longest, null, null)))
+				.willReturn(new CompanyResponse(1L, longest, null, null));
 
 		assertThat(post("{\"companyName\":\"" + longest + "\"}")).hasStatus(HttpStatus.CREATED);
 		assertThat(post("{\"companyName\":\"" + longest + "a\"}")).hasStatus(HttpStatus.BAD_REQUEST);
@@ -102,7 +102,7 @@ class CompanyControllerTests {
 
 	@Test
 	void returnsConflictWhenNameExists() {
-		given(companyService.create(new CompanyRequest("Acme", null)))
+		given(companyService.create(new CompanyRequest("Acme", null, null)))
 				.willThrow(new ConflictException("Company name already exists: Acme"));
 
 		assertThat(post("{\"companyName\":\"Acme\"}")).hasStatus(HttpStatus.CONFLICT);
@@ -110,8 +110,8 @@ class CompanyControllerTests {
 
 	@Test
 	void updatesCompany() {
-		given(companyService.update(1L, new CompanyRequest("Globex", null)))
-				.willReturn(new CompanyResponse(1L, "Globex", null));
+		given(companyService.update(1L, new CompanyRequest("Globex", null, null)))
+				.willReturn(new CompanyResponse(1L, "Globex", null, null));
 
 		assertThat(mvc.put().uri("/api/companies/1").contentType(MediaType.APPLICATION_JSON)
 				.content("{\"companyName\":\"Globex\"}"))

@@ -17,6 +17,7 @@ import com.trackmycareer.server.job.dto.JobRequest;
 import com.trackmycareer.server.job.dto.JobResponse;
 import com.trackmycareer.server.job.dto.JobSearchRequest;
 import com.trackmycareer.server.job.dto.JobStatusCountsResponse;
+import com.trackmycareer.server.job.dto.JobStatusRequest;
 import com.trackmycareer.server.job.dto.JobSummaryResponse;
 import com.trackmycareer.server.job.repository.JobRepository;
 import lombok.RequiredArgsConstructor;
@@ -42,21 +43,23 @@ public class JobService {
 
 	public PageResponse<JobSummaryResponse> search(JobSearchRequest request) {
 		PageRequest pageable = PageRequest.of(request.page(), request.size(), toSort(request.sort()));
-		return PageResponse.from(jobRepository.search(toPattern(request.search()), request.status(), pageable)
-				.map(this::toSummary));
+		return PageResponse.from(jobRepository.search(toPattern(request.search()), request.status(),
+				request.archived(), pageable).map(this::toSummary));
 	}
 
 	/**
-	 * Counts the jobs matching the search text for every status, including statuses with no jobs.
+	 * Counts the jobs matching the search text for every status, including statuses with no jobs. Archived jobs are
+	 * counted only on their own.
 	 */
 	public JobStatusCountsResponse countByStatus(String search) {
 		Map<ApplicationStatus, Long> counts = new EnumMap<>(ApplicationStatus.class);
 		for (ApplicationStatus status : ApplicationStatus.values()) {
 			counts.put(status, 0L);
 		}
-		String text = (search != null && !search.isBlank()) ? search.strip() : null;
-		jobRepository.countByStatus(toPattern(text)).forEach((row) -> counts.put(row.getStatus(), row.getCount()));
-		return new JobStatusCountsResponse(counts.values().stream().mapToLong(Long::longValue).sum(), counts);
+		String pattern = toPattern((search != null && !search.isBlank()) ? search.strip() : null);
+		jobRepository.countByStatus(pattern).forEach((row) -> counts.put(row.getStatus(), row.getCount()));
+		return new JobStatusCountsResponse(counts.values().stream().mapToLong(Long::longValue).sum(), counts,
+				jobRepository.countArchived(pattern));
 	}
 
 	public List<DuplicateJobResponse> findDuplicates(String url) {
@@ -67,13 +70,13 @@ public class JobService {
 	}
 
 	/**
-	 * Finds saved jobs whose deadline is from today through the next 7 days, nearest first.
+	 * Finds saved jobs, except archived ones, whose deadline is from today through the next 7 days, nearest first.
 	 */
 	public List<JobSummaryResponse> findUpcomingDeadlines() {
 		LocalDate today = LocalDate.now();
 		return jobRepository
-				.findAllByAppliedStatusAndDeadlineBetweenOrderByDeadlineAscIdAsc(ApplicationStatus.SAVED, today,
-						today.plusDays(UPCOMING_DAYS))
+				.findAllByAppliedStatusAndArchivedAtIsNullAndDeadlineBetweenOrderByDeadlineAscIdAsc(
+						ApplicationStatus.SAVED, today, today.plusDays(UPCOMING_DAYS))
 				.stream().map(this::toSummary).toList();
 	}
 
@@ -91,6 +94,31 @@ public class JobService {
 	}
 
 	@Transactional
+	public JobResponse updateStatus(Long id, JobStatusRequest request) {
+		Job job = getJob(id);
+		job.setAppliedStatus(request.appliedStatus());
+		job.setAppliedDate(request.appliedDate());
+		return toResponse(jobRepository.saveAndFlush(job));
+	}
+
+	/**
+	 * Hides the job from the main views. Nothing else about it changes.
+	 */
+	@Transactional
+	public JobResponse archive(Long id) {
+		Job job = getJob(id);
+		job.archive();
+		return toResponse(jobRepository.saveAndFlush(job));
+	}
+
+	@Transactional
+	public JobResponse unarchive(Long id) {
+		Job job = getJob(id);
+		job.unarchive();
+		return toResponse(jobRepository.saveAndFlush(job));
+	}
+
+	@Transactional
 	public void delete(Long id) {
 		// The database also deletes the job's interviews and notes.
 		jobRepository.delete(getJob(id));
@@ -99,8 +127,11 @@ public class JobService {
 	private JobResponse save(Job job, JobRequest request) {
 		job.setJobDescription(request.jobDescription());
 		job.setJobUrl(request.jobUrl());
-		job.setAppliedStatus((request.appliedStatus() != null) ? request.appliedStatus() : ApplicationStatus.SAVED);
-		job.setAppliedDate(request.appliedDate());
+		ApplicationStatus status = (request.appliedStatus() != null) ? request.appliedStatus() : ApplicationStatus.SAVED;
+		boolean becomesApplied = status == ApplicationStatus.APPLIED && job.getAppliedStatus() != status;
+		job.setAppliedStatus(status);
+		// Without a date, the job would be missing from the total of applied jobs.
+		job.setAppliedDate((request.appliedDate() == null && becomesApplied) ? LocalDate.now() : request.appliedDate());
 		job.setDeadline(request.deadline());
 		job.setCoverLetter(request.coverLetter());
 		job.setResumeVersion(request.resumeVersion());
@@ -140,16 +171,16 @@ public class JobService {
 		Company company = job.getCompany();
 		return new JobSummaryResponse(job.getId(), job.getJobTitle(), company.getId(), company.getCompanyName(),
 				job.getAppliedStatus(), job.getAppliedDate(), job.getDeadline(), job.isExpired(LocalDate.now()),
-				job.getLocation(), job.getWorkType(), job.getSource());
+				job.getLocation(), job.getWorkType(), job.getSource(), job.getSalaryRange(), job.getArchivedAt());
 	}
 
 	private JobResponse toResponse(Job job) {
 		Company company = job.getCompany();
 		return new JobResponse(job.getId(),
-				new CompanyResponse(company.getId(), company.getCompanyName(), company.getAbout()), job.getJobTitle(),
-				job.getJobDescription(), job.getJobUrl(), job.getAppliedStatus(), job.getAppliedDate(),
+				new CompanyResponse(company.getId(), company.getCompanyName(), company.getIndustry(), company.getAbout()),
+				job.getJobTitle(), job.getJobDescription(), job.getJobUrl(), job.getAppliedStatus(), job.getAppliedDate(),
 				job.getDeadline(), job.getCoverLetter(), job.getResumeVersion(), job.getSource(), job.getLocation(),
-				job.getWorkType(), job.getSalaryRange(), job.isExpired(LocalDate.now()), job.getCreatedAt(),
-				job.getUpdatedAt());
+				job.getWorkType(), job.getSalaryRange(), job.isExpired(LocalDate.now()), job.getArchivedAt(),
+				job.getCreatedAt(), job.getUpdatedAt());
 	}
 }

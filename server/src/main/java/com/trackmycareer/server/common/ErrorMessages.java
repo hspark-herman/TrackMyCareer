@@ -1,6 +1,7 @@
 package com.trackmycareer.server.common;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.stream.Collectors;
 
@@ -38,6 +39,9 @@ final class ErrorMessages {
 		}
 		if (type == LocalDate.class) {
 			return field + "은(는) 2026-12-31 같은 날짜 형식이어야 합니다.";
+		}
+		if (type == LocalDateTime.class) {
+			return field + "은(는) 2026-12-31T14:00 같은 날짜와 시간 형식이어야 합니다.";
 		}
 		if (type != null && Number.class.isAssignableFrom(ClassUtils.resolvePrimitiveIfNecessary(type))) {
 			return field + "은(는) 숫자여야 합니다.";
