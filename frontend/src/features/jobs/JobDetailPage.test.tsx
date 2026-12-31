@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
-import { http } from 'msw'
+import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 
 import { addCompany, addInterview, addJob, addNote, db, problem, requestsTo, server } from '@/test/fakeApi'
@@ -107,6 +107,19 @@ describe('JobDetailPage', () => {
     expect(await screen.findByRole('region', { name: '지원 정보' })).toBeInTheDocument()
   })
 
+  it('says that a job was not archived', async () => {
+    server.use(http.put('/api/jobs/:id/archive', () => HttpResponse.error()))
+    const job = addJob()
+    const user = renderApp(`/jobs/${job.id}`)
+
+    await user.click(await screen.findByRole('button', { name: '보관' }))
+
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent('공고를 보관하지 못했습니다')
+    expect(alert).toHaveTextContent('서버에 연결하지 못했습니다.')
+    expect(screen.getByRole('button', { name: '보관' })).toBeInTheDocument()
+  })
+
   it('says what goes with a deleted job, then returns to the list', async () => {
     const job = addJob()
     addInterview(job, dateTime(1))
@@ -203,7 +216,9 @@ describe('status', () => {
 
     await user.click(await screen.findByRole('button', { name: '지원 완료로 변경' }))
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('서버에서 오류가 발생했습니다.')
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      '상태를 바꾸지 못했습니다도담페이 백엔드 개발자 공고는 아직 저장 상태입니다. 서버에서 오류가 발생했습니다.',
+    )
     expect(screen.queryByRole('button', { name: '실행 취소' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: '지원 완료로 변경' })).toBeInTheDocument()
   })

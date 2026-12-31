@@ -1,5 +1,26 @@
+import type { JobFormValues } from './jobFormValues'
 import type { SalaryCurrency } from './salary'
 import type { ApplicationStatus, WorkType } from './types'
+
+/** The fields of the job form, in its order. */
+export const FIELD_LABELS: Partial<Record<keyof JobFormValues, string>> = {
+  jobTitle: '공고 제목',
+  companyId: '회사',
+  team: '담당 업무',
+  jobUrl: '공고 URL',
+  appliedStatus: '상태',
+  appliedDate: '지원일',
+  deadline: '마감일',
+  source: '출처',
+  salaryCurrency: '통화 단위',
+  salaryMin: '연봉 최소',
+  salaryMax: '연봉 최대',
+  location: '근무지',
+  workType: '근무 형태',
+  resumeVersion: '이력서 버전',
+  jobDescription: '공고 내용',
+  coverLetter: '자기소개서',
+}
 
 export const STATUS_LABELS: Record<ApplicationStatus, string> = {
   SAVED: '저장',

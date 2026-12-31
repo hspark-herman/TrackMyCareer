@@ -21,6 +21,7 @@ beforeEach(() => {
   // Only the date is fixed. Timers stay real, so that debounced requests still run.
   vi.useFakeTimers({ toFake: ['Date'], now: NOW })
   resetFakeApi()
+  localStorage.clear()
 })
 
 afterEach(() => {

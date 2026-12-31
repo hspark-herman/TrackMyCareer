@@ -4,10 +4,10 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { Breadcrumb } from '@/components/Breadcrumb'
 import { Card } from '@/components/Card'
 import { DeleteDialog } from '@/components/DeleteDialog'
+import { FailureToast } from '@/components/FailureToast'
 import { ARCHIVE_ICON, Icon, UNARCHIVE_ICON } from '@/components/Icon'
 import { JobAvatar } from '@/components/JobAvatar'
 import { Markdown } from '@/components/Markdown'
-import { Alert } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { UndoToast } from '@/components/UndoToast'
@@ -23,11 +23,12 @@ import { useApiGet } from '@/lib/useApiGet'
 import { JobLoadError } from './JobLoadError'
 import { JobDetailLoading } from './JobPlaceholders'
 import { JobTabs } from './JobTabs'
-import { STATUS_TARGETS, WORK_TYPE_LABELS } from './labels'
+import { STATUS_LABELS, STATUS_TARGETS, WORK_TYPE_LABELS } from './labels'
 import { formatSalary } from './salary'
 import { StatusBadge } from './StatusBadge'
 import { StatusPipeline } from './StatusPipeline'
 import type { ApplicationStatus, Job, JobStatus } from './types'
+import { forgetUnsavedJob } from './unsavedJob'
 import { useJobTab } from './useJobTab'
 
 /** What a company can answer to an application. */
@@ -77,45 +78,64 @@ interface LoadedJobProps {
 
 function LoadedJob({ job, interviews, notes, onChanged }: LoadedJobProps) {
   const { tab, setTab } = useJobTab()
-  const { message, run } = useAction()
+  const { failure, dismissFailure, run } = useAction()
   const heading = useRef<HTMLHeadingElement>(null)
   /** What the status was before each change made on this page, for undoing them one by one. */
   const [changes, setChanges] = useState<{ before: JobStatus; message: string }[]>([])
 
+  const fullName = `${job.company.companyName} ${job.jobTitle}`
   const saveStatus = (status: JobStatus) => apiPut(`/api/jobs/${job.id}/status`, status)
 
   const changeStatus = (appliedStatus: ApplicationStatus) =>
-    run(async () => {
-      const fillsDate = appliedStatus === 'APPLIED' && !job.appliedDate
-      const today = toApiDate(new Date())
-      const isAnswer = job.appliedStatus === 'APPLIED' && ANSWERS.includes(appliedStatus)
-      await saveStatus({
-        appliedStatus,
-        appliedDate: fillsDate ? today : job.appliedDate,
-        firstResponseDate: job.firstResponseDate ?? (isAnswer ? today : null),
-      })
-      const text = `상태를 ${STATUS_TARGETS[appliedStatus]} ${fillsDate ? '바꾸고 지원일을 오늘로 채웠습니다.' : '바꿨습니다.'}`
-      const { firstResponseDate, appliedDate } = job
-      const before = { appliedStatus: job.appliedStatus, appliedDate, firstResponseDate }
-      setChanges((current) => [...current, { before, message: text }])
-      onChanged()
-    })
+    run(
+      async () => {
+        const fillsDate = appliedStatus === 'APPLIED' && !job.appliedDate
+        const today = toApiDate(new Date())
+        const isAnswer = job.appliedStatus === 'APPLIED' && ANSWERS.includes(appliedStatus)
+        await saveStatus({
+          appliedStatus,
+          appliedDate: fillsDate ? today : job.appliedDate,
+          firstResponseDate: job.firstResponseDate ?? (isAnswer ? today : null),
+        })
+        const text = `상태를 ${STATUS_TARGETS[appliedStatus]} ${fillsDate ? '바꾸고 지원일을 오늘로 채웠습니다.' : '바꿨습니다.'}`
+        const { firstResponseDate, appliedDate } = job
+        const before = { appliedStatus: job.appliedStatus, appliedDate, firstResponseDate }
+        setChanges((current) => [...current, { before, message: text }])
+        onChanged()
+      },
+      {
+        title: '상태를 바꾸지 못했습니다',
+        description: `${fullName} 공고는 아직 ${STATUS_LABELS[job.appliedStatus]} 상태입니다.`,
+      },
+    )
 
   const undo = () =>
-    run(async () => {
-      await saveStatus(changes[changes.length - 1].before)
-      setChanges((current) => current.slice(0, -1))
-      onChanged()
-    })
+    run(
+      async () => {
+        await saveStatus(changes[changes.length - 1].before)
+        setChanges((current) => current.slice(0, -1))
+        onChanged()
+      },
+      {
+        title: '되돌리지 못했습니다',
+        description: `${fullName} 공고는 아직 ${STATUS_LABELS[job.appliedStatus]} 상태입니다.`,
+      },
+    )
 
   const setArchived = (archived: boolean) =>
-    run(async () => {
-      await (archived ? apiPut(`/api/jobs/${job.id}/archive`, null) : apiDelete(`/api/jobs/${job.id}/archive`))
-      onChanged()
-      // The button that was pressed disappears, and the notice about archived jobs is at the top.
-      heading.current?.focus({ preventScroll: true })
-      document.documentElement.scrollTop = 0
-    })
+    run(
+      async () => {
+        await (archived ? apiPut(`/api/jobs/${job.id}/archive`, null) : apiDelete(`/api/jobs/${job.id}/archive`))
+        onChanged()
+        // The button that was pressed disappears, and the notice about archived jobs is at the top.
+        heading.current?.focus({ preventScroll: true })
+        document.documentElement.scrollTop = 0
+      },
+      {
+        title: archived ? '공고를 보관하지 못했습니다' : '보관을 해제하지 못했습니다',
+        description: `${fullName} 공고는 아직 ${archived ? '보관되지 않았습니다' : '보관되어 있습니다'}.`,
+      },
+    )
 
   const jobName = `${job.company.companyName} · ${job.jobTitle}`
   const place = [job.location, job.workType && WORK_TYPE_LABELS[job.workType]].filter(Boolean).join(' · ')
@@ -177,7 +197,6 @@ function LoadedJob({ job, interviews, notes, onChanged }: LoadedJobProps) {
       </header>
 
       <StatusPipeline job={job} interviews={interviews.data} onChange={changeStatus} />
-      {message && <Alert>{message}</Alert>}
 
       <JobTabs
         selected={tab}
@@ -206,7 +225,8 @@ function LoadedJob({ job, interviews, notes, onChanged }: LoadedJobProps) {
       {tab === 'interviews' && interviewSection}
       {tab === 'notes' && noteSection}
 
-      <UndoToast message={changes[changes.length - 1]?.message} onUndo={undo} />
+      <UndoToast message={failure ? undefined : changes[changes.length - 1]?.message} onUndo={undo} />
+      <FailureToast failure={failure} onClose={dismissFailure} />
     </>
   )
 }
@@ -237,7 +257,10 @@ function JobActions({ job, interviewCount, noteCount }: { job: Job; interviewCou
           </>
         }
         path={`/api/jobs/${job.id}`}
-        onDeleted={() => navigate('/jobs', { replace: true })}
+        onDeleted={() => {
+          forgetUnsavedJob(job.id)
+          return navigate('/jobs', { replace: true })
+        }}
         restoreFocus={() => deleteButton.current?.focus()}
       />
     </div>

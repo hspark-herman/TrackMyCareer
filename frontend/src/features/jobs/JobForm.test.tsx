@@ -1,7 +1,7 @@
 import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { http } from 'msw'
-import { describe, expect, it } from 'vitest'
+import { http, HttpResponse } from 'msw'
+import { describe, expect, it, vi } from 'vitest'
 
 import { addCompany, addJob, problem, requestsTo, server } from '@/test/fakeApi'
 import { currentUrl, renderApp } from '@/test/renderApp'
@@ -12,7 +12,7 @@ import { dateTime, day } from '@/test/time'
 const field = (name: string | RegExp) => screen.getByLabelText(name)
 const status = (name: string) => within(screen.getByRole('group', { name: '상태' })).getByRole('button', { name })
 /** Both the add and the edit page have one of these. */
-const save = () => screen.getByRole('button', { name: /^(공고|변경) 저장$/ })
+const save = () => screen.getByRole('button', { name: /^(공고 저장|변경 저장|다시 저장)$/ })
 
 describe('adding a job', () => {
   it('saves what was filled in, sends null for the rest, and opens the job', async () => {
@@ -176,6 +176,167 @@ describe('the job form', () => {
     expect(path.getByRole('link', { name: '모든 공고' })).toHaveAttribute('href', '/jobs')
     expect(path.getByRole('link', { name: '백엔드 개발자' })).toHaveAttribute('href', `/jobs/${job.id}`)
     expect(path.getByText('공고 수정')).toHaveAttribute('aria-current', 'page')
+  })
+})
+
+describe('when saving the job form fails', () => {
+  const failOnce = () => server.use(http.post('/api/jobs', () => HttpResponse.error(), { once: true }))
+  const keptNotice = () => screen.queryByRole('region', { name: '저장하지 못한 내용이 있습니다' })
+
+  async function failToSave() {
+    addCompany('도담페이')
+    failOnce()
+    const user = renderApp('/jobs/new')
+    await user.type(field(/^공고 제목/), '서버 개발자')
+    await selectOption(user, field(/^회사/), '도담페이')
+    await user.click(save())
+    await screen.findByRole('alert')
+    return user
+  }
+
+  it('lists the fields to correct, leads to them, and drops the corrected ones', async () => {
+    server.use(
+      http.post('/api/jobs', () =>
+        problem(400, '입력값을 확인해 주세요.', {
+          salaryMax: '최대 연봉은 최소 연봉보다 적을 수 없습니다.',
+          jobTitle: '공고 제목을 입력해 주세요.',
+        }),
+      ),
+    )
+    const user = renderApp('/jobs/new')
+    await user.click(save())
+
+    const summary = await screen.findByRole('alert')
+    expect(summary).toHaveTextContent('저장하지 못했습니다. 2개 항목을 확인하세요.')
+    // In the order of the form, not of the answer.
+    expect(within(summary).getAllByRole('button').map((button) => button.textContent)).toEqual(['공고 제목', '연봉 최대'])
+    await user.click(within(summary).getByRole('button', { name: '연봉 최대' }))
+    expect(field('연봉 최대')).toHaveFocus()
+
+    // The two amounts are checked together, so changing either one can correct it.
+    await user.type(field('연봉 최소'), '1')
+    expect(summary).toHaveTextContent('1개 항목을 확인하세요.')
+    await user.type(field(/^공고 제목/), 'a')
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    // The input itself was wrong, so there is nothing to keep.
+    expect(localStorage).toHaveLength(0)
+  })
+
+  it('says why, and saves on the next try', async () => {
+    const user = await failToSave()
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      '공고를 저장하지 못했습니다. 서버에 연결할 수 없습니다. 입력한 내용은 이 브라우저에 보관했으니, 서버를 켠 뒤 다시 저장하세요.',
+    )
+    expect(screen.getByText('브라우저에 보관됨 · 방금 전')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: '다시 저장' }))
+    expect(await screen.findByRole('heading', { level: 1, name: '서버 개발자' })).toBeInTheDocument()
+    expect(localStorage).toHaveLength(0)
+  })
+
+  it('brings the input back when the form is opened again', async () => {
+    const user = await failToSave()
+    // Changes after the failure are kept too.
+    await user.type(field(/^담당 업무/), '결제')
+
+    cleanup()
+    renderApp('/jobs/new')
+    expect(field(/^공고 제목/)).toHaveValue('')
+    expect(keptNotice()).toHaveTextContent('12월 30일 (수) 10:00')
+    await user.click(screen.getByRole('button', { name: '이어서 작성' }))
+
+    expect(keptNotice()).not.toBeInTheDocument()
+    expect(field(/^공고 제목/)).toHaveValue('서버 개발자')
+    expect(field(/^담당 업무/)).toHaveValue('결제')
+    await waitFor(() => expect(field(/^회사/)).toHaveTextContent('도담페이'))
+    await user.click(save())
+    await screen.findByRole('heading', { level: 1, name: '서버 개발자' })
+    expect(localStorage).toHaveLength(0)
+  })
+
+  it('throws the input away when asked to', async () => {
+    const user = await failToSave()
+    cleanup()
+    renderApp('/jobs/new')
+    await user.click(screen.getByRole('button', { name: '버리기' }))
+
+    expect(keptNotice()).not.toBeInTheDocument()
+    expect(localStorage).toHaveLength(0)
+  })
+
+  it('throws the input away when leaving without saving', async () => {
+    const user = await failToSave()
+    await user.click(screen.getByRole('link', { name: '취소' }))
+    await user.click(await screen.findByRole('button', { name: '저장 안 함' }))
+
+    await waitFor(() => expect(currentUrl()).toBe('/jobs'))
+    expect(localStorage).toHaveLength(0)
+  })
+
+  it('leaves the kept input alone while another job is added', async () => {
+    const user = await failToSave()
+    cleanup()
+    renderApp('/jobs/new')
+    await user.type(field(/^공고 제목/), '다른 공고')
+    await selectOption(user, field(/^회사/), '도담페이')
+    await user.click(save())
+    await screen.findByRole('heading', { level: 1, name: '다른 공고' })
+
+    cleanup()
+    renderApp('/jobs/new')
+    expect(keptNotice()).toBeInTheDocument()
+  })
+
+  it('keeps the input of each job apart', async () => {
+    const [job, other] = [addJob(), addJob()]
+    server.use(http.put('/api/jobs/:id', () => problem(500, '서버에서 오류가 발생했습니다.')))
+    const user = renderApp(`/jobs/${job.id}/edit`)
+    await user.type(await screen.findByLabelText(/^공고 제목/), '!')
+    await user.click(save())
+    expect(await screen.findByRole('alert')).toHaveTextContent('서버에서 오류가 발생했습니다. 입력한 내용은 이 브라우저에 보관했습니다.')
+
+    for (const [path, isKept] of [['/jobs/new', false], [`/jobs/${other.id}/edit`, false], [`/jobs/${job.id}/edit`, true]] as const) {
+      cleanup()
+      renderApp(path)
+      await screen.findByLabelText(/^공고 제목/)
+      expect(keptNotice() !== null).toBe(isKept)
+    }
+  })
+
+  it('offers nothing when the changes were taken back', async () => {
+    const job = addJob()
+    server.use(http.put('/api/jobs/:id', () => HttpResponse.error()))
+    const user = renderApp(`/jobs/${job.id}/edit`)
+    await user.type(await screen.findByLabelText(/^공고 제목/), '!')
+    await user.click(save())
+    await screen.findByRole('alert')
+    await user.type(field(/^공고 제목/), '{Backspace}')
+
+    cleanup()
+    renderApp(`/jobs/${job.id}/edit`)
+    await screen.findByLabelText(/^공고 제목/)
+    expect(keptNotice()).not.toBeInTheDocument()
+  })
+
+  it('does not claim to keep the input when the browser cannot', async () => {
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('full', 'QuotaExceededError')
+    })
+    try {
+      await failToSave()
+      expect(screen.getByRole('alert')).toHaveTextContent('이 창을 닫으면 입력한 내용이 사라집니다.')
+      expect(screen.queryByText(/브라우저에 보관/)).not.toBeInTheDocument()
+    } finally {
+      setItem.mockRestore()
+    }
+  })
+
+  it('ignores kept input that it cannot read', async () => {
+    localStorage.setItem('unsavedJob.new', '{"values":{"jobTitle":5}')
+    renderApp('/jobs/new')
+    expect(field(/^공고 제목/)).toHaveValue('')
+    expect(keptNotice()).not.toBeInTheDocument()
   })
 })
 

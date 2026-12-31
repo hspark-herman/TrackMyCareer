@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 
+import { FailureToast } from '@/components/FailureToast'
 import { LoadError } from '@/components/LoadError'
 import { NoJobsYet } from '@/components/NoJobsYet'
 import { Pagination } from '@/components/Pagination'
-import { Alert } from '@/components/ui/alert'
 import { UndoToast } from '@/components/UndoToast'
 import { apiDelete, apiPut, type PageResponse } from '@/lib/api'
 import { useAction } from '@/lib/useAction'
@@ -23,7 +23,7 @@ export function AllJobsPage() {
   const counts = useApiGet<JobStatusCounts>(toStatusCountsPath(params.search))
 
   const heading = useRef<HTMLHeadingElement>(null)
-  const { message, run } = useAction()
+  const { failure, dismissFailure, run } = useAction()
   /** The jobs restored on this page, as they were before, for undoing them one by one. */
   const [restored, setRestored] = useState<JobSummary[]>([])
   const lastRestored = restored[restored.length - 1]
@@ -34,21 +34,33 @@ export function AllJobsPage() {
   }
 
   const unarchive = (job: JobSummary) =>
-    run(async () => {
-      await apiDelete(`/api/jobs/${job.id}/archive`)
-      setRestored((current) => [...current, job])
-      reload()
-      // The button that was pressed disappears with its row.
-      heading.current?.focus({ preventScroll: true })
-    })
+    run(
+      async () => {
+        await apiDelete(`/api/jobs/${job.id}/archive`)
+        setRestored((current) => [...current, job])
+        reload()
+        // The button that was pressed disappears with its row.
+        heading.current?.focus({ preventScroll: true })
+      },
+      {
+        title: '보관을 해제하지 못했습니다',
+        description: `${job.companyName} ${job.jobTitle} 공고는 아직 보관되어 있습니다.`,
+      },
+    )
 
   const undo = () =>
-    run(async () => {
-      // With its earlier time, the job goes back to the same place in the list.
-      await apiPut(`/api/jobs/${lastRestored.id}/archive`, { archivedAt: lastRestored.archivedAt })
-      setRestored((current) => current.slice(0, -1))
-      reload()
-    })
+    run(
+      async () => {
+        // With its earlier time, the job goes back to the same place in the list.
+        await apiPut(`/api/jobs/${lastRestored.id}/archive`, { archivedAt: lastRestored.archivedAt })
+        setRestored((current) => current.slice(0, -1))
+        reload()
+      },
+      {
+        title: '되돌리지 못했습니다',
+        description: `${lastRestored.companyName} ${lastRestored.jobTitle} 공고는 보관이 해제되어 있습니다.`,
+      },
+    )
 
   // The page in the URL can be past the end, for example after jobs were deleted.
   const lastPage = jobs.isLoading ? undefined : jobs.data?.totalPages
@@ -88,7 +100,6 @@ export function AllJobsPage() {
         <>
           <StatusTabs status={params.status} archived={params.archived} counts={counts.data} onSelect={update} />
 
-          {message && <Alert>{message}</Alert>}
           {!page && <JobTableLoading archived={params.archived} sort={params.sort} />}
 
           {page && !isPastEnd && (
@@ -124,12 +135,13 @@ export function AllJobsPage() {
 
       <UndoToast
         message={
-          params.archived && lastRestored
+          params.archived && lastRestored && !failure
             ? `${lastRestored.companyName} ${lastRestored.jobTitle} 공고의 보관을 해제했습니다.`
             : undefined
         }
         onUndo={undo}
       />
+      <FailureToast failure={failure} onClose={dismissFailure} />
     </div>
   )
 }
