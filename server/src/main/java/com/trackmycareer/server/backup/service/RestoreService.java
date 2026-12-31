@@ -34,8 +34,6 @@ public class RestoreService {
 
 	private static final String MIGRATIONS = "classpath:db/migration";
 
-	private static final String SETTINGS = "settings";
-
 	private static final String KEPT = " 지금 있는 데이터는 그대로입니다.";
 
 	private static final String DAMAGED = "백업 파일이 아니거나 파일이 손상되었습니다." + KEPT;
@@ -88,7 +86,8 @@ public class RestoreService {
 	 */
 	private static List<String> tablesToReplace(BackupFile backup) {
 		return BackupRepository.TABLES.stream()
-				.filter((table) -> !table.equals(SETTINGS) || backup.tables().containsKey(SETTINGS)).toList();
+				.filter((table) -> !table.equals(BackupRepository.SETTINGS)
+						|| backup.tables().containsKey(BackupRepository.SETTINGS)).toList();
 	}
 
 	/**

@@ -2,7 +2,7 @@ import { useCallback, useRef, type RefObject } from 'react'
 import { Link } from 'react-router'
 
 import { FailureToast } from '@/components/FailureToast'
-import { CALENDAR_ICON, Icon, PLUS_ICON, SEARCH_ICON } from '@/components/Icon'
+import { CALENDAR_ICON, DOWNLOAD_ICON, Icon, PLUS_ICON, SEARCH_ICON } from '@/components/Icon'
 import { LoadError } from '@/components/LoadError'
 import { Loading } from '@/components/Loading'
 import { SearchBox } from '@/components/SearchBox'
@@ -91,12 +91,20 @@ export function InterviewsPage() {
             </p>
           )}
         </div>
-        <Button asChild>
-          <Link to="/interviews/new">
-            <Icon path={PLUS_ICON} />
-            면접 일정 추가
-          </Link>
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button asChild variant="outline">
+            <Link to="/settings#calendar">
+              <Icon path={DOWNLOAD_ICON} />
+              캘린더 파일
+            </Link>
+          </Button>
+          <Button asChild>
+            <Link to="/interviews/new">
+              <Icon path={PLUS_ICON} />
+              면접 일정 추가
+            </Link>
+          </Button>
+        </div>
       </header>
 
       {!interviews && <InterviewsLoading />}

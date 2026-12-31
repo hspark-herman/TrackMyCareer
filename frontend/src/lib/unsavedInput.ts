@@ -35,6 +35,13 @@ export function keepUnsaved(key: string, values: object): string | null {
   }
 }
 
+/** For when all data is deleted, which the kept input belongs to. */
+export function forgetAllUnsaved() {
+  Object.keys(localStorage)
+    .filter((key) => /^unsaved(Job|Interview)\./.test(key))
+    .forEach(forgetUnsaved)
+}
+
 export function forgetUnsaved(key: string) {
   try {
     localStorage.removeItem(key)

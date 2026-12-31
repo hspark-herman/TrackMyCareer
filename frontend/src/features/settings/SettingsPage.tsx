@@ -1,9 +1,12 @@
 import { useState } from 'react'
 
 import { Icon } from '@/components/Icon'
+import type { Dashboard } from '@/features/dashboard/types'
 import { formatSavedTime } from '@/lib/date'
+import { useApiGet } from '@/lib/useApiGet'
 import { useNow } from '@/lib/useNow'
 
+import { CalendarSection } from './CalendarSection'
 import { DataSection } from './DataSection'
 import { PreferenceSections } from './PreferenceSections'
 
@@ -12,6 +15,7 @@ const CHECK_ICON = 'M5 12.5l4.5 4.5L19 7.5'
 /** The other sections of the mockup join it with their features. */
 export function SettingsPage() {
   const now = useNow()
+  const dashboard = useApiGet<Dashboard>('/api/dashboard')
   /** The last thing that was done here: a message, or when a setting was saved. */
   const [done, setDone] = useState<{ message: string } | { savedAt: string }>()
 
@@ -32,7 +36,12 @@ export function SettingsPage() {
         </span>
       </div>
       <PreferenceSections onSaved={() => setDone({ savedAt: new Date().toISOString() })} />
-      <DataSection onDone={(message) => setDone({ message })} />
+      <CalendarSection
+        count={dashboard.data?.upcomingInterviews.length}
+        error={dashboard.error}
+        onDone={(message) => setDone({ message })}
+      />
+      <DataSection onDone={(message) => setDone({ message })} onRestored={dashboard.retry} />
     </div>
   )
 }

@@ -333,6 +333,12 @@ export const server = setupServer(
     return noContent()
   }),
 
+  http.delete('/api/data', ({ request }) => {
+    if (new URL(request.url).searchParams.get('confirmation') !== '모두 삭제') return problem(400, '확인 문구가 다릅니다.')
+    Object.assign(db, { companies: [], jobs: [], interviews: [], notes: [], drafts: [] })
+    return noContent()
+  }),
+
   http.get('/api/settings', () => HttpResponse.json(db.settings)),
   http.put('/api/settings', async ({ request }) => {
     db.settings = (await request.json()) as Settings
@@ -467,6 +473,15 @@ export const server = setupServer(
     })
     return HttpResponse.json({ interviewAt, overlaps })
   }),
+  http.get('/api/interviews/calendar', () =>
+    new HttpResponse('BEGIN:VCALENDAR\r\nEND:VCALENDAR\r\n', {
+      headers: {
+        'Content-Type': 'text/calendar;charset=UTF-8',
+        'Content-Disposition': `attachment; filename="track-my-career-interviews-${day(0)}-1000.ics"`,
+        'X-Row-Count': String(db.interviews.filter(({ interviewAt }) => new Date(interviewAt) >= new Date()).length),
+      },
+    }),
+  ),
   http.get('/api/interviews/:id', ({ params }) => {
     const interview = db.interviews.find(({ id }) => id === Number(params.id))
     return interview ? HttpResponse.json(withJob(interview)) : notFound()

@@ -1,6 +1,7 @@
 import { useRef, useState, type ChangeEvent } from 'react'
+import { useNavigate } from 'react-router'
 
-import { Icon } from '@/components/Icon'
+import { DOWNLOAD_ICON, Icon } from '@/components/Icon'
 import { Button } from '@/components/ui/button'
 import { formatTimestampWithTime } from '@/lib/date'
 import { downloadFile } from '@/lib/download'
@@ -9,20 +10,30 @@ import { useApiGet } from '@/lib/useApiGet'
 import { useSettings } from '@/lib/useSettings'
 
 import { downloadBackup, getLastBackupAt, readBackup, type BackupSummary, type ChosenBackup } from './backup'
+import { DeleteAllDialog } from './DeleteAllDialog'
 import { RestoreDialog } from './RestoreDialog'
 import { SettingsRow } from './SettingsRow'
 import { SettingsSection } from './SettingsSection'
 
-const DOWNLOAD_ICON = 'M12 4v11M7 11l5 5 5-5M5 20h14'
 const UPLOAD_ICON = 'M12 16V5M7 9l5-5 5 5M5 20h14'
 
-/** Creates a backup file, restores from one, and exports the jobs. `onDone` gets a message about what was done. */
-export function DataSection({ onDone }: { onDone: (message: string) => void }) {
+interface DataSectionProps {
+  /** Gets a message about what was done. */
+  onDone: (message: string) => void
+  /** Called when a backup has replaced the data. */
+  onRestored: () => void
+}
+
+/** Creates a backup file, restores from one, exports the jobs, and deletes everything. */
+export function DataSection({ onDone, onRestored }: DataSectionProps) {
+  const navigate = useNavigate()
   const fileInput = useRef<HTMLInputElement>(null)
   const fileButton = useRef<HTMLButtonElement>(null)
   const { data: summary, error, retry: reloadSummary } = useApiGet<BackupSummary>('/api/backup/summary')
   const [lastBackupAt, setLastBackupAt] = useState(getLastBackupAt)
   const [chosen, setChosen] = useState<{ id: number; backup: ChosenBackup | null }>({ id: 0, backup: null })
+  const deleteButton = useRef<HTMLButtonElement>(null)
+  const [isDeleting, setIsDeleting] = useState(false)
   const [isUnreadable, setIsUnreadable] = useState(false)
   const { isRunning, message, run } = useAction()
   const csv = useAction()
@@ -53,14 +64,13 @@ export function DataSection({ onDone }: { onDone: (message: string) => void }) {
 
   const closeDialog = () => setChosen((value) => ({ ...value, backup: null }))
 
+  const counts =
+    summary && `공고 ${summary.jobs}건, 회사 ${summary.companies}곳, 면접 ${summary.interviews}건, 메모 ${summary.notes}건`
+
   return (
     <SettingsSection
       title="데이터"
-      description={
-        summary
-          ? `공고 ${summary.jobs}건, 회사 ${summary.companies}곳, 면접 ${summary.interviews}건, 메모 ${summary.notes}건`
-          : error?.message
-      }
+      description={counts ?? error?.message}
     >
       <SettingsRow
         title="백업"
@@ -104,6 +114,33 @@ export function DataSection({ onDone }: { onDone: (message: string) => void }) {
           CSV 받기
         </Button>
       </SettingsRow>
+      <SettingsRow
+        title="모든 데이터 삭제"
+        description="공고, 회사, 면접, 메모를 모두 지웁니다. 되돌릴 수 없습니다."
+        isDestructive
+        className="border-t pt-5"
+      >
+        <Button
+          ref={deleteButton}
+          variant="outline"
+          size="sm"
+          className="text-destructive"
+          onClick={() => {
+            reloadSummary()
+            setIsDeleting(true)
+          }}
+        >
+          모두 삭제
+        </Button>
+      </SettingsRow>
+      <DeleteAllDialog
+        isOpen={isDeleting}
+        counts={counts}
+        onBackup={createBackup}
+        onDeleted={() => navigate('/')}
+        onClose={() => setIsDeleting(false)}
+        restoreFocus={() => deleteButton.current?.focus()}
+      />
       <RestoreDialog
         key={chosen.id}
         backup={chosen.backup}
@@ -113,6 +150,7 @@ export function DataSection({ onDone }: { onDone: (message: string) => void }) {
           closeDialog()
           reloadSummary()
           reloadSettings()
+          onRestored()
           onDone('백업 내용으로 복원했습니다')
         }}
         onClose={closeDialog}
