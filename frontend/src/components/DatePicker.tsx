@@ -5,6 +5,7 @@ import { Calendar } from '@/components/ui/calendar'
 import { CONTROL } from '@/components/ui/control-styles'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { formatFullDate, parseDate, toApiDate } from '@/lib/date'
+import { useSettings } from '@/lib/useSettings'
 import { cn } from '@/lib/utils'
 
 /** The years to choose from, counted from this year. */
@@ -23,6 +24,7 @@ interface DatePickerProps extends Pick<ComponentProps<'button'>, 'aria-invalid' 
 
 export function DatePicker({ id, value, onValueChange, isClearable = false, ...triggerProps }: DatePickerProps) {
   const [isOpen, setIsOpen] = useState(false)
+  const { settings } = useSettings()
   const selected = value ? parseDate(value) : undefined
 
   const thisYear = new Date().getFullYear()
@@ -68,6 +70,7 @@ export function DatePicker({ id, value, onValueChange, isClearable = false, ...t
           // Picking the selected date again keeps it.
           required
           autoFocus
+          weekStartsOn={settings.weekStart === 'MONDAY' ? 1 : 0}
           selected={selected}
           defaultMonth={selected}
           startMonth={new Date(firstYear, 0)}

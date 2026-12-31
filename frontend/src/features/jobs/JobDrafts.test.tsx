@@ -3,7 +3,7 @@ import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 
 import { addCompany, addDraft, addJob, db, problem, requestsTo, server } from '@/test/fakeApi'
-import { currentUrl, renderApp } from '@/test/renderApp'
+import { currentUrl, openJobForm, renderApp } from '@/test/renderApp'
 import { selectOption } from '@/test/selectOption'
 import { timestamp } from '@/test/time'
 
@@ -19,7 +19,7 @@ const failDrafts = () =>
 
 describe('saving a new job as a draft', () => {
   it('saves while typing, always the same draft, and puts it in the address', async () => {
-    const user = renderApp('/jobs/new')
+    const user = await openJobForm()
     await user.type(field(/^공고 제목/), '서버')
     expect(requestsTo('POST', '/api/drafts')).toEqual([])
     await autosaved()
@@ -39,7 +39,7 @@ describe('saving a new job as a draft', () => {
 
   it('does not save a form that was only opened', async () => {
     const company = addCompany('도담페이')
-    const user = renderApp(`/jobs/new?companyId=${company.id}`)
+    const user = await openJobForm(`/jobs/new?companyId=${company.id}`)
     await waitFor(() => expect(field(/^회사/)).toHaveTextContent('도담페이'))
 
     await user.click(screen.getByRole('link', { name: '취소' }))
@@ -49,7 +49,7 @@ describe('saving a new job as a draft', () => {
   })
 
   it('saves at once with the button, and leads to the list', async () => {
-    const user = renderApp('/jobs/new')
+    const user = await openJobForm()
     await user.type(field(/^공고 제목/), '서버')
     await user.click(button('임시 저장'))
 
@@ -61,7 +61,7 @@ describe('saving a new job as a draft', () => {
   })
 
   it('leaves without a question, with the last changes saved', async () => {
-    const user = renderApp('/jobs/new')
+    const user = await openJobForm()
     await user.type(field(/^공고 제목/), '서버 개발자')
     await user.click(screen.getByRole('link', { name: '취소' }))
 
@@ -100,7 +100,7 @@ describe('saving a new job as a draft', () => {
         return HttpResponse.json(addDraft('JOB', content), { status: 201 })
       }),
     )
-    const user = renderApp('/jobs/new')
+    const user = await openJobForm()
     await user.type(field(/^공고 제목/), '서버 개발자')
     await selectOption(user, field(/^회사/), '도담페이')
     await user.click(button('임시 저장'))
@@ -170,7 +170,7 @@ describe('saving a new job as a draft', () => {
 describe('when a draft cannot be saved', () => {
   it('keeps the input in the browser and asks before leaving', async () => {
     failDrafts()
-    const user = renderApp('/jobs/new')
+    const user = await openJobForm()
     await user.type(field(/^공고 제목/), '서버')
     await user.click(button('임시 저장'))
 
@@ -203,7 +203,7 @@ describe('when a draft cannot be saved', () => {
 
     cleanup()
     server.resetHandlers()
-    renderApp('/jobs/new')
+    await openJobForm()
     expect(screen.queryByRole('button', { name: '이어서 작성' })).not.toBeInTheDocument()
 
     cleanup()
@@ -217,13 +217,13 @@ describe('when a draft cannot be saved', () => {
 
   it('does not overwrite input of an earlier visit before it was looked at', async () => {
     failDrafts()
-    const user = renderApp('/jobs/new')
+    const user = await openJobForm()
     await user.type(field(/^공고 제목/), '예전')
     await user.click(button('임시 저장'))
     await screen.findByRole('alert')
 
     cleanup()
-    renderApp('/jobs/new')
+    await openJobForm()
     await user.type(field(/^공고 제목/), '새')
     await user.click(button('임시 저장'))
     await screen.findByRole('alert')
@@ -246,7 +246,7 @@ describe('when a draft cannot be saved', () => {
 
   it('says that the input is a draft when only the job could not be saved', async () => {
     server.use(http.post('/api/jobs', () => problem(500, '서버에서 오류가 발생했습니다.')))
-    const user = renderApp('/jobs/new')
+    const user = await openJobForm()
     await user.type(field(/^공고 제목/), '서버')
     await user.click(button('공고 저장'))
 

@@ -57,3 +57,6 @@ export const FORMATS: Record<InterviewFormat, { label: string; icon: string; pla
     placeholder: '건물 이름과 층까지',
   },
 }
+
+/** The minutes an interview can take, as the values of a select. */
+export const DURATIONS = ['20', '30', '45', '60', '90', '120']

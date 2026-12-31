@@ -50,7 +50,7 @@ test('downloads a backup and remembers when', async () => {
 
   await user.click(await createButton())
 
-  expect(await screen.findByRole('status')).toHaveTextContent('백업 파일을 만들었습니다')
+  await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('백업 파일을 만들었습니다'))
   expect(downloads).toEqual(['track-my-career-2026-12-30-0900.json'])
   expect(screen.getByText(/마지막 백업: 12월 30일 \(수\)/)).toBeInTheDocument()
   expect(localStorage.getItem('lastBackupAt')).not.toBeNull()

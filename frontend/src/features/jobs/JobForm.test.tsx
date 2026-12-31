@@ -4,7 +4,7 @@ import { http, HttpResponse } from 'msw'
 import { describe, expect, it, vi } from 'vitest'
 
 import { addCompany, addJob, problem, requestsTo, server } from '@/test/fakeApi'
-import { currentUrl, renderApp } from '@/test/renderApp'
+import { currentUrl, openJobForm, renderApp } from '@/test/renderApp'
 import { selectDate } from '@/test/selectDate'
 import { selectOption } from '@/test/selectOption'
 import { dateTime, day } from '@/test/time'
@@ -17,7 +17,7 @@ const save = () => screen.getByRole('button', { name: /^(공고 저장|변경 �
 describe('adding a job', () => {
   it('saves what was filled in, sends null for the rest, and opens the job', async () => {
     const company = addCompany('도담페이')
-    const user = renderApp('/jobs/new')
+    const user = await openJobForm()
 
     await user.type(field(/^공고 제목/), '백엔드 개발자')
     await selectOption(user, field(/^회사/), '도담페이')
@@ -66,7 +66,7 @@ describe('adding a job', () => {
         }),
       ),
     )
-    const user = renderApp('/jobs/new')
+    const user = await openJobForm()
 
     await user.click(save())
 
@@ -81,7 +81,7 @@ describe('adding a job', () => {
 
   it('keeps the input when saving fails', async () => {
     server.use(http.post('/api/jobs', () => problem(500, '서버에서 오류가 발생했습니다.')))
-    const user = renderApp('/jobs/new')
+    const user = await openJobForm()
 
     await user.type(field(/^공고 제목/), '백엔드 개발자')
     await user.click(save())
@@ -93,7 +93,7 @@ describe('adding a job', () => {
 
   it('warns about a saved URL without blocking the save', async () => {
     const existing = addJob({ jobUrl: 'https://example.com/jobs/1' })
-    const user = renderApp('/jobs/new')
+    const user = await openJobForm()
 
     await user.type(field(/^공고 URL/), 'https://example.com/jobs/1')
 
@@ -114,7 +114,7 @@ describe('the job form', () => {
     expect(await screen.findByRole('button', { name: '지원 취소' })).toBeInTheDocument()
 
     cleanup()
-    renderApp('/jobs/new')
+    await openJobForm()
     expect(status('불합격')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: '지원 취소' })).not.toBeInTheDocument()
   })
@@ -126,7 +126,7 @@ describe('the job form', () => {
     expect(field('지원일')).toHaveTextContent('2026년 12월 25일')
 
     cleanup()
-    renderApp('/jobs/new')
+    await openJobForm()
     expect(screen.getByText('지원한 뒤에 입력하세요.')).toBeInTheDocument()
     await user.click(status('지원 완료'))
     expect(field('지원일')).toHaveTextContent('2026년 12월 30일')
@@ -190,7 +190,7 @@ describe('when saving the job form fails', () => {
   async function failToSave() {
     addCompany('도담페이')
     disconnect()
-    const user = renderApp('/jobs/new')
+    const user = await openJobForm()
     await user.type(field(/^공고 제목/), '서버 개발자')
     await selectOption(user, field(/^회사/), '도담페이')
     await user.click(save())
@@ -207,7 +207,7 @@ describe('when saving the job form fails', () => {
         }),
       ),
     )
-    const user = renderApp('/jobs/new')
+    const user = await openJobForm()
     await user.click(save())
 
     const summary = await screen.findByRole('alert')
@@ -247,7 +247,7 @@ describe('when saving the job form fails', () => {
 
     cleanup()
     reconnect()
-    renderApp('/jobs/new')
+    await openJobForm()
     expect(field(/^공고 제목/)).toHaveValue('')
     expect(keptNotice()).toHaveTextContent('12월 30일 (수) 10:00')
     await user.click(screen.getByRole('button', { name: '이어서 작성' }))
@@ -264,7 +264,7 @@ describe('when saving the job form fails', () => {
   it('throws the input away when asked to', async () => {
     const user = await failToSave()
     cleanup()
-    renderApp('/jobs/new')
+    await openJobForm()
     await user.click(screen.getByRole('button', { name: '버리기' }))
 
     expect(keptNotice()).not.toBeInTheDocument()
@@ -284,14 +284,14 @@ describe('when saving the job form fails', () => {
     const user = await failToSave()
     cleanup()
     reconnect()
-    renderApp('/jobs/new')
+    await openJobForm()
     await user.type(field(/^공고 제목/), '다른 공고')
     await selectOption(user, field(/^회사/), '도담페이')
     await user.click(save())
     await screen.findByRole('heading', { level: 1, name: '다른 공고' })
 
     cleanup()
-    renderApp('/jobs/new')
+    await openJobForm()
     expect(keptNotice()).toBeInTheDocument()
   })
 
@@ -341,7 +341,7 @@ describe('when saving the job form fails', () => {
 
   it('ignores kept input that it cannot read', async () => {
     localStorage.setItem('unsavedJob.new', '{"values":{"jobTitle":5}')
-    renderApp('/jobs/new')
+    await openJobForm()
     expect(field(/^공고 제목/)).toHaveValue('')
     expect(keptNotice()).not.toBeInTheDocument()
   })
@@ -431,7 +431,7 @@ describe('leaving the job form', () => {
 
   it('warns before the tab is closed, but only with changes', async () => {
     const closes = () => window.dispatchEvent(new Event('beforeunload', { cancelable: true }))
-    renderApp('/jobs/new?url=https://example.com/jobs/1')
+    await openJobForm('/jobs/new?url=https://example.com/jobs/1')
     const user = userEvent.setup()
     // The URL came from the dashboard and was not typed here.
     expect(closes()).toBe(true)
@@ -445,7 +445,7 @@ describe('writing the job description', () => {
   const format = (name: string) => within(screen.getByRole('toolbar', { name: '서식' })).getByRole('button', { name })
 
   it('formats the selected text', async () => {
-    const user = renderApp('/jobs/new')
+    const user = await openJobForm()
     await user.type(text(), 'Java 필수')
 
     text().setSelectionRange(0, 4)
@@ -459,7 +459,7 @@ describe('writing the job description', () => {
   })
 
   it('formats every selected line as a list', async () => {
-    const user = renderApp('/jobs/new')
+    const user = await openJobForm()
     await user.type(text(), '업무{Enter}API 개발{Enter}운영')
 
     text().setSelectionRange(5, text().value.length)
@@ -472,7 +472,7 @@ describe('writing the job description', () => {
   })
 
   it('numbers lines and adds a link', async () => {
-    const user = renderApp('/jobs/new')
+    const user = await openJobForm()
     await user.type(text(), 'a{Enter}b')
     text().setSelectionRange(0, 3)
     await user.click(format('번호 목록'))
@@ -484,7 +484,7 @@ describe('writing the job description', () => {
   })
 
   it('previews the text and counts its characters', async () => {
-    const user = renderApp('/jobs/new')
+    const user = await openJobForm()
     await user.type(text(), '## 담당 업무{Enter}- API **개발**')
     expect(screen.getByText('21자')).toBeInTheDocument()
 
@@ -502,7 +502,7 @@ describe('adding a job from a company', () => {
   it('starts with the company selected', async () => {
     addCompany('가온헬스')
     const company = addCompany('도담페이')
-    renderApp(`/jobs/new?companyId=${company.id}`)
+    await openJobForm(`/jobs/new?companyId=${company.id}`)
 
     await waitFor(() => expect(field(/^회사/)).toHaveTextContent('도담페이'))
   })
@@ -515,7 +515,7 @@ describe('adding a company from the job form', () => {
   }
 
   it('selects the new company and keeps the job form', async () => {
-    const user = renderApp('/jobs/new')
+    const user = await openJobForm()
     await user.type(field(/^공고 제목/), '백엔드 개발자')
 
     const dialog = await openDialog(user)
@@ -530,7 +530,7 @@ describe('adding a company from the job form', () => {
 
   it('does not add a name that is in the list, whatever its case', async () => {
     addCompany('Acme')
-    const user = renderApp('/jobs/new')
+    const user = await openJobForm()
     await waitFor(() => expect(field(/^회사/)).toHaveTextContent('회사 선택'))
 
     const dialog = await openDialog(user)
@@ -541,7 +541,7 @@ describe('adding a company from the job form', () => {
   })
 
   it('reloads the list when only the server knows the name', async () => {
-    const user = renderApp('/jobs/new')
+    const user = await openJobForm()
     const dialog = await openDialog(user)
     server.use(
       http.post('/api/companies', () => {
