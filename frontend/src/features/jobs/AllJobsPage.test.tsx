@@ -282,14 +282,36 @@ describe('AllJobsPage', () => {
   })
 
   it('says why a job was not restored, and keeps it in the list', async () => {
-    server.use(http.delete('/api/jobs/:id/archive', () => problem(500, '서버에서 오류가 발생했습니다.')))
-    addJob({ archivedAt: timestamp(-1) })
+    server.use(http.delete('/api/jobs/:id/archive', () => problem(500, '서버에서 오류가 발생했습니다.'), { once: true }))
+    const job = addJob({ archivedAt: timestamp(-1) })
     const user = renderApp('/jobs?archived=true')
 
     await user.click(await screen.findByRole('button', { name: /보관 해제/ }))
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('서버에서 오류가 발생했습니다.')
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent('보관을 해제하지 못했습니다')
+    expect(alert).toHaveTextContent('도담페이 백엔드 개발자 공고는 아직 보관되어 있습니다. 서버에서 오류가 발생했습니다.')
     expect(rows()).toHaveLength(1)
+
+    await user.click(within(alert).getByRole('button', { name: '다시 시도' }))
+    expect(await screen.findByText(/공고의 보관을 해제했습니다/)).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(job.archivedAt).toBeNull()
+  })
+
+  it('offers to undo again when undoing failed', async () => {
+    server.use(http.put('/api/jobs/:id/archive', () => problem(500, '서버에서 오류가 발생했습니다.')))
+    addJob({ archivedAt: timestamp(-1) })
+    const user = renderApp('/jobs?archived=true')
+    await user.click(await screen.findByRole('button', { name: /보관 해제/ }))
+    await user.click(await screen.findByRole('button', { name: '실행 취소' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('되돌리지 못했습니다')
+    // One message at a time, in the same corner.
+    expect(screen.queryByRole('button', { name: '실행 취소' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '알림 닫기' }))
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '실행 취소' })).toBeInTheDocument()
   })
 
   it('does not call the list empty when every job is archived', async () => {

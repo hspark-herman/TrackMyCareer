@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
 import { Link, useBlocker, useNavigate } from 'react-router'
 
 import { Breadcrumb } from '@/components/Breadcrumb'
 import { DatePicker } from '@/components/DatePicker'
 import { Field, FieldError } from '@/components/Field'
-import { Icon } from '@/components/Icon'
+import { Icon, RETRY_ICON } from '@/components/Icon'
 import { JobAvatar } from '@/components/JobAvatar'
 import { MarkdownEditor } from '@/components/MarkdownEditor'
 import { OptionSelect } from '@/components/OptionSelect'
@@ -18,16 +18,28 @@ import type { CompanySummary } from '@/features/companies/types'
 import { ApiError } from '@/lib/api'
 import { formatDateWithWeekday, formatDayDistance, formatDeadlineTime, toApiDate } from '@/lib/date'
 import { useApiGet } from '@/lib/useApiGet'
+import { cn } from '@/lib/utils'
 
 import { DuplicateUrlWarning } from './DuplicateUrlWarning'
+import { ErrorSummary, KeptStatus, SaveFailure, UnsavedNotice } from './JobFormNotices'
 import { formatAmount, toJobRequest, type JobFormValues } from './jobFormValues'
-import { CURRENCY_LABELS, SOURCES, STATUS_LABELS, WORK_TYPE_LABELS } from './labels'
+import { CURRENCY_LABELS, FIELD_LABELS, SOURCES, STATUS_LABELS, WORK_TYPE_LABELS } from './labels'
 import { LeaveDialog } from './LeaveDialog'
 import { formatSalary } from './salary'
 import { APPLICATION_STATUSES, type ApplicationStatus, type Job, type JobRequest } from './types'
+import { forgetUnsavedJob, keepUnsavedJob, readUnsavedJob } from './unsavedJob'
 
 type FieldName = keyof JobFormValues
 type Texts = Partial<Record<FieldName, string>>
+
+const FIELD_NAMES = Object.keys(FIELD_LABELS) as FieldName[]
+
+/** The server checks these together, so a change to one can correct the others. */
+const SALARY_FIELDS: FieldName[] = ['salaryCurrency', 'salaryMin', 'salaryMax']
+
+/** A row that reaches the edges of the window, unlike the page around it. */
+const FULL_WIDTH_ROW =
+  'relative py-3 before:absolute before:inset-y-0 before:left-1/2 before:-z-10 before:w-screen before:-translate-x-1/2 before:border-t'
 
 const STATUS_DOTS: Record<ApplicationStatus, string> = {
   SAVED: 'bg-status-saved',
@@ -36,6 +48,10 @@ const STATUS_DOTS: Record<ApplicationStatus, string> = {
   OFFER: 'bg-success',
   REJECTED: 'bg-[#e5484d]',
   WITHDRAWN: 'bg-[#8c8c8c]',
+}
+
+function isDifferent(values: JobFormValues, others: JobFormValues): boolean {
+  return (Object.keys(values) as FieldName[]).some((name) => values[name] !== others[name])
 }
 
 interface JobFormProps {
@@ -51,11 +67,30 @@ export function JobForm({ job, initialValues, onSave }: JobFormProps) {
   const [savedValues] = useState(initialValues)
   const [values, setValues] = useState(initialValues)
   const [errors, setErrors] = useState<Texts>({})
-  const [formError, setFormError] = useState<string>()
+  const [failure, setFailure] = useState<ApiError>()
   const [isSaving, setIsSaving] = useState(false)
   const form = useRef<HTMLFormElement>(null)
 
-  const isChanged = (Object.keys(values) as FieldName[]).some((name) => values[name] !== savedValues[name])
+  /** What an earlier visit could not save, until it is continued or thrown away. */
+  const [unsaved, setUnsaved] = useState(() => {
+    const found = readUnsavedJob(job?.id)
+    // The changes may have been taken back before leaving.
+    return found && isDifferent(found.values, initialValues) ? found : null
+  })
+  /** Set after saving failed. From then on, every change is kept in the browser. */
+  const [isKeeping, setIsKeeping] = useState(false)
+  const [keptAt, setKeptAt] = useState<string | null>(null)
+  // Before the browser paints, so that SaveFailure never says that nothing is kept when it is.
+  useLayoutEffect(() => {
+    if (isKeeping) setKeptAt(keepUnsavedJob(values, job?.id))
+  }, [isKeeping, values, job?.id])
+
+  /** Leaves the input of an earlier visit alone, unless it was continued here. */
+  function stopKeeping() {
+    if (isKeeping) forgetUnsavedJob(job?.id)
+  }
+
+  const isChanged = isDifferent(values, savedValues)
   /** Set once the job is saved, when nothing can be lost anymore. */
   const isDone = useRef(false)
   const blocker = useBlocker(
@@ -110,7 +145,8 @@ export function JobForm({ job, initialValues, onSave }: JobFormProps) {
 
   function setValue(name: FieldName, value: string) {
     setValues((current) => ({ ...current, [name]: value }))
-    setErrors((current) => ({ ...current, [name]: undefined }))
+    const corrected = SALARY_FIELDS.includes(name) ? SALARY_FIELDS : [name]
+    setErrors((current) => ({ ...current, ...Object.fromEntries(corrected.map((field) => [field, undefined])) }))
   }
 
   function selectStatus(status: ApplicationStatus) {
@@ -160,16 +196,22 @@ export function JobForm({ job, initialValues, onSave }: JobFormProps) {
     if (isSaving) return
     setIsSaving(true)
     setErrors({})
-    setFormError(undefined)
+    setFailure(undefined)
     try {
       const saved = await onSave(toJobRequest(values))
       isDone.current = true
+      stopKeeping()
       return saved
     } catch (error) {
       setIsSaving(false)
       if (!(error instanceof ApiError)) throw error
       setErrors(error.errors)
-      setFormError(Object.keys(error.errors).length > 0 ? undefined : error.message)
+      if (!FIELD_NAMES.some((name) => error.errors[name])) {
+        // The input was not the reason, so it is worth keeping.
+        setFailure(error)
+        setUnsaved(null)
+        setIsKeeping(true)
+      }
       setFailedSaves((count) => count + 1)
     }
   }
@@ -195,7 +237,7 @@ export function JobForm({ job, initialValues, onSave }: JobFormProps) {
       noValidate
       onSubmit={handleSubmit}
       // Keeps a control that gets the focus from ending up behind the save bar.
-      className="flex flex-col gap-4 [&_:is(input,textarea,button)]:scroll-mb-20"
+      className="flex flex-col gap-4 [&_:is(input,textarea,button)]:scroll-mb-32"
     >
       <header className="flex flex-col gap-2">
         <Breadcrumb
@@ -215,6 +257,25 @@ export function JobForm({ job, initialValues, onSave }: JobFormProps) {
           </p>
         </div>
       </header>
+
+      {unsaved && (
+        <UnsavedNotice
+          unsaved={unsaved}
+          onContinue={() => {
+            setValues(unsaved.values)
+            setErrors({})
+            setIsKeeping(true)
+            setUnsaved(null)
+          }}
+          onDiscard={() => {
+            forgetUnsavedJob(job?.id)
+            setUnsaved(null)
+          }}
+        />
+      )}
+      <ErrorSummary
+        fields={FIELD_NAMES.filter((name) => errors[name]).map((name) => ({ id: name, label: FIELD_LABELS[name]! }))}
+      />
 
       <Section title="직무" description="어떤 회사의 어떤 자리인가요?">
         <Row>
@@ -291,7 +352,12 @@ export function JobForm({ job, initialValues, onSave }: JobFormProps) {
           <span id="appliedStatus-label" className="font-medium">
             상태
           </span>
-          <div role="group" aria-labelledby="appliedStatus-label" className="flex flex-wrap gap-2">
+          <div
+            id="appliedStatus"
+            role="group"
+            tabIndex={-1}
+            aria-labelledby="appliedStatus-label"
+            className="flex flex-wrap gap-2">
             {APPLICATION_STATUSES.filter((status) => job || status !== 'WITHDRAWN').map((status) => (
               <Toggle
                 key={status}
@@ -407,30 +473,42 @@ export function JobForm({ job, initialValues, onSave }: JobFormProps) {
         </Field>
       </Section>
 
-      {/* Reaches the edges of the window, unlike the page around it. */}
-      <div className="sticky bottom-0 z-20 -mb-10 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3 before:absolute before:inset-y-0 before:left-1/2 before:-z-10 before:w-screen before:-translate-x-1/2 before:border-t before:border-border before:bg-background">
-        <div className="min-w-0">
-          {formError ? (
-            <Alert>{formError}</Alert>
-          ) : (
-            <p role="status" className="flex items-center gap-2 text-[13px] text-muted-foreground">
-              {isChanged && '저장하지 않은 변경이 있습니다'}
-              {!isChanged && job && (
+      <div className="sticky bottom-0 z-20 -mb-10">
+        {failure && (
+          <div className={cn(FULL_WIDTH_ROW, 'before:border-[#ffc9c9] before:bg-[#fef2f2]')}>
+            <SaveFailure error={failure} isKept={keptAt !== null} />
+          </div>
+        )}
+        <div
+          className={cn(
+            FULL_WIDTH_ROW,
+            'flex flex-wrap items-center justify-between gap-x-4 gap-y-2 before:bg-background',
+            failure ? 'before:border-[#ffc9c9]' : 'before:border-border',
+          )}
+        >
+          <p role="status" className="flex min-w-0 items-center gap-2 text-[13px] text-muted-foreground">
+            {keptAt ? (
+              <KeptStatus keptAt={keptAt} />
+            ) : isChanged ? (
+              '저장하지 않은 변경이 있습니다'
+            ) : (
+              job && (
                 <>
                   <Icon path="M5 12.5l4.5 4.5L19 7.5" className="size-3.5" strokeWidth="2.5" />
                   모든 변경이 저장되어 있습니다
                 </>
-              )}
-            </p>
-          )}
-        </div>
-        <div className="flex gap-2">
-          <Button asChild variant="outline">
-            <Link to={cancelTo}>취소</Link>
-          </Button>
-          <Button type="submit" disabled={isSaving}>
-            {job ? '변경 저장' : '공고 저장'}
-          </Button>
+              )
+            )}
+          </p>
+          <div className="flex gap-2">
+            <Button asChild variant="outline">
+              <Link to={cancelTo}>취소</Link>
+            </Button>
+            <Button type="submit" disabled={isSaving}>
+              {failure && <Icon path={RETRY_ICON} />}
+              {failure ? '다시 저장' : job ? '변경 저장' : '공고 저장'}
+            </Button>
+          </div>
         </div>
       </div>
 
@@ -439,7 +517,10 @@ export function JobForm({ job, initialValues, onSave }: JobFormProps) {
         jobName={[company?.companyName, values.jobTitle.trim()].filter(Boolean).join(' ')}
         isSaving={isSaving}
         onStay={() => blocker.reset?.()}
-        onDiscard={() => blocker.proceed?.()}
+        onDiscard={() => {
+          stopKeeping()
+          blocker.proceed?.()
+        }}
         onSave={saveAndLeave}
         onClosed={(event) => {
           if (focusFirstError()) event.preventDefault()
